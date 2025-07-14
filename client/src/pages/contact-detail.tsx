@@ -2,7 +2,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -85,22 +85,36 @@ export default function ContactDetail() {
     try {
       const response = await fetch(`/api/contacts/${id}/vcard`);
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to export vCard');
+        const errorText = await response.text();
+        let errorMessage = 'Failed to export vCard';
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.error || errorMessage;
+        } catch {
+          errorMessage = errorText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
       
-      const blob = await response.blob();
+      const vCardText = await response.text();
+      const blob = new Blob([vCardText], { type: 'text/vcard;charset=utf-8' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${contact?.name || 'contact'}.vcf`;
+      a.download = `${contact?.name?.replace(/[^a-zA-Z0-9]/g, '_') || 'contact'}.vcf`;
+      a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      
+      // Clean up
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }, 100);
       
       toast({ title: "vCard exported successfully!" });
     } catch (error) {
+      console.error('vCard export error:', error);
       toast({ 
         title: "Export failed", 
         description: error instanceof Error ? error.message : "Failed to export vCard",
@@ -302,6 +316,9 @@ export default function ContactDetail() {
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Contact QR Code</DialogTitle>
+                  <DialogDescription>
+                    Scan this QR code with your phone to save the contact information
+                  </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col items-center space-y-4">
                   <QRGenerator 

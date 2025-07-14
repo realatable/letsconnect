@@ -128,14 +128,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Contact not found" });
       }
 
-      // Check export limits
+      // Check export limits for non-Pro users
       const subscription = await storage.getSubscription();
       if (!subscription?.isPro && (subscription?.exportCount || 0) >= 1) {
         return res.status(403).json({ error: "Export limit reached. Upgrade to Pro for unlimited exports." });
       }
 
       const vcard = generateVCard(contact);
-      await storage.incrementExportCount();
+      
+      // Only increment export count for non-Pro users
+      if (!subscription?.isPro) {
+        await storage.incrementExportCount();
+      }
       
       res.set({
         'Content-Type': 'text/vcard',
