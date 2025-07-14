@@ -1,0 +1,175 @@
+import { useState, useRef, useEffect } from "react";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { X, Camera as CameraIcon, Upload, Image, FlashlightOff as Flash } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useTrial } from "@/hooks/use-trial";
+import CameraInterface from "@/components/camera-interface";
+import { processOCR } from "@/lib/ocr";
+import { queryClient } from "@/lib/queryClient";
+import type { OCRResult } from "@/types/contact";
+
+export default function Camera() {
+  const [, setLocation] = useLocation();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const { toast } = useToast();
+  const { hasFullAccess, scansRemaining } = useTrial();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!hasFullAccess && scansRemaining <= 0) {
+      toast({
+        title: "Scan limit reached",
+        description: "Upgrade to Pro for unlimited scans",
+        variant: "destructive"
+      });
+      setLocation("/contacts");
+    }
+  }, [hasFullAccess, scansRemaining, setLocation, toast]);
+
+  const handleCapture = async (imageData: string) => {
+    setCapturedImage(imageData);
+    setIsProcessing(true);
+
+    try {
+      const ocrResult = await processOCR(imageData);
+      await saveContact(ocrResult);
+    } catch (error) {
+      console.error("OCR processing failed:", error);
+      toast({
+        title: "Processing failed",
+        description: "Unable to extract text from the image. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const imageData = e.target?.result as string;
+        handleCapture(imageData);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const saveContact = async (ocrResult: OCRResult) => {
+    try {
+      const response = await fetch('/api/contacts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...ocrResult.extractedData,
+          rawOcrData: { text: ocrResult.rawText },
+          ocrConfidence: ocrResult.confidence
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to save contact');
+      }
+
+      const contact = await response.json();
+      
+      // Invalidate contacts cache
+      queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      
+      toast({
+        title: "Contact saved!",
+        description: `Successfully scanned ${contact.name || 'contact'}`,
+      });
+
+      setLocation("/contacts");
+    } catch (error) {
+      console.error("Failed to save contact:", error);
+      toast({
+        title: "Save failed",
+        description: error instanceof Error ? error.message : "Failed to save contact",
+        variant: "destructive"
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-black relative">
+      {/* Processing Overlay */}
+      {isProcessing && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-secondary p-8 rounded-xl text-center max-w-sm mx-4">
+            <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+            <h3 className="font-oswald text-lg font-semibold text-secondary-foreground mb-2">
+              Processing Business Card
+            </h3>
+            <p className="text-secondary-foreground/70 text-sm">
+              Extracting contact information...
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Camera Interface */}
+      <CameraInterface onCapture={handleCapture} />
+
+      {/* Top Controls */}
+      <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-10">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="bg-black/50 text-white hover:bg-black/70 p-3 rounded-full"
+          onClick={() => setLocation("/contacts")}
+        >
+          <X className="h-5 w-5" />
+        </Button>
+        
+        <div className="text-white text-sm bg-black/50 px-3 py-1 rounded-full">
+          {hasFullAccess ? "Unlimited" : `${scansRemaining} scans left`}
+        </div>
+      </div>
+
+      {/* Bottom Controls */}
+      <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center space-x-6 z-10">
+        {/* File Upload */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload className="h-5 w-5" />
+        </Button>
+
+        {/* Main Capture Button - handled by CameraInterface */}
+        <div className="w-16 h-16" /> {/* Placeholder for camera button */}
+
+        {/* Gallery/Recent */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
+          onClick={() => setLocation("/contacts")}
+        >
+          <Image className="h-5 w-5" />
+        </Button>
+      </div>
+
+      {/* Hidden file input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileUpload}
+        className="hidden"
+      />
+    </div>
+  );
+}

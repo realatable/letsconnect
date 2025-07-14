@@ -1,0 +1,333 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // User Profile routes
+  app.get("/api/profile", async (req, res) => {
+    try {
+      const profile = await storage.getUserProfile();
+      res.json(profile || {});
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
+  app.post("/api/profile", async (req, res) => {
+    try {
+      const profileData = insertUserProfileSchema.parse(req.body);
+      const profile = await storage.updateUserProfile(profileData);
+      res.json(profile);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid profile data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to save profile" });
+      }
+    }
+  });
+
+  // Contacts routes
+  app.get("/api/contacts", async (req, res) => {
+    try {
+      const searchQuery = req.query.search as string;
+      const contacts = await storage.getContacts(searchQuery);
+      res.json(contacts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch contacts" });
+    }
+  });
+
+  app.get("/api/contacts/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const contact = await storage.getContact(id);
+      if (!contact) {
+        return res.status(404).json({ error: "Contact not found" });
+      }
+      res.json(contact);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch contact" });
+    }
+  });
+
+  app.post("/api/contacts", async (req, res) => {
+    try {
+      const contactData = insertContactSchema.parse(req.body);
+      
+      // Check subscription limits
+      const subscription = await storage.getSubscription();
+      if (!subscription?.isPro && subscription?.scanCount >= 5) {
+        return res.status(403).json({ error: "Scan limit reached. Upgrade to Pro for unlimited scans." });
+      }
+      
+      const contact = await storage.createContact(contactData);
+      await storage.incrementScanCount();
+      res.json(contact);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid contact data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create contact" });
+      }
+    }
+  });
+
+  app.put("/api/contacts/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const contactData = insertContactSchema.partial().parse(req.body);
+      const contact = await storage.updateContact(id, contactData);
+      res.json(contact);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid contact data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to update contact" });
+      }
+    }
+  });
+
+  app.delete("/api/contacts/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteContact(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete contact" });
+    }
+  });
+
+  // OCR processing endpoint
+  app.post("/api/ocr/process", async (req, res) => {
+    try {
+      const { text, confidence } = req.body;
+      
+      // Basic contact field extraction
+      const extractedData = extractContactFields(text);
+      
+      res.json({
+        extractedData,
+        confidence,
+        rawText: text
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to process OCR data" });
+    }
+  });
+
+  // vCard generation
+  app.get("/api/contacts/:id/vcard", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const contact = await storage.getContact(id);
+      
+      if (!contact) {
+        return res.status(404).json({ error: "Contact not found" });
+      }
+
+      // Check export limits
+      const subscription = await storage.getSubscription();
+      if (!subscription?.isPro && subscription?.exportCount >= 1) {
+        return res.status(403).json({ error: "Export limit reached. Upgrade to Pro for unlimited exports." });
+      }
+
+      const vcard = generateVCard(contact);
+      await storage.incrementExportCount();
+      
+      res.set({
+        'Content-Type': 'text/vcard',
+        'Content-Disposition': `attachment; filename="${contact.name || 'contact'}.vcf"`
+      });
+      res.send(vcard);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate vCard" });
+    }
+  });
+
+  // Email sending
+  app.post("/api/contacts/:id/email", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const contact = await storage.getContact(id);
+      const profile = await storage.getUserProfile();
+      
+      if (!contact || !profile) {
+        return res.status(404).json({ error: "Contact or profile not found" });
+      }
+
+      // Check Pro subscription for email sending
+      const subscription = await storage.getSubscription();
+      if (!subscription?.isPro) {
+        return res.status(403).json({ error: "Pro subscription required for email sending" });
+      }
+
+      // Generate AI quote (placeholder for now)
+      const aiQuote = await generateAIQuote();
+      
+      // Generate email content
+      const emailContent = generateEmailFromTemplate(contact, profile, aiQuote);
+      
+      // Send email using SendGrid (would need actual implementation)
+      await sendEmail(contact.email!, emailContent);
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send email" });
+    }
+  });
+
+  // Subscription management
+  app.get("/api/subscription", async (req, res) => {
+    try {
+      const subscription = await storage.getSubscription();
+      if (!subscription) {
+        // Create default subscription with trial
+        const trialStart = new Date();
+        const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+        
+        const newSubscription = await storage.createSubscription({
+          isPro: true, // 7-day trial with full access
+          trialStartDate: trialStart,
+          trialEndDate: trialEnd,
+          scanCount: 0,
+          exportCount: 0
+        });
+        
+        return res.json(newSubscription);
+      }
+      
+      res.json(subscription);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch subscription" });
+    }
+  });
+
+  app.post("/api/subscription/upgrade", async (req, res) => {
+    try {
+      const { stripeCustomerId } = req.body;
+      
+      const subscription = await storage.updateSubscription({
+        isPro: true,
+        stripeCustomerId,
+        purchaseDate: new Date()
+      });
+      
+      res.json(subscription);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to upgrade subscription" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
+
+// Helper functions
+function extractContactFields(text: string) {
+  const lines = text.split('\n').map(line => line.trim()).filter(line => line);
+  
+  const extracted = {
+    name: '',
+    title: '',
+    company: '',
+    email: '',
+    phone: '',
+    address: '',
+    website: ''
+  };
+
+  // Email extraction
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/;
+  const emailMatch = text.match(emailRegex);
+  if (emailMatch) {
+    extracted.email = emailMatch[0];
+  }
+
+  // Phone extraction
+  const phoneRegex = /(\+?1?[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})/;
+  const phoneMatch = text.match(phoneRegex);
+  if (phoneMatch) {
+    extracted.phone = phoneMatch[0];
+  }
+
+  // Website extraction
+  const websiteRegex = /(https?:\/\/)?(www\.)?[a-zA-Z0-9-]+\.[a-zA-Z]{2,}/;
+  const websiteMatch = text.match(websiteRegex);
+  if (websiteMatch) {
+    extracted.website = websiteMatch[0];
+  }
+
+  // Name is typically the first line or largest text
+  if (lines.length > 0) {
+    extracted.name = lines[0];
+  }
+
+  // Title and company heuristics
+  for (let i = 1; i < Math.min(lines.length, 4); i++) {
+    const line = lines[i];
+    if (line && !line.includes('@') && !phoneRegex.test(line) && !websiteRegex.test(line)) {
+      if (!extracted.title) {
+        extracted.title = line;
+      } else if (!extracted.company) {
+        extracted.company = line;
+      }
+    }
+  }
+
+  return extracted;
+}
+
+function generateVCard(contact: any) {
+  return `BEGIN:VCARD
+VERSION:3.0
+FN:${contact.name || ''}
+ORG:${contact.company || ''}
+TITLE:${contact.title || ''}
+EMAIL:${contact.email || ''}
+TEL:${contact.phone || ''}
+URL:${contact.website || ''}
+NOTE:${contact.notes || ''}
+END:VCARD`;
+}
+
+async function generateAIQuote(): Promise<string> {
+  // Placeholder implementation - would integrate with OpenAI API
+  const quotes = [
+    "The path to your dreams is paved with small, consistent steps forward.",
+    "Every challenge is an opportunity to discover the strength you didn't know you had.",
+    "Your potential is limitless when you align your actions with your deepest values.",
+    "Transform your obstacles into stepping stones toward your greatest achievements."
+  ];
+  
+  return quotes[Math.floor(Math.random() * quotes.length)];
+}
+
+function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) {
+  const firstName = contact.name?.split(' ')[0] || 'there';
+  
+  return {
+    subject: "Great connecting with you!",
+    body: `Hi ${firstName},
+
+It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
+
+${aiQuote}
+
+Warm regards,
+${profile.fullName || 'Your Name'}
+${profile.website || ''}
+${profile.linkedin || ''}
+📎 ${profile.leadMagnetUrl ? `[Download Free Resource](${profile.leadMagnetUrl})` : ''}`
+  };
+}
+
+async function sendEmail(to: string, content: any) {
+  // Placeholder for SendGrid integration
+  console.log(`Would send email to ${to}:`, content);
+  // const sgMail = require('@sendgrid/mail');
+  // sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+  // await sgMail.send({ to, from: 'noreply@example.com', ...content });
+}

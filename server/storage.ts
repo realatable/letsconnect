@@ -1,0 +1,205 @@
+import { 
+  users, 
+  userProfiles,
+  contacts,
+  subscriptions,
+  emailTemplates,
+  type User, 
+  type InsertUser,
+  type UserProfile,
+  type InsertUserProfile,
+  type Contact,
+  type InsertContact,
+  type Subscription,
+  type InsertSubscription,
+  type EmailTemplate,
+  type InsertEmailTemplate
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, ilike, and } from "drizzle-orm";
+
+export interface IStorage {
+  // Users
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  
+  // User Profiles
+  getUserProfile(): Promise<UserProfile | undefined>;
+  createUserProfile(profile: InsertUserProfile): Promise<UserProfile>;
+  updateUserProfile(profile: Partial<InsertUserProfile>): Promise<UserProfile>;
+  
+  // Contacts
+  getContacts(searchQuery?: string): Promise<Contact[]>;
+  getContact(id: number): Promise<Contact | undefined>;
+  createContact(contact: InsertContact): Promise<Contact>;
+  updateContact(id: number, contact: Partial<InsertContact>): Promise<Contact>;
+  deleteContact(id: number): Promise<void>;
+  
+  // Subscriptions
+  getSubscription(): Promise<Subscription | undefined>;
+  createSubscription(subscription: InsertSubscription): Promise<Subscription>;
+  updateSubscription(subscription: Partial<InsertSubscription>): Promise<Subscription>;
+  incrementScanCount(): Promise<void>;
+  incrementExportCount(): Promise<void>;
+  
+  // Email Templates
+  getEmailTemplates(): Promise<EmailTemplate[]>;
+  getDefaultEmailTemplate(): Promise<EmailTemplate | undefined>;
+  createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
+}
+
+export class DatabaseStorage implements IStorage {
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  async getUserProfile(): Promise<UserProfile | undefined> {
+    const [profile] = await db.select().from(userProfiles).limit(1);
+    return profile || undefined;
+  }
+
+  async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
+    const [newProfile] = await db
+      .insert(userProfiles)
+      .values(profile)
+      .returning();
+    return newProfile;
+  }
+
+  async updateUserProfile(profile: Partial<InsertUserProfile>): Promise<UserProfile> {
+    const existingProfile = await this.getUserProfile();
+    if (existingProfile) {
+      const [updated] = await db
+        .update(userProfiles)
+        .set({ ...profile, updatedAt: new Date() })
+        .where(eq(userProfiles.id, existingProfile.id))
+        .returning();
+      return updated;
+    } else {
+      return this.createUserProfile(profile as InsertUserProfile);
+    }
+  }
+
+  async getContacts(searchQuery?: string): Promise<Contact[]> {
+    let query = db.select().from(contacts).orderBy(desc(contacts.scanDate));
+    
+    if (searchQuery) {
+      query = query.where(
+        ilike(contacts.name, `%${searchQuery}%`)
+      );
+    }
+    
+    return await query;
+  }
+
+  async getContact(id: number): Promise<Contact | undefined> {
+    const [contact] = await db.select().from(contacts).where(eq(contacts.id, id));
+    return contact || undefined;
+  }
+
+  async createContact(contact: InsertContact): Promise<Contact> {
+    const [newContact] = await db
+      .insert(contacts)
+      .values(contact)
+      .returning();
+    return newContact;
+  }
+
+  async updateContact(id: number, contact: Partial<InsertContact>): Promise<Contact> {
+    const [updated] = await db
+      .update(contacts)
+      .set(contact)
+      .where(eq(contacts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteContact(id: number): Promise<void> {
+    await db.delete(contacts).where(eq(contacts.id, id));
+  }
+
+  async getSubscription(): Promise<Subscription | undefined> {
+    const [subscription] = await db.select().from(subscriptions).limit(1);
+    return subscription || undefined;
+  }
+
+  async createSubscription(subscription: InsertSubscription): Promise<Subscription> {
+    const [newSubscription] = await db
+      .insert(subscriptions)
+      .values(subscription)
+      .returning();
+    return newSubscription;
+  }
+
+  async updateSubscription(subscription: Partial<InsertSubscription>): Promise<Subscription> {
+    const existingSubscription = await this.getSubscription();
+    if (existingSubscription) {
+      const [updated] = await db
+        .update(subscriptions)
+        .set(subscription)
+        .where(eq(subscriptions.id, existingSubscription.id))
+        .returning();
+      return updated;
+    } else {
+      return this.createSubscription(subscription as InsertSubscription);
+    }
+  }
+
+  async incrementScanCount(): Promise<void> {
+    const subscription = await this.getSubscription();
+    if (subscription) {
+      await db
+        .update(subscriptions)
+        .set({ scanCount: subscription.scanCount + 1 })
+        .where(eq(subscriptions.id, subscription.id));
+    }
+  }
+
+  async incrementExportCount(): Promise<void> {
+    const subscription = await this.getSubscription();
+    if (subscription) {
+      await db
+        .update(subscriptions)
+        .set({ exportCount: subscription.exportCount + 1 })
+        .where(eq(subscriptions.id, subscription.id));
+    }
+  }
+
+  async getEmailTemplates(): Promise<EmailTemplate[]> {
+    return await db.select().from(emailTemplates);
+  }
+
+  async getDefaultEmailTemplate(): Promise<EmailTemplate | undefined> {
+    const [template] = await db
+      .select()
+      .from(emailTemplates)
+      .where(eq(emailTemplates.isDefault, true))
+      .limit(1);
+    return template || undefined;
+  }
+
+  async createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate> {
+    const [newTemplate] = await db
+      .insert(emailTemplates)
+      .values(template)
+      .returning();
+    return newTemplate;
+  }
+}
+
+export const storage = new DatabaseStorage();

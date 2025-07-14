@@ -1,0 +1,322 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, Save, Check } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
+import { useTrial } from "@/hooks/use-trial";
+import type { UserProfile } from "@/types/contact";
+
+export default function Settings() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { subscription, isPro, isTrialActive } = useTrial();
+  
+  const [formData, setFormData] = useState<UserProfile>({
+    fullName: '',
+    email: '',
+    title: '',
+    company: '',
+    phone: '',
+    website: '',
+    linkedin: '',
+    leadMagnetUrl: ''
+  });
+
+  const [appSettings, setAppSettings] = useState({
+    autoSave: true,
+    highQualityOCR: true
+  });
+
+  const { data: profile } = useQuery<UserProfile>({
+    queryKey: ['/api/profile'],
+  });
+
+  useEffect(() => {
+    if (profile) {
+      setFormData(profile);
+    }
+  }, [profile]);
+
+  const saveProfileMutation = useMutation({
+    mutationFn: async (profileData: UserProfile) => {
+      const response = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileData),
+      });
+      if (!response.ok) throw new Error('Failed to save profile');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
+      toast({ title: "Settings saved successfully!" });
+    },
+    onError: () => {
+      toast({ 
+        title: "Failed to save settings", 
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveProfileMutation.mutate(formData);
+  };
+
+  const handleInputChange = (field: keyof UserProfile, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  return (
+    <div className="min-h-screen bg-secondary">
+      {/* Header */}
+      <header className="bg-primary text-primary-foreground shadow-lg">
+        <div className="flex items-center justify-between p-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary-foreground hover:bg-primary/80"
+            onClick={() => setLocation("/contacts")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="font-oswald text-xl font-bold">Settings</h1>
+          <div className="w-8" /> {/* Spacer */}
+        </div>
+      </header>
+
+      <div className="p-4 space-y-6">
+        {/* Profile Settings */}
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-6">
+            Profile Information
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="fullName">Full Name</Label>
+              <Input
+                id="fullName"
+                value={formData.fullName || ''}
+                onChange={(e) => handleInputChange('fullName', e.target.value)}
+                placeholder="Enter your full name"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="email">Email Address</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formData.email || ''}
+                onChange={(e) => handleInputChange('email', e.target.value)}
+                placeholder="your.email@company.com"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="title">Job Title</Label>
+              <Input
+                id="title"
+                value={formData.title || ''}
+                onChange={(e) => handleInputChange('title', e.target.value)}
+                placeholder="Your job title"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="company">Company</Label>
+              <Input
+                id="company"
+                value={formData.company || ''}
+                onChange={(e) => handleInputChange('company', e.target.value)}
+                placeholder="Your company name"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={formData.phone || ''}
+                onChange={(e) => handleInputChange('phone', e.target.value)}
+                placeholder="+1 (555) 123-4567"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="website">Website URL</Label>
+              <Input
+                id="website"
+                type="url"
+                value={formData.website || ''}
+                onChange={(e) => handleInputChange('website', e.target.value)}
+                placeholder="https://yourwebsite.com"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="linkedin">LinkedIn URL</Label>
+              <Input
+                id="linkedin"
+                type="url"
+                value={formData.linkedin || ''}
+                onChange={(e) => handleInputChange('linkedin', e.target.value)}
+                placeholder="https://linkedin.com/in/yourprofile"
+              />
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full mt-6 bg-primary hover:bg-primary/80"
+            disabled={saveProfileMutation.isPending}
+          >
+            {saveProfileMutation.isPending ? (
+              <>Saving...</>
+            ) : (
+              <>
+                <Save className="mr-2 h-4 w-4" />
+                Save Profile
+              </>
+            )}
+          </Button>
+        </form>
+
+        {/* Email Settings */}
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-6">
+            Email Templates
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="leadMagnetUrl">Lead Magnet URL</Label>
+              <Input
+                id="leadMagnetUrl"
+                type="url"
+                value={formData.leadMagnetUrl || ''}
+                onChange={(e) => handleInputChange('leadMagnetUrl', e.target.value)}
+                placeholder="https://yoursite.com/free-resource"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Link to your free resource for email signatures
+              </p>
+            </div>
+            
+            <div>
+              <Label>Email Template Preview</Label>
+              <div className="bg-gray-50 p-4 rounded-lg text-sm space-y-2">
+                <p className="font-medium">Subject: Great connecting with you!</p>
+                <p>Hi {"{{firstName}}"},</p>
+                <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
+                <p className="italic text-accent-foreground">{"{{aiQuote}}"}</p>
+                <p>Warm regards,</p>
+                <p>{formData.fullName || "{{yourFullName}}"}</p>
+                {formData.website && <p>{formData.website}</p>}
+                {formData.linkedin && <p>{formData.linkedin}</p>}
+                {formData.leadMagnetUrl && (
+                  <p>📎 <span className="text-primary">Download Free Resource</span></p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* App Settings */}
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-6">
+            App Settings
+          </h3>
+          
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-secondary-foreground">Auto-save scanned contacts</p>
+                <p className="text-sm text-muted-foreground">
+                  Automatically save contacts after scanning
+                </p>
+              </div>
+              <Switch
+                checked={appSettings.autoSave}
+                onCheckedChange={(checked) => 
+                  setAppSettings(prev => ({ ...prev, autoSave: checked }))
+                }
+              />
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-secondary-foreground">High-quality OCR</p>
+                <p className="text-sm text-muted-foreground">
+                  Use advanced OCR for better accuracy
+                </p>
+              </div>
+              <Switch
+                checked={appSettings.highQualityOCR}
+                onCheckedChange={(checked) => 
+                  setAppSettings(prev => ({ ...prev, highQualityOCR: checked }))
+                }
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Account Info */}
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-4">
+            Account
+          </h3>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-secondary-foreground">Plan</span>
+              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                isPro 
+                  ? 'bg-accent text-accent-foreground'
+                  : isTrialActive
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-gray-100 text-gray-600'
+              }`}>
+                {isPro ? 'Pro' : isTrialActive ? 'Trial' : 'Free'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-secondary-foreground">Scans remaining</span>
+              <span className="text-muted-foreground">
+                {isPro || isTrialActive ? 'Unlimited' : `${Math.max(0, 5 - (subscription?.scanCount || 0))}`}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-secondary-foreground">Exports remaining</span>
+              <span className="text-muted-foreground">
+                {isPro || isTrialActive ? 'Unlimited' : `${Math.max(0, 1 - (subscription?.exportCount || 0))}`}
+              </span>
+            </div>
+            {isTrialActive && subscription?.trialEndDate && (
+              <div className="flex items-center justify-between">
+                <span className="text-secondary-foreground">Trial ends</span>
+                <span className="text-muted-foreground">
+                  {new Date(subscription.trialEndDate).toLocaleDateString()}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {!isPro && (
+            <Button className="w-full mt-4 bg-accent hover:bg-accent/80 text-accent-foreground">
+              Upgrade to Pro - $12.99
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
