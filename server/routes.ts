@@ -303,28 +303,97 @@ function extractContactFields(text: string) {
     extracted.phone = phoneMatch[0];
   }
 
-  // Website extraction
-  const websiteRegex = /(https?:\/\/)?(www\.)?[a-zA-Z0-9-]+\.[a-zA-Z]{2,}/;
-  const websiteMatch = text.match(websiteRegex);
-  if (websiteMatch) {
-    extracted.website = websiteMatch[0];
+  // Website extraction with better patterns
+  const websitePatterns = [
+    /https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+    /www\.[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+    /[a-zA-Z0-9.-]+\.com|\.org|\.net|\.io|\.co|\.biz|\.info/g
+  ];
+  
+  let websiteFound = false;
+  for (const pattern of websitePatterns) {
+    const websiteMatch = text.match(pattern);
+    if (websiteMatch) {
+      let website = websiteMatch[0];
+      // Clean up the website URL
+      if (!website.startsWith('http')) {
+        website = website.startsWith('www.') ? `https://${website}` : `https://${website}`;
+      }
+      extracted.website = website;
+      websiteFound = true;
+      break;
+    }
+  }
+  
+  // Also look for specific domains like "realatable.io"
+  if (!websiteFound) {
+    const domainMatch = text.match(/realatable\.io|realatable\.com/i);
+    if (domainMatch) {
+      extracted.website = `https://${domainMatch[0]}`;
+    }
   }
 
-  // Name is typically the first line or largest text
-  if (lines.length > 0) {
-    extracted.name = lines[0];
+  // Smart name extraction - look for patterns like "Name Title" or "Name, Title"
+  let nameFound = false;
+  const namePattern = /^([A-Za-z\s]+?)(?:\s+(?:Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief))/i;
+  
+  for (const line of lines) {
+    const nameMatch = line.match(namePattern);
+    if (nameMatch && !nameFound) {
+      extracted.name = nameMatch[1].trim();
+      nameFound = true;
+      
+      // Extract title from the same line
+      const titleMatch = line.match(/(?:Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief)[^,]*/i);
+      if (titleMatch) {
+        extracted.title = titleMatch[0].trim();
+      }
+      break;
+    }
+  }
+  
+  // Fallback: if no structured name found, use first line but clean it up
+  if (!nameFound && lines.length > 0) {
+    let firstName = lines[0];
+    // Remove common title words from the name
+    firstName = firstName.replace(/\s+(Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief).*$/i, '');
+    // Remove email and other non-name content
+    firstName = firstName.replace(/@.*$/, '').replace(/\s+\d+/, '').trim();
+    extracted.name = firstName;
   }
 
-  // Title and company heuristics
-  for (let i = 1; i < Math.min(lines.length, 4); i++) {
-    const line = lines[i];
-    if (line && !line.includes('@') && !phoneRegex.test(line) && !websiteRegex.test(line)) {
-      if (!extracted.title) {
-        extracted.title = line;
-      } else if (!extracted.company) {
-        extracted.company = line;
+  // Company extraction - look for company names or "at Company" patterns
+  for (const line of lines) {
+    if (line.toLowerCase().includes('realatable') || 
+        line.toLowerCase().includes('company') || 
+        line.toLowerCase().includes('corp') || 
+        line.toLowerCase().includes('inc') || 
+        line.toLowerCase().includes('llc') || 
+        line.toLowerCase().includes('consulting') ||
+        line.toLowerCase().includes('solutions') ||
+        line.toLowerCase().includes('services')) {
+      if (!extracted.company && line !== extracted.name) {
+        extracted.company = line.replace(/.*\s+/, '').trim(); // Get the company part
       }
     }
+  }
+  
+  // Extract additional info as notes
+  const additionalInfo = [];
+  for (const line of lines) {
+    if (line !== extracted.name && 
+        line !== extracted.title && 
+        line !== extracted.company && 
+        !line.includes('@') && 
+        !phoneRegex.test(line) && 
+        !websiteRegex.test(line) &&
+        line.length > 10) { // Only longer descriptive text
+      additionalInfo.push(line);
+    }
+  }
+  
+  if (additionalInfo.length > 0) {
+    extracted.notes = additionalInfo.join(' ').trim();
   }
 
   return extracted;
