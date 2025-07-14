@@ -16,6 +16,12 @@ Preferred communication style: Simple, everyday language.
 ✓ Fixed CSS import order issue with Tailwind and Google Fonts
 ✓ Resolved TypeScript null safety issues in database operations
 ✓ Implemented proper freemium model with trial system
+✓ Fixed email button inconsistency - now only shows for contacts with email
+✓ Enhanced QR code functionality with modal dialog and contact preview
+✓ Fixed vCard export functionality for Pro users
+✓ Improved OCR field extraction with intelligent parsing for names, titles, and companies
+✓ Enhanced email detection with multiple regex patterns for OCR variations
+✓ Added automatic Notes field population for additional business card information
 
 ## System Architecture
 

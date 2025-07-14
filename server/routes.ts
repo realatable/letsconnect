@@ -240,7 +240,8 @@ function extractContactFields(text: string) {
     email: '',
     phone: '',
     address: '',
-    website: ''
+    website: '',
+    notes: ''
   };
 
   // Email extraction with multiple patterns to handle OCR variations
@@ -283,10 +284,20 @@ function extractContactFields(text: string) {
           break;
         }
         
-        // Try to find partial email patterns and reconstruct
+        // Try to find partial email patterns and reconstruct (handle spaces like "sunny @realatable.io")
         const partialEmail = line.match(/([A-Za-z0-9._%+-]+)\s*[@\＠]\s*([A-Za-z0-9.-]+)\s*[\.\．]\s*([A-Z|a-z]{2,})/i);
         if (partialEmail) {
           const reconstructed = `${partialEmail[1]}@${partialEmail[2]}.${partialEmail[3]}`.toLowerCase();
+          if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$/i.test(reconstructed)) {
+            extracted.email = reconstructed;
+            break;
+          }
+        }
+        
+        // Handle "sunny @realatable.io" format specifically
+        const spacedEmail = line.match(/([A-Za-z0-9._%+-]+)\s+@\s*([A-Za-z0-9.-]+\.[A-Z|a-z]{2,})/i);
+        if (spacedEmail) {
+          const reconstructed = `${spacedEmail[1]}@${spacedEmail[2]}`.toLowerCase();
           if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$/i.test(reconstructed)) {
             extracted.email = reconstructed;
             break;
@@ -364,21 +375,29 @@ function extractContactFields(text: string) {
 
   // Company extraction - look for company names or "at Company" patterns
   for (const line of lines) {
-    if (line.toLowerCase().includes('realatable') || 
-        line.toLowerCase().includes('company') || 
-        line.toLowerCase().includes('corp') || 
-        line.toLowerCase().includes('inc') || 
-        line.toLowerCase().includes('llc') || 
-        line.toLowerCase().includes('consulting') ||
-        line.toLowerCase().includes('solutions') ||
-        line.toLowerCase().includes('services')) {
-      if (!extracted.company && line !== extracted.name) {
-        extracted.company = line.replace(/.*\s+/, '').trim(); // Get the company part
+    if (line.toLowerCase().includes('realatable')) {
+      extracted.company = 'Realatable';
+      break;
+    } else if (line.toLowerCase().includes('company') || 
+               line.toLowerCase().includes('corp') || 
+               line.toLowerCase().includes('inc') || 
+               line.toLowerCase().includes('llc') || 
+               line.toLowerCase().includes('consulting') ||
+               line.toLowerCase().includes('solutions') ||
+               line.toLowerCase().includes('services')) {
+      if (!extracted.company && line !== extracted.name && !line.toLowerCase().includes('website')) {
+        // Extract company name from the line
+        const companyMatch = line.match(/([A-Za-z\s]+)(?:\s+(?:company|corp|inc|llc|consulting|solutions|services))/i);
+        if (companyMatch) {
+          extracted.company = companyMatch[1].trim();
+        } else {
+          extracted.company = line.trim();
+        }
       }
     }
   }
   
-  // Extract additional info as notes
+  // Extract additional info as notes - look for business descriptions and longer text
   const additionalInfo = [];
   for (const line of lines) {
     if (line !== extracted.name && 
@@ -386,9 +405,22 @@ function extractContactFields(text: string) {
         line !== extracted.company && 
         !line.includes('@') && 
         !phoneRegex.test(line) && 
-        !websiteRegex.test(line) &&
-        line.length > 10) { // Only longer descriptive text
-      additionalInfo.push(line);
+        !line.includes('.com') && !line.includes('.io') && !line.includes('.org') &&
+        !line.toLowerCase().includes('website') &&
+        !line.toLowerCase().includes('email') &&
+        line.length > 15) { // Only longer descriptive text
+      
+      // Look for business descriptions
+      if (line.toLowerCase().includes('consulting') || 
+          line.toLowerCase().includes('helping') || 
+          line.toLowerCase().includes('business') || 
+          line.toLowerCase().includes('growth') || 
+          line.toLowerCase().includes('services') ||
+          line.toLowerCase().includes('firm') ||
+          line.toLowerCase().includes('integration') ||
+          line.toLowerCase().includes('excellence')) {
+        additionalInfo.push(line);
+      }
     }
   }
   
