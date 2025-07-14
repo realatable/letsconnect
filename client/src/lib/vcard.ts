@@ -12,19 +12,50 @@ export function generateVCard(contact: Contact | UserProfile): string {
   const address = !isUserProfile && 'address' in contact ? contact.address || '' : '';
   const notes = !isUserProfile && 'notes' in contact ? contact.notes || '' : '';
 
-  let vcard = `BEGIN:VCARD
-VERSION:3.0
-FN:${name}`;
-
-  if (company) vcard += `\nORG:${company}`;
-  if (title) vcard += `\nTITLE:${title}`;
-  if (email) vcard += `\nEMAIL:${email}`;
-  if (phone) vcard += `\nTEL:${phone}`;
-  if (website) vcard += `\nURL:${website}`;
-  if (address) vcard += `\nADR:;;${address.replace(/\n/g, ', ')};;;;`;
-  if (notes) vcard += `\nNOTE:${notes}`;
-
-  vcard += '\nEND:VCARD';
+  // Create a proper vCard 3.0 format
+  let vcard = 'BEGIN:VCARD\n';
+  vcard += 'VERSION:3.0\n';
+  
+  // Full name is required
+  if (name) {
+    vcard += `FN:${name}\n`;
+    // Add structured name (N:Last;First;Middle;Prefix;Suffix)
+    const nameParts = name.split(' ');
+    if (nameParts.length >= 2) {
+      vcard += `N:${nameParts[nameParts.length - 1]};${nameParts.slice(0, -1).join(' ')};;;\n`;
+    } else {
+      vcard += `N:${name};;;;\n`;
+    }
+  }
+  
+  // Organization
+  if (company) vcard += `ORG:${company}\n`;
+  
+  // Title
+  if (title) vcard += `TITLE:${title}\n`;
+  
+  // Email
+  if (email) vcard += `EMAIL;TYPE=INTERNET:${email}\n`;
+  
+  // Phone
+  if (phone) vcard += `TEL;TYPE=CELL:${phone}\n`;
+  
+  // Website
+  if (website) {
+    const url = website.startsWith('http') ? website : `https://${website}`;
+    vcard += `URL:${url}\n`;
+  }
+  
+  // Address
+  if (address) {
+    const cleanAddress = address.replace(/\n/g, ', ');
+    vcard += `ADR;TYPE=WORK:;;${cleanAddress};;;;\n`;
+  }
+  
+  // Notes
+  if (notes) vcard += `NOTE:${notes}\n`;
+  
+  vcard += 'END:VCARD';
   
   return vcard;
 }

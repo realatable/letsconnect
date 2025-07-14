@@ -2,17 +2,20 @@ import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { generateVCard } from "@/lib/vcard";
+import QRGenerator from "@/lib/qr-generator";
 import type { Contact } from "@/types/contact";
 
 export default function ContactDetail() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const [notes, setNotes] = useState("");
+  const [showQRCode, setShowQRCode] = useState(false);
   const { toast } = useToast();
 
   const { data: contact, isLoading } = useQuery<Contact>({
@@ -289,17 +292,37 @@ export default function ContactDetail() {
               <Download className="mr-2 h-4 w-4" />
               Export vCard
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                const vcard = generateVCard(contact);
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(vcard)}`;
-                window.open(qrUrl, '_blank');
-              }}
-            >
-              <QrCode className="mr-2 h-4 w-4" />
-              QR Code
-            </Button>
+            <Dialog open={showQRCode} onOpenChange={setShowQRCode}>
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <QrCode className="mr-2 h-4 w-4" />
+                  QR Code
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Contact QR Code</DialogTitle>
+                </DialogHeader>
+                <div className="flex flex-col items-center space-y-4">
+                  <QRGenerator 
+                    value={generateVCard(contact)}
+                    size={200}
+                    className="mx-auto"
+                  />
+                  <div className="text-center space-y-1">
+                    <p className="font-medium">{contact.name}</p>
+                    {contact.title && <p className="text-sm text-gray-600">{contact.title}</p>}
+                    {contact.company && <p className="text-sm text-gray-600">{contact.company}</p>}
+                    {contact.email && <p className="text-sm text-blue-600">{contact.email}</p>}
+                    {contact.phone && <p className="text-sm text-gray-600">{contact.phone}</p>}
+                    {contact.website && <p className="text-sm text-blue-600">{contact.website}</p>}
+                  </div>
+                  <p className="text-xs text-gray-500 text-center">
+                    Scan this QR code to save contact information
+                  </p>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
