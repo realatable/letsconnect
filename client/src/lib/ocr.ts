@@ -5,22 +5,11 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
   const worker = await createWorker('eng');
   
   try {
-    // Configure Tesseract for better text recognition
-    await worker.setParameters({
-      tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz@.-_+() ',
-      tessedit_pageseg_mode: '6', // Uniform block of text
-      tessedit_ocr_engine_mode: '1', // LSTM only
-    });
+    // Use basic OCR configuration to avoid WebAssembly errors
+    const { data: { text, confidence } } = await worker.recognize(imageData);
     
-    const { data: { text, confidence } } = await worker.recognize(imageData, {
-      rectangle: { top: 0, left: 0, width: 0, height: 0 }
-    });
-    
-    // Clean up common OCR errors
+    // Clean up common OCR errors that affect email detection
     const cleanedText = text
-      .replace(/[|]/g, 'l') // Replace pipe with l
-      .replace(/[0]/g, 'O') // Replace zero with O in email contexts
-      .replace(/[5]/g, 'S') // Replace 5 with S in some contexts
       .replace(/\s+/g, ' ') // Normalize whitespace
       .trim();
     
