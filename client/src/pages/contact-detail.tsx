@@ -150,6 +150,10 @@ export default function ContactDetail() {
               variant="ghost"
               size="sm"
               className="text-primary-foreground hover:bg-white/10 p-2 rounded-full"
+              onClick={() => {
+                // TODO: Implement edit functionality
+                toast({ title: "Edit functionality coming soon!" });
+              }}
             >
               <Edit className="h-5 w-5" />
             </Button>
@@ -266,14 +270,16 @@ export default function ContactDetail() {
 
         {/* Actions */}
         <div className="space-y-3">
-          <Button
-            className="w-full bg-primary hover:bg-primary/80"
-            onClick={() => sendEmailMutation.mutate()}
-            disabled={sendEmailMutation.isPending || !contact.email}
-          >
-            <Mail className="mr-2 h-4 w-4" />
-            {sendEmailMutation.isPending ? "Sending..." : "Send Personalized Email"}
-          </Button>
+          {contact.email && (
+            <Button
+              className="w-full bg-primary hover:bg-primary/80"
+              onClick={() => sendEmailMutation.mutate()}
+              disabled={sendEmailMutation.isPending}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              {sendEmailMutation.isPending ? "Sending..." : "Send Personalized Email"}
+            </Button>
+          )}
           
           <div className="grid grid-cols-2 gap-3">
             <Button

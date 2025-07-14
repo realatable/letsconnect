@@ -9,18 +9,24 @@ export function generateVCard(contact: Contact | UserProfile): string {
   const email = contact.email || '';
   const phone = contact.phone || '';
   const website = contact.website || '';
+  const address = !isUserProfile && 'address' in contact ? contact.address || '' : '';
   const notes = !isUserProfile && 'notes' in contact ? contact.notes || '' : '';
 
-  return `BEGIN:VCARD
+  let vcard = `BEGIN:VCARD
 VERSION:3.0
-FN:${name}
-ORG:${company}
-TITLE:${title}
-EMAIL:${email}
-TEL:${phone}
-URL:${website}
-${notes ? `NOTE:${notes}` : ''}
-END:VCARD`.replace(/\n\n/g, '\n');
+FN:${name}`;
+
+  if (company) vcard += `\nORG:${company}`;
+  if (title) vcard += `\nTITLE:${title}`;
+  if (email) vcard += `\nEMAIL:${email}`;
+  if (phone) vcard += `\nTEL:${phone}`;
+  if (website) vcard += `\nURL:${website}`;
+  if (address) vcard += `\nADR:;;${address.replace(/\n/g, ', ')};;;;`;
+  if (notes) vcard += `\nNOTE:${notes}`;
+
+  vcard += '\nEND:VCARD';
+  
+  return vcard;
 }
 
 export function parseVCard(vCardText: string): Partial<Contact> {
