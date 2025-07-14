@@ -1,0 +1,103 @@
+Create a full-stack, mobile-friendly business-card scanner web app with the following specifications:
+
+1. **Platform & Framework**  
+   - Next.js (React) frontend, Node.js backend  
+   - Deployable on Replit Core with zero-config  
+
+2. **OCR Integration**  
+   - Use Tesseract.js in the browser to capture and recognize text from the camera stream  
+   - Fallback to Google Cloud Vision API if Tesseract confidence < 85%  
+   - Parse extracted text into structured fields: name, title, company, email, phone, address  
+
+3. **Camera UI**  
+   - Full-screen camera preview on mobile  
+   - Translucent rectangular overlay for card alignment  
+   - Bottom-center capture button  
+   - Top bar with flash/torch toggle and back button  
+   - Graceful fallback: allow file upload if no camera  
+
+4. **Data Storage**  
+   - Use SQLite (via `better-sqlite3`) for local, persistent storage of contacts and settings  
+   - Allow export of individual contacts as vCard (.vcf) and QR-code  
+
+5. **Settings & Profile**  
+   - Build a **Settings** screen where the user enters and saves:  
+     - Full Name  
+     - Sender Email Address (for SendGrid “from”)  
+     - Website URL  
+     - LinkedIn URL  
+     - Lead Magnet URL  
+   - Persist these in SQLite (or localStorage) for use in email templates and “My Card”  
+
+6. **Email Function & AI Quotes**  
+   - Integrate SendGrid for sending emails  
+   - Define a template with placeholders:
+     ```
+     Subject: Great connecting with you!
+
+     Hi {{firstName}},
+
+     It was a pleasure connecting with you. I’d love to stay in touch and explore ways we might collaborate.
+
+     {{aiQuote}}
+
+     Warm regards,
+     {{yourFullName}}
+     {{yourWebsite}}
+     {{yourLinkedIn}}
+     📎 [Download Free Resource]({{leadMagnetUrl}})
+     ```
+   - **Templating Logic**:  
+     - Use a lightweight library (Handlebars/Mustache) or plain JS to replace `{{placeholders}}` with values from:
+       - Scanned contact (`firstName`)
+       - Settings/profile (`yourFullName`, `yourWebsite`, `yourLinkedIn`, `leadMagnetUrl`)
+       - AI-generated quote (`aiQuote`)
+   - **AI Quote Generation**:  
+     - Before sending, call OpenAI’s ChatGPT API with this prompt:
+       > You are an inspirational quote generator. Your task is to create short, concise, motivational quotes **between 80 and 100 characters** inspired by the overarching themes, tone, and ideas from 'The Alchemist' by Paulo Coelho and 'Into the Magic Shop' by James Doty. The quotes should be uniquely crafted, uplifting, and tailored to the user's challenge. Ensure the quotes are entirely original and do not use or paraphrase specific text or language from the books. Focus on delivering transformative and fresh perspectives inspired by the books' essence. Do not add any commentary, numbering, or bullet points.  
+     - Capture the model’s single-line response as `aiQuote` and inject into the template  
+   - On “Send Email,” render the template, then call SendGrid API in one click  
+
+7. **My Digital Business Card**  
+   - **vCard Generation**: serialize the user’s profile fields into a `.vcf` string  
+   - **QR-Code**: render that vCard as a QR code on a “My Card” screen  
+   - **Free Tier**:  
+     - Everyone gets a static “My Card” QR that others can scan to import their contact  
+   - **Pro (One-Time $12.99)**:  
+     - **Custom Branding**: let users add a profile photo, choose card colors, logo, and a CTA button (e.g. “Book a Meeting”)  
+     - **PDF Export**: download a stylized PDF version of their card  
+     - **Analytics**: view scan-count metrics for their QR  
+
+8. **Payment & Access Model**  
+   - **7-Day Free Trial** on first launch: full, unrestricted access to all Pro features (unlimited scans, save, export, QR-share, email, custom card branding, analytics)  
+   - After trial, **Free Tier** (no login required):
+     - Up to **5 OCR scans** (Tesseract.js) + parsed data preview  
+     - **1 free export** (vCard download and QR-code generation)  
+     - **Basic “My Card” QR** view only—no branding or analytics  
+   - **Pro (One-Time $12.99)**:
+     - **Unlimited scans** & **save** to local SQLite  
+     - **Unlimited exports** (vCard & QR-code)  
+     - **Unlimited “Share by Email”** via SendGrid  
+     - **Custom digital card branding**, **PDF export**, **analytics**  
+   - **First-Use Hook**: automatically unlock one free export/email on the very first scan  
+   - **Referral Bonus**: grant an extra free export for each friend referred via a unique share link  
+   - Implement using Stripe Checkout for the $12.99 Price ID, with middleware guarding Pro endpoints and a simple trial-start date stored in local storage  
+
+9. **Branding & Styling**  
+   - Font: Oswald  
+   - Color palette:
+     - Primary: #0099AE  
+     - Primary font: #F9FAFB  
+     - Secondary: #F9FAFB  
+     - Secondary font: #0C4A6E  
+     - Accent (Gold): #FFD700  
+   - Use Tailwind CSS for styling and responsiveness  
+
+10. **Project Setup**  
+   - Include environment variables:
+     - `SENDGRID_API_KEY`
+     - `STRIPE_SECRET_KEY`
+     - (Optional) `GOOGLE_CLOUD_VISION_KEY`
+   - Provide a README with local dev and Replit deploy instructions  
+
+Please scaffold the full app—frontend, backend, payment logic (trial, freemium, paywall), settings UI, templating, AI-quote integration, “My Card” feature, and persistence—so I can immediately deploy and test on Replit.  
