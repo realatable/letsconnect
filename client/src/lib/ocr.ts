@@ -5,7 +5,24 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
   const worker = await createWorker('eng');
   
   try {
-    const { data: { text, confidence } } = await worker.recognize(imageData);
+    // Configure Tesseract for better text recognition
+    await worker.setParameters({
+      tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz@.-_+() ',
+      tessedit_pageseg_mode: '6', // Uniform block of text
+      tessedit_ocr_engine_mode: '1', // LSTM only
+    });
+    
+    const { data: { text, confidence } } = await worker.recognize(imageData, {
+      rectangle: { top: 0, left: 0, width: 0, height: 0 }
+    });
+    
+    // Clean up common OCR errors
+    const cleanedText = text
+      .replace(/[|]/g, 'l') // Replace pipe with l
+      .replace(/[0]/g, 'O') // Replace zero with O in email contexts
+      .replace(/[5]/g, 'S') // Replace 5 with S in some contexts
+      .replace(/\s+/g, ' ') // Normalize whitespace
+      .trim();
     
     // Process text through backend for field extraction
     const response = await fetch('/api/ocr/process', {
@@ -13,7 +30,7 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text, confidence }),
+      body: JSON.stringify({ text: cleanedText, confidence }),
     });
     
     if (!response.ok) {

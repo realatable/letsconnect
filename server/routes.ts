@@ -243,11 +243,57 @@ function extractContactFields(text: string) {
     website: ''
   };
 
-  // Email extraction
-  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/;
-  const emailMatch = text.match(emailRegex);
-  if (emailMatch) {
-    extracted.email = emailMatch[0];
+  // Email extraction with multiple patterns to handle OCR variations
+  const emailPatterns = [
+    /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
+    /\b[A-Za-z0-9._%+-]+\s*@\s*[A-Za-z0-9.-]+\s*\.\s*[A-Z|a-z]{2,}\b/g,
+    /\b[A-Za-z0-9._%+-]+\s*[\@\＠]\s*[A-Za-z0-9.-]+\s*[\.\．]\s*[A-Z|a-z]{2,}\b/g,
+    /\b[A-Za-z0-9._%+-]+\s*at\s*[A-Za-z0-9.-]+\s*dot\s*[A-Z|a-z]{2,}\b/gi
+  ];
+  
+  let emailFound = false;
+  for (const pattern of emailPatterns) {
+    const emailMatch = text.match(pattern);
+    if (emailMatch) {
+      // Clean up the email - remove spaces and normalize
+      let email = emailMatch[0].toLowerCase()
+        .replace(/\s+/g, '')
+        .replace(/\＠/g, '@')
+        .replace(/\．/g, '.')
+        .replace(/\s*at\s*/gi, '@')
+        .replace(/\s*dot\s*/gi, '.');
+      
+      // Validate the cleaned email
+      if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$/i.test(email)) {
+        extracted.email = email;
+        emailFound = true;
+        break;
+      }
+    }
+  }
+  
+  // If no email found, try to find it in individual lines
+  if (!emailFound) {
+    for (const line of lines) {
+      if (line.includes('@') || line.toLowerCase().includes('email') || line.toLowerCase().includes('mail')) {
+        // Try to extract email from the line
+        const emailMatch = line.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}/i);
+        if (emailMatch) {
+          extracted.email = emailMatch[0].toLowerCase();
+          break;
+        }
+        
+        // Try to find partial email patterns and reconstruct
+        const partialEmail = line.match(/([A-Za-z0-9._%+-]+)\s*[@\＠]\s*([A-Za-z0-9.-]+)\s*[\.\．]\s*([A-Z|a-z]{2,})/i);
+        if (partialEmail) {
+          const reconstructed = `${partialEmail[1]}@${partialEmail[2]}.${partialEmail[3]}`.toLowerCase();
+          if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$/i.test(reconstructed)) {
+            extracted.email = reconstructed;
+            break;
+          }
+        }
+      }
+    }
   }
 
   // Phone extraction
