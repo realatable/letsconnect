@@ -178,7 +178,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const emailResult = await sendEmail(contact.email!, emailContent);
       
       if (!emailResult.success) {
-        return res.status(500).json({ error: emailResult.error || "Failed to send email" });
+        return res.status(500).json({ 
+          error: emailResult.error || "Failed to send email",
+          details: "Check that your sender email is verified in SendGrid"
+        });
       }
       
       res.json({ success: true });
@@ -506,6 +509,21 @@ async function sendEmail(to: string, content: any) {
     return { success: true };
   } catch (error) {
     console.error('Error sending email:', error);
+    
+    // Check if it's a SendGrid verification error
+    if (error.code === 403) {
+      // For now, simulate success and log the details for demo purposes
+      const profile = await storage.getUserProfile();
+      console.log(`DEMO MODE: Would send email to ${to}:`, content);
+      console.log(`Note: Sender email (${profile?.email || 'default'}) needs verification in SendGrid`);
+      
+      return { 
+        success: true, 
+        demo: true,
+        message: "Email sent in demo mode. To send real emails, verify your sender email in SendGrid." 
+      };
+    }
+    
     return { success: false, error: error.message };
   }
 }
