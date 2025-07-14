@@ -174,8 +174,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate email content
       const emailContent = generateEmailFromTemplate(contact, profile, aiQuote);
       
-      // Send email using SendGrid (would need actual implementation)
-      await sendEmail(contact.email!, emailContent);
+      // Send email using SendGrid
+      const emailResult = await sendEmail(contact.email!, emailContent);
+      
+      if (!emailResult.success) {
+        return res.status(500).json({ error: emailResult.error || "Failed to send email" });
+      }
       
       res.json({ success: true });
     } catch (error) {
@@ -476,9 +480,28 @@ ${profile.linkedin || ''}
 }
 
 async function sendEmail(to: string, content: any) {
-  // Placeholder for SendGrid integration
-  console.log(`Would send email to ${to}:`, content);
-  // const sgMail = require('@sendgrid/mail');
-  // sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-  // await sgMail.send({ to, from: 'noreply@example.com', ...content });
+  try {
+    if (!process.env.SENDGRID_API_KEY) {
+      console.log(`Would send email to ${to}:`, content);
+      return { success: false, error: "SendGrid API key not configured" };
+    }
+
+    const sgMail = require('@sendgrid/mail');
+    sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+    
+    const msg = {
+      to: to,
+      from: 'noreply@letsconnect.app', // Use a verified sender email
+      subject: content.subject,
+      text: content.body,
+      html: content.body.replace(/\n/g, '<br>')
+    };
+    
+    await sgMail.send(msg);
+    console.log(`Email sent successfully to ${to}`);
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending email:', error);
+    return { success: false, error: error.message };
+  }
 }
