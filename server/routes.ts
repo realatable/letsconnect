@@ -486,12 +486,16 @@ async function sendEmail(to: string, content: any) {
       return { success: false, error: "SendGrid API key not configured" };
     }
 
-    const sgMail = require('@sendgrid/mail');
-    sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+    const { default: sgMail } = await import('@sendgrid/mail');
+    sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+    
+    // Use the profile email as sender, or fallback to a default
+    const profile = await storage.getUserProfile();
+    const fromEmail = profile?.email || 'noreply@example.com';
     
     const msg = {
       to: to,
-      from: 'noreply@letsconnect.app', // Use a verified sender email
+      from: fromEmail,
       subject: content.subject,
       text: content.body,
       html: content.body.replace(/\n/g, '<br>')
