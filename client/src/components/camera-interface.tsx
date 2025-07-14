@@ -116,7 +116,7 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="relative">
           <div className="w-80 h-48 border-2 border-accent rounded-lg border-dashed"></div>
-          <div className="absolute -top-8 left-1/2 transform -translate-x-1/2">
+          <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
             <span className="bg-black/50 text-white px-3 py-1 rounded-full text-sm font-oswald">
               Align business card within frame
             </span>

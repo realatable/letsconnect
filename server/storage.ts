@@ -96,15 +96,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getContacts(searchQuery?: string): Promise<Contact[]> {
-    let query = db.select().from(contacts).orderBy(desc(contacts.scanDate));
-    
     if (searchQuery) {
-      query = query.where(
-        ilike(contacts.name, `%${searchQuery}%`)
-      );
+      return await db.select()
+        .from(contacts)
+        .where(ilike(contacts.name, `%${searchQuery}%`))
+        .orderBy(desc(contacts.scanDate));
     }
     
-    return await query;
+    return await db.select()
+      .from(contacts)
+      .orderBy(desc(contacts.scanDate));
   }
 
   async getContact(id: number): Promise<Contact | undefined> {
@@ -165,7 +166,7 @@ export class DatabaseStorage implements IStorage {
     if (subscription) {
       await db
         .update(subscriptions)
-        .set({ scanCount: subscription.scanCount + 1 })
+        .set({ scanCount: (subscription.scanCount || 0) + 1 })
         .where(eq(subscriptions.id, subscription.id));
     }
   }
@@ -175,7 +176,7 @@ export class DatabaseStorage implements IStorage {
     if (subscription) {
       await db
         .update(subscriptions)
-        .set({ exportCount: subscription.exportCount + 1 })
+        .set({ exportCount: (subscription.exportCount || 0) + 1 })
         .where(eq(subscriptions.id, subscription.id));
     }
   }

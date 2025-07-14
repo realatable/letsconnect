@@ -11,7 +11,7 @@ export default function Home() {
   const { hasFullAccess, isTrialActive, scansRemaining } = useTrial();
 
   useEffect(() => {
-    // Redirect to contacts if user has scanned cards before
+    // Redirect to contacts page
     setLocation("/contacts");
   }, [setLocation]);
 

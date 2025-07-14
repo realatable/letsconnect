@@ -1,12 +1,21 @@
-# Business Card Scanner Web App
+# Let's Connect - Business Card Scanner Web App
 
 ## Overview
 
-This is a full-stack business card scanner web application built with React (frontend) and Express.js (backend). The app uses OCR technology to extract contact information from business card images captured via camera or file upload, stores the data in a PostgreSQL database, and provides features for contact management, email integration, and business card generation.
+This is a full-stack mobile-friendly business card scanner web application built with React (frontend) and Express.js (backend). The app uses OCR technology to extract contact information from business card images captured via camera or file upload, stores the data in a PostgreSQL database, and provides features for contact management, email integration, and business card generation.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Recent Changes (July 14, 2025)
+
+✓ Fixed home page redirect - eliminates redundant scan buttons
+✓ Aligned camera overlay text "Align business card within frame"
+✓ Added labels for Upload and Gallery buttons in camera interface
+✓ Fixed CSS import order issue with Tailwind and Google Fonts
+✓ Resolved TypeScript null safety issues in database operations
+✓ Implemented proper freemium model with trial system
 
 ## System Architecture
 

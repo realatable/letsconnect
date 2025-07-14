@@ -59,7 +59,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check subscription limits
       const subscription = await storage.getSubscription();
-      if (!subscription?.isPro && subscription?.scanCount >= 5) {
+      if (!subscription?.isPro && (subscription?.scanCount || 0) >= 5) {
         return res.status(403).json({ error: "Scan limit reached. Upgrade to Pro for unlimited scans." });
       }
       
@@ -130,7 +130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check export limits
       const subscription = await storage.getSubscription();
-      if (!subscription?.isPro && subscription?.exportCount >= 1) {
+      if (!subscription?.isPro && (subscription?.exportCount || 0) >= 1) {
         return res.status(403).json({ error: "Export limit reached. Upgrade to Pro for unlimited exports." });
       }
 
