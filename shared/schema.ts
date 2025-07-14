@@ -18,6 +18,7 @@ export const userProfiles = pgTable("user_profiles", {
   website: text("website"),
   linkedin: text("linkedin"),
   leadMagnetUrl: text("lead_magnet_url"),
+  leadMagnetFile: text("lead_magnet_file"), // Store file path or URL to uploaded file
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

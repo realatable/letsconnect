@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Share, Download, CreditCard } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Share, Download, CreditCard, QrCode, Copy } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
@@ -11,6 +13,7 @@ import type { UserProfile } from "@/types/contact";
 export default function MyCard() {
   const { toast } = useToast();
   const { isPro, isTrialActive } = useTrial();
+  const [showQRDialog, setShowQRDialog] = useState(false);
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
@@ -19,24 +22,38 @@ export default function MyCard() {
   const handleShare = async () => {
     if (!profile) return;
     
-    const vcard = generateVCard(profile);
+    // Create a simple text version instead of vCard format
+    const contactText = `${profile.fullName || 'Contact'}
+${profile.title ? `${profile.title}` : ''}
+${profile.company ? `${profile.company}` : ''}
+${profile.email ? `📧 ${profile.email}` : ''}
+${profile.phone ? `📱 ${profile.phone}` : ''}
+${profile.website ? `🌐 ${profile.website}` : ''}
+${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
     
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'My Contact Information',
-          text: `Connect with ${profile.fullName || 'me'}`,
-          url: `data:text/vcard;charset=utf-8,${encodeURIComponent(vcard)}`
+          title: 'Contact Information',
+          text: contactText
         });
       } catch (error) {
         // Fallback to clipboard
-        await navigator.clipboard.writeText(vcard);
+        await navigator.clipboard.writeText(contactText);
         toast({ title: "Contact info copied to clipboard" });
       }
     } else {
-      await navigator.clipboard.writeText(vcard);
+      await navigator.clipboard.writeText(contactText);
       toast({ title: "Contact info copied to clipboard" });
     }
+  };
+
+  const handleCopyVCard = async () => {
+    if (!profile) return;
+    
+    const vcard = generateVCard(profile);
+    await navigator.clipboard.writeText(vcard);
+    toast({ title: "vCard data copied to clipboard" });
   };
 
   const handleDownloadPDF = () => {
@@ -114,13 +131,58 @@ export default function MyCard() {
           </p>
           
           <div className="space-y-3">
-            <Button
-              className="w-full bg-primary hover:bg-primary/80"
-              onClick={handleShare}
-            >
-              <Share className="mr-2 h-4 w-4" />
-              Share QR Code
-            </Button>
+            <Dialog open={showQRDialog} onOpenChange={setShowQRDialog}>
+              <DialogTrigger asChild>
+                <Button className="w-full bg-primary hover:bg-primary/80">
+                  <QrCode className="mr-2 h-4 w-4" />
+                  Share QR Code
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Share Your Contact</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  {/* QR Code Display */}
+                  <div className="flex justify-center">
+                    <QRGenerator 
+                      value={vcard} 
+                      size={200}
+                      className="border border-gray-200 rounded-lg p-4"
+                    />
+                  </div>
+                  
+                  {/* Contact Preview */}
+                  <div className="bg-gray-50 p-4 rounded-lg text-sm">
+                    <h4 className="font-medium mb-2">Contact Information:</h4>
+                    <div className="space-y-1">
+                      <p><strong>{profile?.fullName || 'Name'}</strong></p>
+                      {profile?.title && <p>{profile.title}</p>}
+                      {profile?.company && <p>{profile.company}</p>}
+                      {profile?.email && <p>📧 {profile.email}</p>}
+                      {profile?.phone && <p>📱 {profile.phone}</p>}
+                      {profile?.website && <p>🌐 {profile.website}</p>}
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button onClick={handleShare} variant="outline" size="sm">
+                      <Share className="mr-2 h-4 w-4" />
+                      Share Text
+                    </Button>
+                    <Button onClick={handleCopyVCard} variant="outline" size="sm">
+                      <Copy className="mr-2 h-4 w-4" />
+                      Copy vCard
+                    </Button>
+                  </div>
+                  
+                  <p className="text-xs text-gray-500 text-center">
+                    Others can scan this QR code to add your contact information to their phone
+                  </p>
+                </div>
+              </DialogContent>
+            </Dialog>
             <Button
               variant="outline"
               className="w-full"

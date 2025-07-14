@@ -25,7 +25,8 @@ export default function Settings() {
     phone: '',
     website: '',
     linkedin: '',
-    leadMagnetUrl: ''
+    leadMagnetUrl: '',
+    leadMagnetFile: ''
   });
 
   const [appSettings, setAppSettings] = useState({
@@ -210,6 +211,35 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground mt-1">
                 Link to your free resource for email signatures
               </p>
+            </div>
+            
+            <div>
+              <Label htmlFor="leadMagnetFile">Or Upload Lead Magnet File</Label>
+              <Input
+                id="leadMagnetFile"
+                type="file"
+                accept=".pdf,.doc,.docx,.zip,.jpg,.png"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    // For now, just store the filename. In production, you'd upload to cloud storage
+                    handleInputChange('leadMagnetFile', file.name);
+                    toast({ 
+                      title: "File selected", 
+                      description: `${file.name} ready for upload` 
+                    });
+                  }
+                }}
+                className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/80"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Upload PDF, Word doc, images, or ZIP files (Max 10MB)
+              </p>
+              {formData.leadMagnetFile && (
+                <p className="text-xs text-primary mt-1">
+                  Selected: {formData.leadMagnetFile}
+                </p>
+              )}
             </div>
             
             <div>

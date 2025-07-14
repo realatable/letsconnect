@@ -24,6 +24,7 @@ export interface UserProfile {
   website?: string;
   linkedin?: string;
   leadMagnetUrl?: string;
+  leadMagnetFile?: string;
 }
 
 export interface Subscription {
