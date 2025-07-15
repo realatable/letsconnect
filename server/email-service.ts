@@ -16,10 +16,15 @@ interface EmailContent {
 export class EmailService {
   // Gmail OAuth setup
   private getGmailOAuth2Client() {
+    const redirectUri = `${process.env.BASE_URL || 'http://localhost:5000'}/auth/google/callback`;
+    console.log('OAuth2 Client Configuration:', {
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      redirectUri: redirectUri
+    });
     return new google.auth.OAuth2(
       process.env.GOOGLE_CLIENT_ID,
       process.env.GOOGLE_CLIENT_SECRET,
-      `${process.env.BASE_URL || 'http://localhost:5000'}/auth/google/callback`
+      redirectUri
     );
   }
 
