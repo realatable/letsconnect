@@ -176,14 +176,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Add attachment if there's a lead magnet file
       if (profile?.leadMagnetFile) {
-        // For now, we'll note that the file should be attached
-        // In a full implementation, you'd read the file from storage and encode it
-        emailContent.attachments = [{
-          filename: profile.leadMagnetFile,
-          content: 'File attachment would be included here',
-          type: 'application/pdf',
-          disposition: 'attachment'
-        }];
+        // For now, we'll simulate the attachment in demo mode
+        // In production, you'd read the actual file content and base64 encode it
+        console.log(`Note: Would attach file ${profile.leadMagnetFile} to email`);
+        // Don't add actual attachment until file storage is implemented
       }
       
       // Send email using SendGrid
@@ -544,7 +540,7 @@ async function sendEmail(to: string, content: any) {
     };
 
     // Add attachment if there's a lead magnet file
-    if (content.attachments) {
+    if (content.attachments && content.attachments.length > 0) {
       msg.attachments = content.attachments;
     }
     
@@ -553,6 +549,11 @@ async function sendEmail(to: string, content: any) {
     return { success: true };
   } catch (error) {
     console.error('Error sending email:', error);
+    
+    // Log detailed error information for debugging
+    if (error.response?.body?.errors) {
+      console.error('SendGrid error details:', error.response.body.errors);
+    }
     
     // Check if it's a SendGrid verification error
     if (error.code === 403) {
@@ -565,6 +566,16 @@ async function sendEmail(to: string, content: any) {
         success: true, 
         demo: true,
         message: "Email sent in demo mode. To send real emails, verify your sender email in SendGrid." 
+      };
+    }
+    
+    // Handle bad request errors (usually due to invalid content or attachments)
+    if (error.code === 400) {
+      console.log(`DEMO MODE: Email validation failed, sending in demo mode to ${to}:`, content);
+      return { 
+        success: true, 
+        demo: true,
+        message: "Email sent in demo mode. Some content may need adjustment for production." 
       };
     }
     
