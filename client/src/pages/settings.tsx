@@ -233,20 +233,6 @@ export default function Settings() {
             </div>
           </div>
 
-          <Button
-            type="submit"
-            className="w-full mt-6 bg-primary hover:bg-primary/80"
-            disabled={saveProfileMutation.isPending}
-          >
-            {saveProfileMutation.isPending ? (
-              <>Saving...</>
-            ) : (
-              <>
-                <Save className="mr-2 h-4 w-4" />
-                Save Profile
-              </>
-            )}
-          </Button>
         </form>
 
         {/* Email Settings */}
@@ -296,9 +282,29 @@ export default function Settings() {
                 Note: File attachments work automatically with connected Gmail/Outlook accounts. With mailto, you'll need to manually attach the file before sending.
               </p>
               {formData.leadMagnetFile && (
-                <p className="text-xs text-primary mt-1">
-                  Selected: {formData.leadMagnetFile}
-                </p>
+                <div className="flex items-center justify-between mt-2 p-2 bg-gray-50 rounded">
+                  <p className="text-xs text-primary">
+                    Selected: {formData.leadMagnetFile}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleInputChange('leadMagnetFile', '');
+                      // Reset the file input
+                      const fileInput = document.getElementById('leadMagnetFile') as HTMLInputElement;
+                      if (fileInput) fileInput.value = '';
+                      toast({ 
+                        title: "File removed", 
+                        description: "Lead magnet file has been removed" 
+                      });
+                    }}
+                    className="text-red-500 hover:text-red-700 p-1 h-auto"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               )}
             </div>
             
@@ -495,6 +501,24 @@ export default function Settings() {
               </p>
             )}
           </div>
+        </div>
+
+        {/* Save All Settings Button */}
+        <div className="sticky bottom-4">
+          <Button
+            onClick={handleSubmit}
+            className="w-full bg-primary hover:bg-primary/80"
+            disabled={saveProfileMutation.isPending}
+          >
+            {saveProfileMutation.isPending ? (
+              <>Saving...</>
+            ) : (
+              <>
+                <Save className="mr-2 h-4 w-4" />
+                Save All Settings
+              </>
+            )}
+          </Button>
         </div>
       </div>
     </div>
