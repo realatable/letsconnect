@@ -513,8 +513,8 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
 
 It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
 
-Quotes
-${aiQuote}
+<b>Inspirational Quote:</b>
+<i>${aiQuote}</i>
 
 Warm regards,
 ${footer}`

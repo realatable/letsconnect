@@ -248,7 +248,7 @@ export default function Settings() {
                 <p className="font-medium">Subject: Great connecting with you!</p>
                 <p>Hi {"{{firstName}}"},</p>
                 <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
-                <p className="font-medium">Quotes</p>
+                <p className="font-bold">Inspirational Quote:</p>
                 <p className="italic text-accent-foreground">{"{{aiQuote}}"}</p>
                 <p>Warm regards,</p>
                 <div className="space-y-1">
