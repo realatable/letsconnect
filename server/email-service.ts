@@ -174,16 +174,14 @@ export class EmailService {
       .replace(/<i>([^<]*)<\/i>/g, '$1') // Remove italic tags
       .replace(/<[^>]*>/g, '') // Strip remaining HTML tags
       .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
-      .replace(/\+/g, ' ') // Replace + with spaces for better readability
       .trim();
 
-    const params = new URLSearchParams({
-      to: emailContent.to,
-      subject: emailContent.subject,
-      body: plainTextBody,
-    });
+    // Use manual encoding to control how spaces and special characters are handled
+    const encodedTo = encodeURIComponent(emailContent.to);
+    const encodedSubject = encodeURIComponent(emailContent.subject);
+    const encodedBody = encodeURIComponent(plainTextBody);
     
-    return `mailto:?${params.toString()}`;
+    return `mailto:?to=${encodedTo}&subject=${encodedSubject}&body=${encodedBody}`;
   }
 
   // Main send method
