@@ -466,19 +466,45 @@ async function generateAIQuote(): Promise<string> {
 function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) {
   const firstName = contact.name?.split(' ')[0] || 'there';
   
+  // Build footer components
+  const footerLines = [];
+  
+  // First line: Name | LinkedIn
+  let firstLine = profile.fullName || 'Your Name';
+  if (profile.linkedin) {
+    firstLine += ` | LinkedIn (${profile.linkedin})`;
+  }
+  footerLines.push(firstLine);
+  
+  // Second line: Company | Job Title
+  if (profile.company || profile.title) {
+    const secondLine = [profile.company, profile.title].filter(Boolean).join(' | ');
+    if (secondLine) footerLines.push(secondLine);
+  }
+  
+  // Third line: Website
+  if (profile.website) {
+    footerLines.push(profile.website);
+  }
+  
+  // Fourth line: Resource
+  if (profile.leadMagnetUrl) {
+    footerLines.push(`Resource (${profile.leadMagnetUrl})`);
+  }
+  
+  const footer = footerLines.join('\n');
+  
   return {
     subject: "Great connecting with you!",
     body: `Hi ${firstName},
 
 It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
 
+Quotes
 ${aiQuote}
 
 Warm regards,
-${profile.fullName || 'Your Name'}
-${profile.website || ''}
-${profile.linkedin || ''}
-📎 ${profile.leadMagnetUrl ? `[Download Free Resource](${profile.leadMagnetUrl})` : ''}`
+${footer}`
   };
 }
 
