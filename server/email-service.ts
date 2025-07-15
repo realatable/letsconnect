@@ -168,7 +168,8 @@ export class EmailService {
 
   // Create mailto URL as fallback
   generateMailtoUrl(emailContent: EmailContent): string {
-    // Clean the body text for plain text email
+    // For mailto, we need to handle links differently since HTML isn't supported
+    // We'll need to get the profile info to embed the URLs properly
     let plainTextBody = emailContent.body
       .replace(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g, '$2: $1') // Convert links to "Text: URL"
       .replace(/<i>([^<]*)<\/i>/g, '$1') // Remove italic tags

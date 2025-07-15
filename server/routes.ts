@@ -576,10 +576,10 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
   // Build footer components
   const footerLines = [];
   
-  // First line: Name | LinkedIn
+  // First line: Name | LinkedIn (with URL inline)
   let firstLine = profile.fullName || 'Your Name';
   if (profile.linkedin) {
-    firstLine += ` | <a href="${profile.linkedin}">LinkedIn</a>`;
+    firstLine += ` | LinkedIn: ${profile.linkedin}`;
   }
   footerLines.push(firstLine);
   
@@ -589,16 +589,16 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
     if (secondLine) footerLines.push(secondLine);
   }
   
-  // Third line: Website
+  // Third line: Website (with URL inline)
   if (profile.website) {
-    footerLines.push(`<a href="${profile.website}">Website</a>`);
+    footerLines.push(`Website: ${profile.website}`);
   }
   
-  // Fourth line: Resource
-  if (profile.leadMagnetUrl) {
-    footerLines.push(`<a href="${profile.leadMagnetUrl}">Resource</a>`);
+  // Fourth line: Resource - only show if there's a URL but no file attachment
+  // If there's a file attachment, the resource will be attached instead
+  if (profile.leadMagnetUrl && !profile.leadMagnetFile) {
+    footerLines.push(`Resource: ${profile.leadMagnetUrl}`);
   }
-  // Note: If leadMagnetFile exists, it will be attached to the email
   
   const footer = footerLines.join('\n');
   
