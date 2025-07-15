@@ -255,7 +255,9 @@ export default function Settings() {
                   {/* First line: Name | LinkedIn */}
                   <p>
                     {formData.fullName || "{{yourFullName}}"}
-                    {formData.linkedin && ` | LinkedIn (${formData.linkedin})`}
+                    {formData.linkedin && (
+                      <span> | <a href={formData.linkedin} className="text-primary underline">LinkedIn</a></span>
+                    )}
                   </p>
                   
                   {/* Second line: Company | Job Title */}
@@ -270,7 +272,7 @@ export default function Settings() {
                   
                   {/* Fourth line: Resource */}
                   {formData.leadMagnetUrl && (
-                    <p>Resource ({formData.leadMagnetUrl})</p>
+                    <p><a href={formData.leadMagnetUrl} className="text-primary underline">Resource</a></p>
                   )}
                 </div>
               </div>

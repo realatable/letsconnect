@@ -472,7 +472,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
   // First line: Name | LinkedIn
   let firstLine = profile.fullName || 'Your Name';
   if (profile.linkedin) {
-    firstLine += ` | LinkedIn (${profile.linkedin})`;
+    firstLine += ` | <a href="${profile.linkedin}">LinkedIn</a>`;
   }
   footerLines.push(firstLine);
   
@@ -489,7 +489,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
   
   // Fourth line: Resource
   if (profile.leadMagnetUrl) {
-    footerLines.push(`Resource (${profile.leadMagnetUrl})`);
+    footerLines.push(`<a href="${profile.leadMagnetUrl}">Resource</a>`);
   }
   
   const footer = footerLines.join('\n');
