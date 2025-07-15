@@ -248,14 +248,31 @@ export default function Settings() {
                 <p className="font-medium">Subject: Great connecting with you!</p>
                 <p>Hi {"{{firstName}}"},</p>
                 <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
+                <p className="font-medium">Quotes</p>
                 <p className="italic text-accent-foreground">{"{{aiQuote}}"}</p>
                 <p>Warm regards,</p>
-                <p>{formData.fullName || "{{yourFullName}}"}</p>
-                {formData.website && <p>{formData.website}</p>}
-                {formData.linkedin && <p>{formData.linkedin}</p>}
-                {formData.leadMagnetUrl && (
-                  <p>📎 <span className="text-primary">Download Free Resource</span></p>
-                )}
+                <div className="space-y-1">
+                  {/* First line: Name | LinkedIn */}
+                  <p>
+                    {formData.fullName || "{{yourFullName}}"}
+                    {formData.linkedin && ` | LinkedIn (${formData.linkedin})`}
+                  </p>
+                  
+                  {/* Second line: Company | Job Title */}
+                  {(formData.company || formData.title) && (
+                    <p>
+                      {[formData.company, formData.title].filter(Boolean).join(' | ')}
+                    </p>
+                  )}
+                  
+                  {/* Third line: Website */}
+                  {formData.website && <p>{formData.website}</p>}
+                  
+                  {/* Fourth line: Resource */}
+                  {formData.leadMagnetUrl && (
+                    <p>Resource ({formData.leadMagnetUrl})</p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
