@@ -21,6 +21,11 @@ Preferred communication style: Simple, everyday language.
 ✓ Fixed email formatting issues with proper URL encoding and clean text display
 ✓ Completed professional email template with embedded LinkedIn/Resource URLs
 ✓ Verified PDF attachment functionality in mailto system
+✓ Resolved attachment note confusion in mailto emails (only shows for OAuth accounts)
+✓ Added clear Settings messaging about mailto file attachment limitations
+✓ Fixed Lead Magnet URL display in email signatures (now shows regardless of file attachments)
+✓ Added delete button for lead magnet files with visual feedback
+✓ Unified save functionality to cover all settings with sticky bottom button
 
 ## System Architecture
 
