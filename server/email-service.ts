@@ -174,6 +174,7 @@ export class EmailService {
       .replace(/<i>([^<]*)<\/i>/g, '$1') // Remove italic tags
       .replace(/<[^>]*>/g, '') // Strip remaining HTML tags
       .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
+      .replace(/\+/g, ' ') // Replace + with spaces for better readability
       .trim();
 
     const params = new URLSearchParams({
