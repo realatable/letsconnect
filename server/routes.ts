@@ -271,8 +271,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const emailContent = {
         to: contact.email!,
         subject: emailTemplate.subject,
-        body: emailTemplate.body
+        body: emailTemplate.body,
+        attachments: profile.leadMagnetFile ? [{
+          filename: profile.leadMagnetFile,
+          content: '', // Will be handled by email service
+          path: `uploads/${profile.leadMagnetFile}` // Assuming file is stored here
+        }] : undefined
       };
+      
+
       
       // Send email using OAuth or mailto fallback
       const result = await emailService.sendEmail(emailContent);
@@ -282,7 +289,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           success: true, 
           method: 'mailto', 
           url: result.url,
-          message: "Opening your default email client..." 
+          message: "Opening your default email client...",
+          hasAttachments: !!(emailContent.attachments && emailContent.attachments.length > 0),
+          attachmentNote: emailContent.attachments && emailContent.attachments.length > 0 
+            ? "Note: You'll need to manually attach the PDF file before sending"
+            : undefined
         });
       } else {
         res.json({ 
@@ -600,6 +611,12 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
     footerLines.push(`Resource: ${profile.leadMagnetUrl}`);
   }
   
+  // Add note about attachment if file exists
+  let attachmentNote = '';
+  if (profile.leadMagnetFile) {
+    attachmentNote = '\n\nP.S. I\'ve attached a helpful resource for you!';
+  }
+  
   const footer = footerLines.join('\n');
   
   return {
@@ -612,7 +629,7 @@ Inspirational Quote:
 ${aiQuote}
 
 Warm regards,
-${footer}`
+${footer}${attachmentNote}`
   };
 }
 

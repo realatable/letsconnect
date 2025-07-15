@@ -6,6 +6,11 @@ interface EmailContent {
   subject: string;
   body: string;
   to: string;
+  attachments?: Array<{
+    filename: string;
+    content: string;
+    path?: string;
+  }>;
 }
 
 export class EmailService {
@@ -169,13 +174,17 @@ export class EmailService {
   // Create mailto URL as fallback
   generateMailtoUrl(emailContent: EmailContent): string {
     // For mailto, we need to handle links differently since HTML isn't supported
-    // We'll need to get the profile info to embed the URLs properly
     let plainTextBody = emailContent.body
       .replace(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g, '$2: $1') // Convert links to "Text: URL"
       .replace(/<i>([^<]*)<\/i>/g, '$1') // Remove italic tags
       .replace(/<[^>]*>/g, '') // Strip remaining HTML tags
       .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
       .trim();
+
+    // Add note about attachment if there are attachments (since mailto can't handle them)
+    if (emailContent.attachments && emailContent.attachments.length > 0) {
+      plainTextBody += '\n\nNote: Please manually attach the PDF resource file to this email before sending.';
+    }
 
     // Use manual encoding to control how spaces and special characters are handled
     const encodedTo = encodeURIComponent(emailContent.to);

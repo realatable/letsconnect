@@ -73,9 +73,12 @@ export default function ContactDetail() {
       if (data.method === 'mailto') {
         // Open mailto link
         window.open(data.url, '_self');
+        const description = data.hasAttachments 
+          ? "A pre-composed email has been opened. Don't forget to manually attach the PDF resource file before sending!"
+          : "A pre-composed email has been opened in your default email application.";
         toast({
           title: "Opening your email client",
-          description: "A pre-composed email has been opened in your default email application."
+          description: description
         });
       } else {
         toast({
