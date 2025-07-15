@@ -292,6 +292,9 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground mt-1">
                 Upload PDF, Word doc, images, or ZIP files (Max 10MB)
               </p>
+              <p className="text-xs text-amber-600 mt-1">
+                Note: File attachments work automatically with connected Gmail/Outlook accounts. With mailto, you'll need to manually attach the file before sending.
+              </p>
               {formData.leadMagnetFile && (
                 <p className="text-xs text-primary mt-1">
                   Selected: {formData.leadMagnetFile}

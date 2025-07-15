@@ -181,10 +181,7 @@ export class EmailService {
       .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
       .trim();
 
-    // Add note about attachment if there are attachments (since mailto can't handle them)
-    if (emailContent.attachments && emailContent.attachments.length > 0) {
-      plainTextBody += '\n\nNote: Please manually attach the PDF resource file to this email before sending.';
-    }
+    // Don't add attachment note in email body for mailto - this will be handled by frontend notification
 
     // Use manual encoding to control how spaces and special characters are handled
     const encodedTo = encodeURIComponent(emailContent.to);

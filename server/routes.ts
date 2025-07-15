@@ -265,8 +265,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate AI quote (placeholder for now)
       const aiQuote = await generateAIQuote();
       
+      // Check if user has OAuth account connected
+      const hasOAuthAccount = !!(await storage.getActiveEmailAccount());
+
+      
       // Generate email content
-      const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote);
+      const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote, hasOAuthAccount);
       
       const emailContent = {
         to: contact.email!,
@@ -581,7 +585,7 @@ async function generateAIQuote(): Promise<string> {
   return quotes[Math.floor(Math.random() * quotes.length)];
 }
 
-function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) {
+function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, hasOAuthAccount: boolean = false) {
   const firstName = contact.name?.split(' ')[0] || 'there';
   
   // Build footer components
@@ -611,11 +615,13 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
     footerLines.push(`Resource: ${profile.leadMagnetUrl}`);
   }
   
-  // Add note about attachment if file exists
+  // Add note about attachment only for OAuth accounts (where attachments work automatically)
   let attachmentNote = '';
-  if (profile.leadMagnetFile) {
+  if (profile.leadMagnetFile && hasOAuthAccount) {
     attachmentNote = '\n\nP.S. I\'ve attached a helpful resource for you!';
   }
+  
+
   
   const footer = footerLines.join('\n');
   
