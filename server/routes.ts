@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
+import { emailService } from "./email-service";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // User Profile routes
@@ -151,7 +152,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Email sending
+  // OAuth Authentication Routes
+  app.get("/api/auth/google", async (req, res) => {
+    try {
+      const authUrl = await emailService.getGoogleAuthUrl();
+      res.json({ authUrl });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate Google auth URL" });
+    }
+  });
+
+  app.get("/api/auth/microsoft", async (req, res) => {
+    try {
+      const authUrl = await emailService.getMicrosoftAuthUrl();
+      res.json({ authUrl });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate Microsoft auth URL" });
+    }
+  });
+
+  app.get("/auth/google/callback", async (req, res) => {
+    try {
+      const { code } = req.query;
+      if (!code) {
+        return res.status(400).send("Authorization code not provided");
+      }
+      
+      await emailService.handleGoogleCallback(code as string);
+      res.send(`
+        <html>
+          <body>
+            <h2>Gmail Connected Successfully!</h2>
+            <p>You can now close this window and return to the app.</p>
+            <script>window.close();</script>
+          </body>
+        </html>
+      `);
+    } catch (error) {
+      console.error("Google OAuth error:", error);
+      res.status(500).send("Failed to connect Gmail account");
+    }
+  });
+
+  app.get("/auth/microsoft/callback", async (req, res) => {
+    try {
+      const { code } = req.query;
+      if (!code) {
+        return res.status(400).send("Authorization code not provided");
+      }
+      
+      await emailService.handleMicrosoftCallback(code as string);
+      res.send(`
+        <html>
+          <body>
+            <h2>Outlook Connected Successfully!</h2>
+            <p>You can now close this window and return to the app.</p>
+            <script>window.close();</script>
+          </body>
+        </html>
+      `);
+    } catch (error) {
+      console.error("Microsoft OAuth error:", error);
+      res.status(500).send("Failed to connect Outlook account");
+    }
+  });
+
+  // Email Accounts Management
+  app.get("/api/email-accounts", async (req, res) => {
+    try {
+      const accounts = await storage.getEmailAccounts();
+      // Don't send sensitive tokens to frontend
+      const safeAccounts = accounts.map(account => ({
+        id: account.id,
+        provider: account.provider,
+        email: account.email,
+        isActive: account.isActive,
+        createdAt: account.createdAt
+      }));
+      res.json(safeAccounts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch email accounts" });
+    }
+  });
+
+  app.delete("/api/email-accounts/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteEmailAccount(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete email account" });
+    }
+  });
+
+  // Email sending with OAuth
   app.post("/api/contacts/:id/email", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -172,28 +266,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const aiQuote = await generateAIQuote();
       
       // Generate email content
-      const emailContent = generateEmailFromTemplate(contact, profile, aiQuote);
+      const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote);
       
-      // Add attachment if there's a lead magnet file
-      if (profile?.leadMagnetFile) {
-        // For now, we'll simulate the attachment in demo mode
-        // In production, you'd read the actual file content and base64 encode it
-        console.log(`Note: Would attach file ${profile.leadMagnetFile} to email`);
-        // Don't add actual attachment until file storage is implemented
-      }
+      const emailContent = {
+        to: contact.email!,
+        subject: emailTemplate.subject,
+        body: emailTemplate.body
+      };
       
-      // Send email using SendGrid
-      const emailResult = await sendEmail(contact.email!, emailContent);
+      // Send email using OAuth or mailto fallback
+      const result = await emailService.sendEmail(emailContent);
       
-      if (!emailResult.success) {
-        return res.status(500).json({ 
-          error: emailResult.error || "Failed to send email",
-          details: "Check that your sender email is verified in SendGrid"
+      if (result.method === 'mailto') {
+        res.json({ 
+          success: true, 
+          method: 'mailto', 
+          url: result.url,
+          message: "Opening your default email client..." 
+        });
+      } else {
+        res.json({ 
+          success: true, 
+          method: result.method,
+          message: `Email sent via ${result.method}` 
         });
       }
-      
-      res.json({ success: true });
     } catch (error) {
+      console.error("Email sending error:", error);
       res.status(500).json({ error: "Failed to send email" });
     }
   });

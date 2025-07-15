@@ -69,8 +69,20 @@ export default function ContactDetail() {
       }
       return response.json();
     },
-    onSuccess: () => {
-      toast({ title: "Email sent successfully!" });
+    onSuccess: (data) => {
+      if (data.method === 'mailto') {
+        // Open mailto link
+        window.open(data.url, '_self');
+        toast({
+          title: "Opening your email client",
+          description: "A pre-composed email has been opened in your default email application."
+        });
+      } else {
+        toast({
+          title: "Email sent successfully!",
+          description: `Email sent via ${data.method}. Your personalized message has been delivered.`
+        });
+      }
     },
     onError: (error) => {
       toast({ 

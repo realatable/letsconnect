@@ -8,20 +8,16 @@ This is a full-stack mobile-friendly business card scanner web application built
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (July 14, 2025)
+## Recent Changes (July 15, 2025)
 
-✓ Fixed home page redirect - eliminates redundant scan buttons
-✓ Aligned camera overlay text "Align business card within frame"
-✓ Added labels for Upload and Gallery buttons in camera interface
-✓ Fixed CSS import order issue with Tailwind and Google Fonts
-✓ Resolved TypeScript null safety issues in database operations
-✓ Implemented proper freemium model with trial system
-✓ Fixed email button inconsistency - now only shows for contacts with email
-✓ Enhanced QR code functionality with modal dialog and contact preview
-✓ Fixed vCard export functionality for Pro users
-✓ Improved OCR field extraction with intelligent parsing for names, titles, and companies
-✓ Enhanced email detection with multiple regex patterns for OCR variations
-✓ Added automatic Notes field population for additional business card information
+✓ Replaced SendGrid with OAuth-based email system
+✓ Implemented Gmail and Outlook OAuth2 integration for direct email sending
+✓ Added mailto fallback for users without connected email accounts
+✓ Created email accounts management in Settings page
+✓ Updated database schema with emailAccounts table for token storage
+✓ Enhanced email service with proper token handling and refresh logic
+✓ Improved contact detail page to handle both OAuth and mailto methods
+✓ Added popup-based OAuth flow with automatic success detection
 
 ## System Architecture
 
@@ -39,7 +35,7 @@ Preferred communication style: Simple, everyday language.
 - **Database Provider**: Neon serverless PostgreSQL
 - **Session Management**: Express sessions with PostgreSQL store
 - **File Processing**: Browser-based OCR using Tesseract.js with Google Cloud Vision API fallback
-- **Email Integration**: SendGrid for email functionality
+- **Email Integration**: OAuth-based system with Gmail/Outlook APIs and mailto fallback
 
 ### Key Components
 
@@ -110,7 +106,7 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Uses Vite dev server with Express API proxy
 - **Production**: Serves static files from Express with API routes
 - **Database**: Neon PostgreSQL with connection pooling
-- **External Services**: SendGrid API key and Google Cloud Vision API (optional)
+- **External Services**: Google OAuth credentials, Microsoft OAuth credentials
 
 ### Replit Deployment
 - Zero-config deployment on Replit Core
@@ -127,3 +123,24 @@ The app uses a PostgreSQL database with the following main tables:
 - `email_templates`: Customizable email templates for follow-ups
 
 The schema is managed through Drizzle ORM with type-safe operations and automatic migrations.
+
+### Email System Architecture
+The application now uses an OAuth-based email system instead of SendGrid:
+
+**Primary Method - OAuth Integration:**
+- Gmail API integration using Google OAuth2
+- Microsoft Graph API integration using Azure OAuth2
+- Secure token storage in PostgreSQL database
+- Automatic token refresh handling
+- Users send emails from their own accounts
+
+**Secondary Method - Mailto Fallback:**
+- Generates pre-composed mailto links when no OAuth account is connected
+- Opens user's default email client with pre-filled content
+- Maintains full functionality without requiring account connections
+
+**Benefits:**
+- No sender verification issues (users send from their own verified accounts)
+- Better deliverability as emails come from established accounts
+- No dependency on third-party email service quotas
+- Seamless user experience with familiar email interfaces

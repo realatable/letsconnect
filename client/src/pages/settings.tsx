@@ -6,11 +6,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save, Check } from "lucide-react";
+import { ArrowLeft, Save, Check, Mail, Trash2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
 import type { UserProfile } from "@/types/contact";
+
+interface EmailAccount {
+  id: number;
+  provider: string;
+  email: string;
+  isActive: boolean;
+  createdAt: string;
+}
 
 export default function Settings() {
   const [, setLocation] = useLocation();
@@ -36,6 +44,10 @@ export default function Settings() {
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
+  });
+
+  const { data: emailAccounts = [] } = useQuery<EmailAccount[]>({
+    queryKey: ['/api/email-accounts'],
   });
 
   useEffect(() => {
@@ -65,6 +77,51 @@ export default function Settings() {
       });
     }
   });
+
+  const deleteEmailAccountMutation = useMutation({
+    mutationFn: async (accountId: number) => {
+      const response = await fetch(`/api/email-accounts/${accountId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete email account');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
+      toast({ title: "Email account disconnected" });
+    },
+    onError: () => {
+      toast({ 
+        title: "Failed to disconnect email account", 
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const connectEmailAccount = async (provider: 'google' | 'microsoft') => {
+    try {
+      const response = await fetch(`/api/auth/${provider}`);
+      const { authUrl } = await response.json();
+      
+      // Open OAuth popup
+      const popup = window.open(authUrl, 'oauth', 'width=600,height=600');
+      
+      // Poll for popup close
+      const checkClosed = setInterval(() => {
+        if (popup?.closed) {
+          clearInterval(checkClosed);
+          // Refresh email accounts
+          queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
+          toast({ title: `${provider === 'google' ? 'Gmail' : 'Outlook'} connected successfully!` });
+        }
+      }, 1000);
+    } catch (error) {
+      toast({ 
+        title: `Failed to connect ${provider === 'google' ? 'Gmail' : 'Outlook'}`, 
+        variant: "destructive" 
+      });
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -367,6 +424,74 @@ export default function Settings() {
               Upgrade to Pro - $12.99
             </Button>
           )}
+        </div>
+
+        {/* Email Integration Section */}
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-4">
+            Email Integration
+          </h3>
+          <p className="text-sm text-muted-foreground mb-6">
+            Connect your email account to send personalized emails directly from the app
+          </p>
+
+          {/* Connected Accounts */}
+          {emailAccounts.length > 0 && (
+            <div className="space-y-2 mb-4">
+              <Label>Connected Accounts</Label>
+              {emailAccounts.map((account) => (
+                <div key={account.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <Mail className="h-4 w-4" />
+                    <div>
+                      <p className="font-medium">{account.email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {account.provider === 'gmail' ? 'Gmail' : 'Outlook'} 
+                        {account.isActive && ' (Active)'}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => deleteEmailAccountMutation.mutate(account.id)}
+                    disabled={deleteEmailAccountMutation.isPending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Connect New Account */}
+          <div className="space-y-3">
+            <Label>Connect Email Account</Label>
+            <div className="flex space-x-3">
+              <Button
+                variant="outline"
+                onClick={() => connectEmailAccount('google')}
+                className="flex items-center space-x-2"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Connect Gmail</span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => connectEmailAccount('microsoft')}
+                className="flex items-center space-x-2"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Connect Outlook</span>
+              </Button>
+            </div>
+            {emailAccounts.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Connect your Gmail or Outlook account to send emails directly. 
+                If no account is connected, the app will open your default email client.
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -4,6 +4,7 @@ import {
   contacts,
   subscriptions,
   emailTemplates,
+  emailAccounts,
   type User, 
   type InsertUser,
   type UserProfile,
@@ -13,7 +14,9 @@ import {
   type Subscription,
   type InsertSubscription,
   type EmailTemplate,
-  type InsertEmailTemplate
+  type InsertEmailTemplate,
+  type EmailAccount,
+  type InsertEmailAccount
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, ilike, and } from "drizzle-orm";
@@ -47,6 +50,13 @@ export interface IStorage {
   getEmailTemplates(): Promise<EmailTemplate[]>;
   getDefaultEmailTemplate(): Promise<EmailTemplate | undefined>;
   createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
+  
+  // Email Accounts (OAuth)
+  getEmailAccounts(): Promise<EmailAccount[]>;
+  getActiveEmailAccount(): Promise<EmailAccount | undefined>;
+  createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount>;
+  updateEmailAccount(id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount>;
+  deleteEmailAccount(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -200,6 +210,39 @@ export class DatabaseStorage implements IStorage {
       .values(template)
       .returning();
     return newTemplate;
+  }
+
+  async getEmailAccounts(): Promise<EmailAccount[]> {
+    return await db.select().from(emailAccounts).orderBy(desc(emailAccounts.createdAt));
+  }
+
+  async getActiveEmailAccount(): Promise<EmailAccount | undefined> {
+    const [account] = await db.select().from(emailAccounts).where(eq(emailAccounts.isActive, true));
+    return account || undefined;
+  }
+
+  async createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount> {
+    // Deactivate other accounts when adding a new one
+    await db.update(emailAccounts).set({ isActive: false });
+    
+    const [emailAccount] = await db
+      .insert(emailAccounts)
+      .values({ ...account, isActive: true })
+      .returning();
+    return emailAccount;
+  }
+
+  async updateEmailAccount(id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount> {
+    const [emailAccount] = await db
+      .update(emailAccounts)
+      .set({ ...account, updatedAt: new Date() })
+      .where(eq(emailAccounts.id, id))
+      .returning();
+    return emailAccount;
+  }
+
+  async deleteEmailAccount(id: number): Promise<void> {
+    await db.delete(emailAccounts).where(eq(emailAccounts.id, id));
   }
 }
 
