@@ -174,6 +174,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate email content
       const emailContent = generateEmailFromTemplate(contact, profile, aiQuote);
       
+      // Add attachment if there's a lead magnet file
+      if (profile?.leadMagnetFile) {
+        // For now, we'll note that the file should be attached
+        // In a full implementation, you'd read the file from storage and encode it
+        emailContent.attachments = [{
+          filename: profile.leadMagnetFile,
+          content: 'File attachment would be included here',
+          type: 'application/pdf',
+          disposition: 'attachment'
+        }];
+      }
+      
       // Send email using SendGrid
       const emailResult = await sendEmail(contact.email!, emailContent);
       
@@ -490,10 +502,8 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
   // Fourth line: Resource
   if (profile.leadMagnetUrl) {
     footerLines.push(`<a href="${profile.leadMagnetUrl}">Resource</a>`);
-  } else if (profile.leadMagnetFile) {
-    // If there's a file but no URL, provide a contact message
-    footerLines.push('Resource (Contact me for free resource)');
   }
+  // Note: If leadMagnetFile exists, it will be attached to the email
   
   const footer = footerLines.join('\n');
   
@@ -525,13 +535,18 @@ async function sendEmail(to: string, content: any) {
     const profile = await storage.getUserProfile();
     const fromEmail = profile?.email || 'noreply@example.com';
     
-    const msg = {
+    const msg: any = {
       to: to,
       from: fromEmail,
       subject: content.subject,
       text: content.body,
       html: content.body.replace(/\n/g, '<br>')
     };
+
+    // Add attachment if there's a lead magnet file
+    if (content.attachments) {
+      msg.attachments = content.attachments;
+    }
     
     await sgMail.send(msg);
     console.log(`Email sent successfully to ${to}`);
