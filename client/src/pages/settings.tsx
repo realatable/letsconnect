@@ -274,6 +274,9 @@ export default function Settings() {
                   {formData.leadMagnetUrl && (
                     <p><a href={formData.leadMagnetUrl} className="text-primary underline">Resource</a></p>
                   )}
+                  {!formData.leadMagnetUrl && formData.leadMagnetFile && (
+                    <p>Resource (Contact me for free resource)</p>
+                  )}
                 </div>
               </div>
             </div>

@@ -490,6 +490,9 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
   // Fourth line: Resource
   if (profile.leadMagnetUrl) {
     footerLines.push(`<a href="${profile.leadMagnetUrl}">Resource</a>`);
+  } else if (profile.leadMagnetFile) {
+    // If there's a file but no URL, provide a contact message
+    footerLines.push('Resource (Contact me for free resource)');
   }
   
   const footer = footerLines.join('\n');
