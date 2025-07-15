@@ -591,7 +591,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
   
   // Third line: Website
   if (profile.website) {
-    footerLines.push(profile.website);
+    footerLines.push(`<a href="${profile.website}">${profile.website}</a>`);
   }
   
   // Fourth line: Resource
@@ -609,7 +609,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
 It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
 
 <i>Inspirational Quote:</i>
-<i>${aiQuote}</i>
+${aiQuote}
 
 Warm regards,
 ${footer}`

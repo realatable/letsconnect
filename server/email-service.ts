@@ -168,10 +168,18 @@ export class EmailService {
 
   // Create mailto URL as fallback
   generateMailtoUrl(emailContent: EmailContent): string {
+    // Clean the body text for plain text email
+    let plainTextBody = emailContent.body
+      .replace(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g, '$2: $1') // Convert links to "Text: URL"
+      .replace(/<i>([^<]*)<\/i>/g, '$1') // Remove italic tags
+      .replace(/<[^>]*>/g, '') // Strip remaining HTML tags
+      .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
+      .trim();
+
     const params = new URLSearchParams({
       to: emailContent.to,
       subject: emailContent.subject,
-      body: emailContent.body.replace(/<[^>]*>/g, ''), // Strip HTML tags
+      body: plainTextBody,
     });
     
     return `mailto:?${params.toString()}`;
