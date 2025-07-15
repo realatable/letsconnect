@@ -609,9 +609,8 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
     footerLines.push(`Website: ${profile.website}`);
   }
   
-  // Fourth line: Resource - only show if there's a URL but no file attachment
-  // If there's a file attachment, the resource will be attached instead
-  if (profile.leadMagnetUrl && !profile.leadMagnetFile) {
+  // Fourth line: Resource URL - always show if available (can be in addition to file attachment)
+  if (profile.leadMagnetUrl) {
     footerLines.push(`Resource: ${profile.leadMagnetUrl}`);
   }
   
