@@ -509,7 +509,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string) 
 
 It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
 
-<b>Inspirational Quote:</b>
+<i>Inspirational Quote:</i>
 <i>${aiQuote}</i>
 
 Warm regards,
@@ -536,7 +536,7 @@ async function sendEmail(to: string, content: any) {
       from: fromEmail,
       subject: content.subject,
       text: content.body,
-      html: content.body.replace(/\n/g, '<br>')
+      html: `<div style="font-family: Arial, sans-serif; color: #333333; line-height: 1.6;">${content.body.replace(/\n/g, '<br>')}</div>`
     };
 
     // Add attachment if there's a lead magnet file
