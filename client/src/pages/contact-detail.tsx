@@ -3,6 +3,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2, Wifi, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +20,8 @@ export default function ContactDetail() {
   const [, setLocation] = useLocation();
   const [notes, setNotes] = useState("");
   const [showQRCode, setShowQRCode] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState<Partial<Contact>>({});
   const { toast } = useToast();
 
   const { data: contact, isLoading } = useQuery<Contact>({
@@ -98,6 +102,43 @@ export default function ContactDetail() {
     }
   };
 
+  // Initialize edit data when contact loads
+  useEffect(() => {
+    if (contact && !isEditing) {
+      setEditData({
+        name: contact.name,
+        title: contact.title,
+        company: contact.company,
+        email: contact.email,
+        phone: contact.phone,
+        website: contact.website,
+        address: contact.address,
+      });
+    }
+  }, [contact, isEditing]);
+
+  const handleSaveEdit = () => {
+    updateContactMutation.mutate({ ...editData, isVerified: true }, {
+      onSuccess: () => {
+        setIsEditing(false);
+        toast({ title: "Contact updated and verified successfully" });
+      }
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditData({
+      name: contact?.name,
+      title: contact?.title,
+      company: contact?.company,
+      email: contact?.email,
+      phone: contact?.phone,
+      website: contact?.website,
+      address: contact?.address,
+    });
+  };
+
   const copyToClipboard = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
     toast({ title: `${field} copied to clipboard` });
@@ -142,10 +183,7 @@ export default function ContactDetail() {
               variant="ghost"
               size="sm"
               className="text-primary-foreground hover:bg-white/10 p-2 rounded-full"
-              onClick={() => {
-                // TODO: Implement edit functionality
-                toast({ title: "Edit functionality coming soon!" });
-              }}
+              onClick={() => setIsEditing(!isEditing)}
             >
               <Edit className="h-5 w-5" />
             </Button>
@@ -164,15 +202,58 @@ export default function ContactDetail() {
         <div className="text-center">
           <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
             <span className="text-3xl font-bold">
-              {contact.name?.[0]?.toUpperCase() || '?'}
+              {(isEditing ? editData.name : contact.name)?.[0]?.toUpperCase() || '?'}
             </span>
           </div>
-          <h1 className="font-oswald text-2xl font-bold">{contact.name}</h1>
-          {contact.title && (
-            <p className="text-primary-foreground/80">{contact.title}</p>
-          )}
-          {contact.company && (
-            <p className="text-primary-foreground/80 font-medium">{contact.company}</p>
+          {isEditing ? (
+            <div className="space-y-2">
+              <Input
+                value={editData.name || ''}
+                onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                className="text-center font-oswald text-2xl font-bold bg-white/20 border-white/30 text-white placeholder:text-white/60"
+                placeholder="Contact Name"
+              />
+              <Input
+                value={editData.title || ''}
+                onChange={(e) => setEditData({ ...editData, title: e.target.value })}
+                className="text-center bg-white/20 border-white/30 text-white placeholder:text-white/60"
+                placeholder="Job Title"
+              />
+              <Input
+                value={editData.company || ''}
+                onChange={(e) => setEditData({ ...editData, company: e.target.value })}
+                className="text-center bg-white/20 border-white/30 text-white placeholder:text-white/60"
+                placeholder="Company"
+              />
+              <div className="flex gap-2 justify-center mt-4">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleSaveEdit}
+                  disabled={updateContactMutation.isPending}
+                >
+                  Save
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleCancelEdit}
+                  className="bg-white/20 border-white/30 text-white hover:bg-white/30"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="font-oswald text-2xl font-bold">{contact.name}</h1>
+              {contact.title && (
+                <p className="text-primary-foreground/80">{contact.title}</p>
+              )}
+              {contact.company && (
+                <p className="text-primary-foreground/80 font-medium">{contact.company}</p>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -181,81 +262,129 @@ export default function ContactDetail() {
       <div className="p-6 space-y-6">
         {/* Contact Methods */}
         <div className="space-y-4">
-          {contact.email && (
+          {(isEditing || contact.email) && (
             <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
                 <Mail className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
                 <p className="text-sm text-secondary-foreground/60">Email</p>
-                <p className="text-secondary-foreground font-medium">{contact.email}</p>
+                {isEditing ? (
+                  <Input
+                    type="email"
+                    value={editData.email || ''}
+                    onChange={(e) => setEditData({ ...editData, email: e.target.value })}
+                    placeholder="email@example.com"
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="text-secondary-foreground font-medium">{contact.email}</p>
+                )}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => copyToClipboard(contact.email!, "Email")}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
+              {!isEditing && contact.email && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => copyToClipboard(contact.email!, "Email")}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           )}
 
-          {contact.phone && (
+          {(isEditing || contact.phone) && (
             <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
                 <Phone className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
                 <p className="text-sm text-secondary-foreground/60">Phone</p>
-                <p className="text-secondary-foreground font-medium">{contact.phone}</p>
+                {isEditing ? (
+                  <Input
+                    type="tel"
+                    value={editData.phone || ''}
+                    onChange={(e) => setEditData({ ...editData, phone: e.target.value })}
+                    placeholder="(555) 123-4567"
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="text-secondary-foreground font-medium">{contact.phone}</p>
+                )}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => copyToClipboard(contact.phone!, "Phone")}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
+              {!isEditing && contact.phone && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => copyToClipboard(contact.phone!, "Phone")}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           )}
 
-          {contact.website && (
+          {(isEditing || contact.website) && (
             <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
                 <Globe className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
                 <p className="text-sm text-secondary-foreground/60">Website</p>
-                <p className="text-secondary-foreground font-medium">{contact.website}</p>
+                {isEditing ? (
+                  <Input
+                    type="url"
+                    value={editData.website || ''}
+                    onChange={(e) => setEditData({ ...editData, website: e.target.value })}
+                    placeholder="https://example.com"
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="text-secondary-foreground font-medium">{contact.website}</p>
+                )}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => copyToClipboard(contact.website!, "Website")}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
+              {!isEditing && contact.website && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => copyToClipboard(contact.website!, "Website")}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           )}
 
-          {contact.address && (
+          {(isEditing || contact.address) && (
             <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
                 <MapPin className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
                 <p className="text-sm text-secondary-foreground/60">Address</p>
-                <p className="text-secondary-foreground font-medium whitespace-pre-line">
-                  {contact.address}
-                </p>
+                {isEditing ? (
+                  <Textarea
+                    value={editData.address || ''}
+                    onChange={(e) => setEditData({ ...editData, address: e.target.value })}
+                    placeholder="123 Main St, City, State 12345"
+                    className="mt-1"
+                    rows={2}
+                  />
+                ) : (
+                  <p className="text-secondary-foreground font-medium whitespace-pre-line">
+                    {contact.address}
+                  </p>
+                )}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => copyToClipboard(contact.address!, "Address")}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
+              {!isEditing && contact.address && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => copyToClipboard(contact.address!, "Address")}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -358,7 +487,7 @@ export default function ContactDetail() {
                   {contact.isVerified ? 'Verified' : 'Pending Verification'}
                 </span>
               </div>
-              {!contact.isVerified && (
+              {!contact.isVerified && !isEditing && (
                 <Button
                   size="sm"
                   variant="outline"
