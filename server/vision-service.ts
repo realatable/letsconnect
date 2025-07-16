@@ -16,24 +16,35 @@ export class VisionService {
   private initializeClient() {
     try {
       // Check if Google Cloud credentials are available
-      const hasCredentials = process.env.GOOGLE_APPLICATION_CREDENTIALS || 
-                            process.env.GOOGLE_CLOUD_VISION_KEY ||
-                            process.env.GOOGLE_CLOUD_PROJECT_ID;
+      const googleCredentials = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+      const visionKey = process.env.GOOGLE_CLOUD_VISION_KEY;
       
-      if (!hasCredentials) {
+      if (!googleCredentials && !visionKey) {
         console.log('Google Cloud Vision API credentials not found. Vision API will be unavailable.');
         return;
       }
 
       // Initialize client with credentials
-      if (process.env.GOOGLE_CLOUD_VISION_KEY) {
+      if (visionKey) {
         // Use API key if provided
         this.client = new ImageAnnotatorClient({
-          apiKey: process.env.GOOGLE_CLOUD_VISION_KEY
+          apiKey: visionKey
         });
-      } else {
-        // Use service account credentials
-        this.client = new ImageAnnotatorClient();
+      } else if (googleCredentials) {
+        // Check if credentials are JSON string or file path
+        if (googleCredentials.startsWith('{')) {
+          // JSON string - parse and use directly
+          const credentials = JSON.parse(googleCredentials);
+          this.client = new ImageAnnotatorClient({
+            credentials: credentials,
+            projectId: credentials.project_id
+          });
+        } else {
+          // File path - use directly with keyFilename
+          this.client = new ImageAnnotatorClient({
+            keyFilename: './google-credentials.json'
+          });
+        }
       }
       
       console.log('Google Cloud Vision API client initialized successfully');
