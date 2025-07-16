@@ -26,6 +26,10 @@ Preferred communication style: Simple, everyday language.
 ✓ Fixed Lead Magnet URL display in email signatures (now shows regardless of file attachments)
 ✓ Added delete button for lead magnet files with visual feedback
 ✓ Unified save functionality to cover all settings with sticky bottom button
+✓ Configured Google OAuth credentials and redirect URIs
+✓ Added test users to Google Cloud Console for OAuth access
+→ OAuth flow works but token exchange fails with "invalid_grant" error
+→ Mailto system remains fully functional as primary email method
 
 ## System Architecture
 

@@ -59,6 +59,14 @@ export class EmailService {
     console.log('Processing Google OAuth callback with code:', code.substring(0, 20) + '...');
     const oauth2Client = this.getGmailOAuth2Client();
     
+    // Debug the exact parameters being sent
+    console.log('Token exchange parameters:', {
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      redirect_uri: `${process.env.BASE_URL || 'http://localhost:5000'}/auth/google/callback`,
+      grant_type: 'authorization_code',
+      code_length: code.length
+    });
+    
     try {
       const { tokens } = await oauth2Client.getToken(code);
       console.log('Successfully exchanged code for tokens');
