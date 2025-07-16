@@ -225,24 +225,7 @@ export default function ContactDetail() {
                 className="text-center bg-white/20 border-white/30 text-white placeholder:text-white/60"
                 placeholder="Company"
               />
-              <div className="flex gap-2 justify-center mt-4">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleSaveEdit}
-                  disabled={updateContactMutation.isPending}
-                >
-                  Save
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleCancelEdit}
-                  className="bg-white/20 border-white/30 text-white hover:bg-white/30"
-                >
-                  Cancel
-                </Button>
-              </div>
+
             </div>
           ) : (
             <>
@@ -389,8 +372,29 @@ export default function ContactDetail() {
           )}
         </div>
 
+        {/* Edit Mode Save/Cancel Buttons */}
+        {isEditing && (
+          <div className="flex gap-3 pt-4 border-t">
+            <Button
+              className="flex-1 bg-primary hover:bg-primary/80"
+              onClick={handleSaveEdit}
+              disabled={updateContactMutation.isPending}
+            >
+              {updateContactMutation.isPending ? "Saving..." : "Save & Verify Contact"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleCancelEdit}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+          </div>
+        )}
+
         {/* Actions */}
-        <div className="space-y-3">
+        {!isEditing && (
+          <div className="space-y-3">
           {contact.email && (
             <Button
               className="w-full bg-primary hover:bg-primary/80"
@@ -448,7 +452,8 @@ export default function ContactDetail() {
               </DialogContent>
             </Dialog>
           </div>
-        </div>
+          </div>
+        )}
 
         {/* Contact Notes */}
         <div className="border-t pt-6">
