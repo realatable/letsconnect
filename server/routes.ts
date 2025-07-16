@@ -735,7 +735,9 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   // First line: Name | LinkedIn (with URL inline)
   let firstLine = profile.fullName || 'Your Name';
   if (profile.linkedin) {
-    firstLine += ` | LinkedIn: <a href="${profile.linkedin}">${profile.linkedin}</a>`;
+    // Ensure LinkedIn URL has http/https prefix
+    const linkedinUrl = profile.linkedin.startsWith('http') ? profile.linkedin : `https://${profile.linkedin}`;
+    firstLine += ` | LinkedIn: <a href="${linkedinUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.linkedin}</a>`;
   }
   footerLines.push(firstLine);
   
@@ -747,12 +749,16 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   
   // Third line: Website (with URL inline)
   if (profile.website) {
-    footerLines.push(`Website: <a href="${profile.website}">${profile.website}</a>`);
+    // Ensure website URL has http/https prefix
+    const websiteUrl = profile.website.startsWith('http') ? profile.website : `https://${profile.website}`;
+    footerLines.push(`Website: <a href="${websiteUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.website}</a>`);
   }
   
   // Fourth line: Resource URL - always show if available (can be in addition to file attachment)
   if (profile.leadMagnetUrl) {
-    footerLines.push(`Resource: <a href="${profile.leadMagnetUrl}">${profile.leadMagnetUrl}</a>`);
+    // Ensure resource URL has http/https prefix
+    const resourceUrl = profile.leadMagnetUrl.startsWith('http') ? profile.leadMagnetUrl : `https://${profile.leadMagnetUrl}`;
+    footerLines.push(`Resource: <a href="${resourceUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.leadMagnetUrl}</a>`);
   }
   
   // Add note about attachment only for OAuth accounts (where attachments work automatically)
@@ -765,7 +771,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   
   return {
     subject: "Great connecting with you!",
-    body: `<html><body>
+    body: `<html><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
       <p>Hi ${firstName},</p>
       <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
       <p><em>Inspirational Quote:</em><br>${aiQuote}</p>
