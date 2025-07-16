@@ -347,15 +347,27 @@ export default function ContactDetail() {
             {contact.ocrConfidence && (
               <p>OCR Confidence: {contact.ocrConfidence}%</p>
             )}
-            <div className="flex items-center space-x-2">
-              <span>Status:</span>
-              <span className={`px-2 py-1 rounded-full text-xs ${
-                contact.isVerified 
-                  ? 'bg-primary/10 text-primary' 
-                  : 'bg-accent/20 text-accent-foreground'
-              }`}>
-                {contact.isVerified ? 'Verified' : 'Pending Verification'}
-              </span>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <span>Status:</span>
+                <span className={`px-2 py-1 rounded-full text-xs ${
+                  contact.isVerified 
+                    ? 'bg-primary/10 text-primary' 
+                    : 'bg-accent/20 text-accent-foreground'
+                }`}>
+                  {contact.isVerified ? 'Verified' : 'Pending Verification'}
+                </span>
+              </div>
+              {!contact.isVerified && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => updateContactMutation.mutate({ isVerified: true })}
+                  disabled={updateContactMutation.isPending}
+                >
+                  Mark as Verified
+                </Button>
+              )}
             </div>
           </div>
         </div>
