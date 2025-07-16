@@ -114,9 +114,9 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
 
       {/* OSWALD Camera Overlay - Clean Design */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="relative">
-          {/* Clean viewfinder frame matching mockup */}
-          <div className="w-72 h-44 border-4 border-primary rounded-xl bg-transparent relative shadow-2xl">
+        <div className="relative flex flex-col items-center">
+          {/* Clean viewfinder frame - vertical/portrait orientation */}
+          <div className="w-64 h-80 border-4 border-primary rounded-xl bg-transparent relative shadow-2xl">
             {/* Corner brackets for business card alignment */}
             <div className="absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-xl"></div>
             <div className="absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-xl"></div>
@@ -124,8 +124,8 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
             <div className="absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-xl"></div>
           </div>
           
-          {/* Clean instruction text */}
-          <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2 text-center">
+          {/* Clean instruction text - centered */}
+          <div className="mt-6 text-center">
             <span className="bg-background/90 text-foreground px-6 py-2 rounded-full text-sm font-oswald font-medium border border-primary/20 shadow-lg">
               Position business card in frame
             </span>
