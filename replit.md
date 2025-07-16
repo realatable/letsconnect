@@ -28,7 +28,10 @@ Preferred communication style: Simple, everyday language.
 ✓ Unified save functionality to cover all settings with sticky bottom button
 ✓ Configured Google OAuth credentials and redirect URIs
 ✓ Added test users to Google Cloud Console for OAuth access
-→ OAuth flow works but token exchange fails with "invalid_grant" error
+✓ Enhanced OAuth debugging with detailed error logging
+✓ Verified Client ID and Secret configuration (correct format)
+→ OAuth authorization works but token exchange fails with persistent "invalid_grant" error
+→ Likely requires recreating OAuth client in Google Cloud Console
 → Mailto system remains fully functional as primary email method
 
 ## System Architecture

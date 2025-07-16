@@ -33,6 +33,7 @@ export class EmailService {
     const oauth2Client = this.getGmailOAuth2Client();
     return oauth2Client.generateAuthUrl({
       access_type: 'offline',
+      prompt: 'consent',
       scope: [
         'https://www.googleapis.com/auth/gmail.send',
         'https://www.googleapis.com/auth/userinfo.email'
@@ -68,6 +69,8 @@ export class EmailService {
     });
     
     try {
+      // Add a small delay to prevent race conditions
+      await new Promise(resolve => setTimeout(resolve, 1000));
       const { tokens } = await oauth2Client.getToken(code);
       console.log('Successfully exchanged code for tokens');
       oauth2Client.setCredentials(tokens);
