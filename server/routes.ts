@@ -761,6 +761,13 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
     footerLines.push(`Resource: <a href="${resourceUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.leadMagnetUrl}</a>`);
   }
   
+  // Fifth line: Book a Meeting CTA - always show if available
+  if (profile.bookMeetingUrl) {
+    // Ensure meeting URL has http/https prefix
+    const meetingUrl = profile.bookMeetingUrl.startsWith('http') ? profile.bookMeetingUrl : `https://${profile.bookMeetingUrl}`;
+    footerLines.push(`<a href="${meetingUrl}" target="_blank" style="color: #0099AE; text-decoration: underline; font-weight: bold;">📅 Book a Meeting</a>`);
+  }
+  
   // Add note about attachment only for OAuth accounts (where attachments work automatically)
   let attachmentNote = '';
   if (profile.leadMagnetFile && hasOAuthAccount) {

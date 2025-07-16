@@ -34,7 +34,8 @@ export default function Settings() {
     website: '',
     linkedin: '',
     leadMagnetUrl: '',
-    leadMagnetFile: ''
+    leadMagnetFile: '',
+    bookMeetingUrl: ''
   });
 
   const [appSettings, setAppSettings] = useState({
@@ -254,6 +255,20 @@ export default function Settings() {
                 onChange={(e) => handleInputChange('linkedin', e.target.value)}
                 placeholder="https://linkedin.com/in/yourprofile"
               />
+            </div>
+            
+            <div>
+              <Label htmlFor="bookMeetingUrl">Book a Meeting URL</Label>
+              <Input
+                id="bookMeetingUrl"
+                type="url"
+                value={formData.bookMeetingUrl || ''}
+                onChange={(e) => handleInputChange('bookMeetingUrl', e.target.value)}
+                placeholder="https://calendly.com/yourname or https://cal.com/yourname"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Link to your calendar booking page (Calendly, Cal.com, etc.)
+              </p>
             </div>
           </div>
 

@@ -19,6 +19,7 @@ export const userProfiles = pgTable("user_profiles", {
   linkedin: text("linkedin"),
   leadMagnetUrl: text("lead_magnet_url"),
   leadMagnetFile: text("lead_magnet_file"), // Store file path or URL to uploaded file
+  bookMeetingUrl: text("book_meeting_url"), // CTA button for booking meetings
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
