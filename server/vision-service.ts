@@ -138,7 +138,12 @@ export class VisionService {
       
       return true;
     } catch (error) {
-      console.error('Google Cloud Vision API test failed:', error);
+      // Check if it's a billing error specifically
+      if (error.message && error.message.includes('billing')) {
+        console.log('Google Cloud Vision API requires billing to be enabled. Using Tesseract-only mode.');
+      } else {
+        console.error('Google Cloud Vision API test failed:', error);
+      }
       return false;
     }
   }

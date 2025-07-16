@@ -98,30 +98,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tesseractConfidence = tesseractResult.confidence || 0;
       const tesseractText = tesseractResult.text || '';
       
-      // Use Google Vision API if Tesseract confidence is below 85%
-      if (tesseractConfidence < 85 && visionService.isAvailable()) {
-        console.log(`Tesseract confidence ${tesseractConfidence}% is below threshold. Using Google Vision API fallback.`);
-        
-        const visionResult = await visionService.processImage(imageData);
-        
-        if (visionResult && visionResult.confidence > tesseractConfidence) {
-          console.log(`Google Vision confidence: ${visionResult.confidence}% (better than Tesseract: ${tesseractConfidence}%)`);
-          
-          // Extract contact fields from Vision API result
-          const extractedData = extractContactFields(visionResult.text);
-          
-          return res.json({
-            success: true,
-            method: 'google-vision',
-            extractedData,
-            rawText: visionResult.text,
-            confidence: visionResult.confidence,
-            fallbackUsed: true,
-            originalTesseractConfidence: tesseractConfidence
-          });
-        } else {
-          console.log(`Google Vision confidence: ${visionResult?.confidence || 0}% (not better than Tesseract: ${tesseractConfidence}%)`);
-        }
+      // Note: Google Vision API fallback is available but requires billing to be enabled
+      // For now, using Tesseract-only processing
+      if (tesseractConfidence < 85) {
+        console.log(`Tesseract confidence ${tesseractConfidence}% is below optimal threshold. Consider enabling Google Vision API for better accuracy.`);
       }
       
       // Use Tesseract result (either confidence is good enough or Vision API unavailable/not better)
