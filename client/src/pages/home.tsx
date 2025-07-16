@@ -1,113 +1,116 @@
-import { useEffect } from "react";
 import { useLocation } from "wouter";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Camera, Users, CreditCard, Settings } from "lucide-react";
+import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import { useTrial } from "@/hooks/use-trial";
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  const { hasFullAccess, isTrialActive, scansRemaining } = useTrial();
-
-  useEffect(() => {
-    // Redirect to contacts page
-    setLocation("/contacts");
-  }, [setLocation]);
+  const { hasFullAccess, scansRemaining } = useTrial();
 
   return (
-    <div className="min-h-screen bg-secondary">
-      <header className="bg-primary text-primary-foreground shadow-lg">
-        <div className="flex items-center justify-between p-4">
-          <div className="flex items-center space-x-3">
-            <CreditCard className="h-8 w-8" />
-            <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
+    <div className="min-h-screen bg-background pb-20">
+      {/* OSWALD Hero Section - matching design mockup */}
+      <div className="bg-primary text-primary-foreground px-6 py-12">
+        <div className="max-w-md mx-auto text-center">
+          {/* OSWALD Brand */}
+          <h1 className="text-5xl font-bold font-oswald mb-4 tracking-wider">OSWALD</h1>
+          
+          {/* Brand Tagline */}
+          <div className="space-y-2 mb-8">
+            <h2 className="text-2xl font-bold font-oswald">Scan.</h2>
+            <h2 className="text-2xl font-bold font-oswald">Save.</h2>
+            <h2 className="text-2xl font-bold font-oswald">Connect.</h2>
           </div>
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-primary-foreground hover:bg-primary/80"
-              onClick={() => setLocation("/settings")}
-            >
-              <Settings className="h-5 w-5" />
-            </Button>
-            {hasFullAccess && (
-              <div className="bg-accent text-accent-foreground px-2 py-1 rounded-full text-xs font-bold">
-                {isTrialActive ? "TRIAL" : "PRO"}
-              </div>
+          
+          {/* Scan Status */}
+          <div className="bg-primary-foreground/10 rounded-xl p-4 mb-6 border border-primary-foreground/20">
+            <div className="flex items-center justify-between">
+              <span className="font-medium font-oswald">Scans Available</span>
+              <span className="text-2xl font-bold font-oswald">
+                {hasFullAccess ? "∞" : scansRemaining}
+              </span>
+            </div>
+            {!hasFullAccess && scansRemaining <= 2 && (
+              <p className="text-sm text-primary-foreground/70 mt-2 font-oswald">
+                Upgrade to Pro for unlimited scanning
+              </p>
             )}
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="p-4 pb-24">
-        <div className="text-center mb-8">
-          <h2 className="font-oswald text-2xl font-bold text-secondary-foreground mb-2">
-            Welcome to Let's Connect
-          </h2>
-          <p className="text-secondary-foreground/70">
-            Scan business cards and build your professional network
-          </p>
+      {/* Main Action */}
+      <div className="px-6 py-8">
+        <Button
+          onClick={() => setLocation("/camera")}
+          className="w-full h-20 bg-accent hover:bg-accent/90 text-accent-foreground text-xl font-oswald font-bold rounded-xl shadow-xl mb-8"
+          disabled={!hasFullAccess && scansRemaining <= 0}
+        >
+          <Camera className="h-8 w-8 mr-3" />
+          Start Scanning
+        </Button>
+
+        {/* Feature Cards */}
+        <div className="space-y-4">
+          <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                <Scan className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-bold font-oswald text-lg text-foreground">Smart Recognition</h3>
+                <p className="text-muted-foreground font-oswald">AI-powered business card scanning</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 bg-secondary/20 rounded-xl flex items-center justify-center">
+                <Save className="h-6 w-6 text-secondary" />
+              </div>
+              <div>
+                <h3 className="font-bold font-oswald text-lg text-foreground">Secure Storage</h3>
+                <p className="text-muted-foreground font-oswald">Keep all contacts organized</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center">
+                <Users className="h-6 w-6 text-accent" />
+              </div>
+              <div>
+                <h3 className="font-bold font-oswald text-lg text-foreground">Easy Sharing</h3>
+                <p className="text-muted-foreground font-oswald">Export and connect instantly</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-4 max-w-md mx-auto">
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Camera className="h-12 w-12 text-primary mx-auto mb-4" />
-              <h3 className="font-oswald text-lg font-semibold mb-2">Scan Business Cards</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Use your camera to instantly capture contact information
-              </p>
-              <Button 
-                className="w-full bg-primary hover:bg-primary/80"
-                onClick={() => setLocation("/camera")}
-              >
-                Start Scanning
-              </Button>
-              {!hasFullAccess && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  {scansRemaining} free scans remaining
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Users className="h-12 w-12 text-primary mx-auto mb-4" />
-              <h3 className="font-oswald text-lg font-semibold mb-2">Manage Contacts</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                View, edit, and organize your scanned contacts
-              </p>
-              <Button 
-                variant="outline" 
-                className="w-full"
-                onClick={() => setLocation("/contacts")}
-              >
-                View Contacts
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6 text-center">
-              <CreditCard className="h-12 w-12 text-primary mx-auto mb-4" />
-              <h3 className="font-oswald text-lg font-semibold mb-2">My Digital Card</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Share your contact information with QR codes
-              </p>
-              <Button 
-                variant="outline" 
-                className="w-full"
-                onClick={() => setLocation("/my-card")}
-              >
-                View My Card
-              </Button>
-            </CardContent>
-          </Card>
+        {/* Quick Access */}
+        <div className="mt-8 grid grid-cols-2 gap-4">
+          <Button
+            onClick={() => setLocation("/contacts")}
+            variant="outline"
+            className="h-16 flex-col space-y-1 font-oswald"
+          >
+            <Phone className="h-5 w-5" />
+            <span>Contacts</span>
+          </Button>
+          
+          <Button
+            onClick={() => setLocation("/settings")}
+            variant="outline"
+            className="h-16 flex-col space-y-1 font-oswald"
+          >
+            <Settings className="h-5 w-5" />
+            <span>Settings</span>
+          </Button>
         </div>
-      </main>
+      </div>
 
       <BottomNavigation />
     </div>

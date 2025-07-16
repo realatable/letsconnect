@@ -36,7 +36,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="min-h-screen bg-secondary font-oswald">
+        <div className="min-h-screen bg-background font-oswald">
           <OfflineBanner />
           <Toaster />
           <Router />

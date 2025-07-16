@@ -100,11 +100,11 @@ export default function Camera() {
   };
 
   return (
-    <div className="min-h-screen bg-black relative">
+    <div className="min-h-screen bg-secondary relative">
       {/* Processing Overlay */}
       {isProcessing && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-          <div className="bg-secondary p-8 rounded-xl text-center max-w-sm mx-4">
+        <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50">
+          <div className="bg-card p-8 rounded-xl text-center max-w-sm mx-4 border border-border shadow-2xl">
             <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
             <h3 className="font-oswald text-lg font-semibold text-secondary-foreground mb-2">
               Processing Business Card

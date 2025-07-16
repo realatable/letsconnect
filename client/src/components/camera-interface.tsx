@@ -112,13 +112,22 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
         className="hidden"
       />
 
-      {/* Camera Overlay */}
+      {/* OSWALD Camera Overlay - Clean Design */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="relative">
-          <div className="w-80 h-48 border-2 border-accent rounded-lg border-dashed"></div>
-          <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
-            <span className="bg-black/50 text-white px-3 py-1 rounded-full text-sm font-oswald">
-              Align business card within frame
+          {/* Clean viewfinder frame matching mockup */}
+          <div className="w-72 h-44 border-4 border-primary rounded-xl bg-transparent relative shadow-2xl">
+            {/* Corner brackets for business card alignment */}
+            <div className="absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-xl"></div>
+            <div className="absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-xl"></div>
+            <div className="absolute -bottom-2 -left-2 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-xl"></div>
+            <div className="absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-xl"></div>
+          </div>
+          
+          {/* Clean instruction text */}
+          <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2 text-center">
+            <span className="bg-background/90 text-foreground px-6 py-2 rounded-full text-sm font-oswald font-medium border border-primary/20 shadow-lg">
+              Position business card in frame
             </span>
           </div>
         </div>
@@ -140,16 +149,19 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
         </div>
       )}
 
-      {/* Capture Button */}
+      {/* Golden Capture Button - matching mockup design */}
       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2">
-        <Button
-          size="lg"
-          className="bg-accent hover:bg-accent/80 text-accent-foreground p-6 rounded-full shadow-lg transform hover:scale-105 transition-transform"
+        <button
           onClick={capturePhoto}
           disabled={!isStreamActive}
+          className="w-20 h-20 bg-accent rounded-full border-4 border-accent-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
         >
-          <Camera className="h-8 w-8" />
-        </Button>
+          <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
+            <div className="w-14 h-14 bg-accent-foreground/20 rounded-full flex items-center justify-center">
+              <Camera className="h-6 w-6 text-accent-foreground" />
+            </div>
+          </div>
+        </button>
       </div>
     </div>
   );
