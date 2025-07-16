@@ -56,25 +56,38 @@ export class EmailService {
 
   // Handle OAuth callbacks
   async handleGoogleCallback(code: string): Promise<EmailAccount> {
+    console.log('Processing Google OAuth callback with code:', code.substring(0, 20) + '...');
     const oauth2Client = this.getGmailOAuth2Client();
-    const { tokens } = await oauth2Client.getToken(code);
     
-    oauth2Client.setCredentials(tokens);
-    
-    // Get user info
-    const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
-    const { data: userInfo } = await oauth2.userinfo.get();
-    
-    // Store in database
-    const emailAccount = await storage.createEmailAccount({
-      provider: 'gmail',
-      email: userInfo.email!,
-      accessToken: tokens.access_token!,
-      refreshToken: tokens.refresh_token || null,
-      tokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : null,
-    });
-    
-    return emailAccount;
+    try {
+      const { tokens } = await oauth2Client.getToken(code);
+      console.log('Successfully exchanged code for tokens');
+      oauth2Client.setCredentials(tokens);
+      
+      // Get user info
+      const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
+      const { data: userInfo } = await oauth2.userinfo.get();
+      console.log('Retrieved user info for:', userInfo.email);
+      
+      // Store in database
+      const emailAccount = await storage.createEmailAccount({
+        provider: 'gmail',
+        email: userInfo.email!,
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token || null,
+        tokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : null,
+      });
+      
+      console.log('Successfully stored email account:', emailAccount.email);
+      return emailAccount;
+    } catch (error) {
+      console.error('Detailed OAuth error:', {
+        error: error.message,
+        code: code.substring(0, 20) + '...',
+        timestamp: new Date().toISOString()
+      });
+      throw error;
+    }
   }
 
   async handleMicrosoftCallback(code: string): Promise<EmailAccount> {
