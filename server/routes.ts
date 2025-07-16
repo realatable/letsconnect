@@ -765,7 +765,12 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   
   return {
     subject: "Great connecting with you!",
-    body: `Hi ${firstName},<br><br>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.<br><br>Inspirational Quote:<br>${aiQuote}<br><br>Warm regards,<br>${footer}${attachmentNote}`
+    body: `<html><body>
+      <p>Hi ${firstName},</p>
+      <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
+      <p><em>Inspirational Quote:</em><br>${aiQuote}</p>
+      <p>Warm regards,<br>${footer}${attachmentNote}</p>
+    </body></html>`
   };
 }
 

@@ -192,7 +192,7 @@ export class EmailService {
           subject: emailContent.subject,
           body: {
             contentType: 'HTML',
-            content: emailContent.body.replace(/\n/g, '<br>'),
+            content: emailContent.body, // Don't add extra <br> tags since body already has HTML
           },
           toRecipients: [
             {
@@ -291,7 +291,7 @@ export class EmailService {
       message.push(`--${boundary}`);
       message.push('Content-Type: text/html; charset=utf-8');
       message.push('');
-      message.push(emailContent.body.replace(/\n/g, '<br>'));
+      message.push(emailContent.body); // Don't add extra <br> tags since body already has HTML
       message.push('');
       
       // Attachment parts
@@ -309,7 +309,7 @@ export class EmailService {
     } else {
       message.push('Content-Type: text/html; charset=utf-8');
       message.push('');
-      message.push(emailContent.body.replace(/\n/g, '<br>'));
+      message.push(emailContent.body); // Don't add extra <br> tags since body already has HTML
     }
     
     return Buffer.from(message.join('\r\n')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
