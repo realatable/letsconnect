@@ -106,15 +106,39 @@ export default function Settings() {
       // Open OAuth popup
       const popup = window.open(authUrl, 'oauth', 'width=600,height=600');
       
-      // Poll for popup close
+      // Listen for messages from popup
+      const messageHandler = (event: MessageEvent) => {
+        if (event.source === popup) {
+          if (event.data.success) {
+            toast({ 
+              title: `${provider === 'google' ? 'Gmail' : 'Outlook'} connected successfully!`,
+              description: "You can now send emails directly from the app."
+            });
+            // Refresh email accounts
+            queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
+          } else {
+            toast({ 
+              title: `Failed to connect ${provider === 'google' ? 'Gmail' : 'Outlook'}`, 
+              description: event.data.error || "Please try again.",
+              variant: "destructive" 
+            });
+          }
+          window.removeEventListener('message', messageHandler);
+        }
+      };
+      
+      window.addEventListener('message', messageHandler);
+      
+      // Fallback: Poll for popup close
       const checkClosed = setInterval(() => {
         if (popup?.closed) {
           clearInterval(checkClosed);
-          // Refresh email accounts
+          window.removeEventListener('message', messageHandler);
+          // Refresh email accounts in case message was missed
           queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
-          toast({ title: `${provider === 'google' ? 'Gmail' : 'Outlook'} connected successfully!` });
         }
       }, 1000);
+      
     } catch (error) {
       toast({ 
         title: `Failed to connect ${provider === 'google' ? 'Gmail' : 'Outlook'}`, 

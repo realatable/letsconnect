@@ -175,7 +175,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { code } = req.query;
       if (!code) {
-        return res.status(400).send("Authorization code not provided");
+        return res.status(400).send(`
+          <html>
+            <body>
+              <h2>OAuth Error</h2>
+              <p>Authorization code not provided</p>
+              <script>
+                if (window.opener) {
+                  window.opener.postMessage({ success: false, error: 'No authorization code' }, '*');
+                }
+                window.close();
+              </script>
+            </body>
+          </html>
+        `);
       }
       
       await emailService.handleGoogleCallback(code as string);
@@ -184,13 +197,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <body>
             <h2>Gmail Connected Successfully!</h2>
             <p>You can now close this window and return to the app.</p>
-            <script>window.close();</script>
+            <script>
+              if (window.opener) {
+                window.opener.postMessage({ success: true, provider: 'google' }, '*');
+              }
+              setTimeout(() => window.close(), 1000);
+            </script>
           </body>
         </html>
       `);
     } catch (error) {
       console.error("Google OAuth error:", error);
-      res.status(500).send("Failed to connect Gmail account");
+      res.status(500).send(`
+        <html>
+          <body>
+            <h2>Connection Failed</h2>
+            <p>Failed to connect Gmail account. Please try again.</p>
+            <script>
+              if (window.opener) {
+                window.opener.postMessage({ success: false, error: 'Connection failed' }, '*');
+              }
+              setTimeout(() => window.close(), 2000);
+            </script>
+          </body>
+        </html>
+      `);
     }
   });
 
@@ -198,7 +229,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { code } = req.query;
       if (!code) {
-        return res.status(400).send("Authorization code not provided");
+        return res.status(400).send(`
+          <html>
+            <body>
+              <h2>OAuth Error</h2>
+              <p>Authorization code not provided</p>
+              <script>
+                if (window.opener) {
+                  window.opener.postMessage({ success: false, error: 'No authorization code' }, '*');
+                }
+                window.close();
+              </script>
+            </body>
+          </html>
+        `);
       }
       
       await emailService.handleMicrosoftCallback(code as string);
@@ -207,13 +251,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
           <body>
             <h2>Outlook Connected Successfully!</h2>
             <p>You can now close this window and return to the app.</p>
-            <script>window.close();</script>
+            <script>
+              if (window.opener) {
+                window.opener.postMessage({ success: true, provider: 'microsoft' }, '*');
+              }
+              setTimeout(() => window.close(), 1000);
+            </script>
           </body>
         </html>
       `);
     } catch (error) {
       console.error("Microsoft OAuth error:", error);
-      res.status(500).send("Failed to connect Outlook account");
+      res.status(500).send(`
+        <html>
+          <body>
+            <h2>Connection Failed</h2>
+            <p>Failed to connect Outlook account. Please try again.</p>
+            <script>
+              if (window.opener) {
+                window.opener.postMessage({ success: false, error: 'Connection failed' }, '*');
+              }
+              setTimeout(() => window.close(), 2000);
+            </script>
+          </body>
+        </html>
+      `);
     }
   });
 
