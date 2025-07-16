@@ -261,7 +261,7 @@ export default function ContactDetail() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="text-secondary-foreground font-medium">{contact.email}</p>
+                  <p className="text-gray-900 font-medium">{contact.email || 'No email provided'}</p>
                 )}
               </div>
               {!isEditing && contact.email && (
@@ -292,7 +292,7 @@ export default function ContactDetail() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="text-secondary-foreground font-medium">{contact.phone}</p>
+                  <p className="text-gray-900 font-medium">{contact.phone || 'No phone provided'}</p>
                 )}
               </div>
               {!isEditing && contact.phone && (
@@ -323,7 +323,7 @@ export default function ContactDetail() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="text-secondary-foreground font-medium">{contact.website}</p>
+                  <p className="text-gray-900 font-medium break-all">{contact.website || 'No website provided'}</p>
                 )}
               </div>
               {!isEditing && contact.website && (
