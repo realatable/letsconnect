@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save, Check, Mail, Trash2, Plus } from "lucide-react";
+import { ArrowLeft, Save, Check, Mail, Trash2, Plus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
