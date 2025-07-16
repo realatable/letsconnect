@@ -30,12 +30,29 @@ export class CameraManager {
     
     if (!context) return null;
 
-    canvas.width = this.videoElement.videoWidth;
-    canvas.height = this.videoElement.videoHeight;
+    // Optimize canvas size for OCR while keeping reasonable quality
+    const maxWidth = 1200;
+    const maxHeight = 1200;
+    const videoWidth = this.videoElement.videoWidth;
+    const videoHeight = this.videoElement.videoHeight;
     
-    context.drawImage(this.videoElement, 0, 0, canvas.width, canvas.height);
+    let { width, height } = this.calculateOptimalSize(videoWidth, videoHeight, maxWidth, maxHeight);
     
-    return canvas.toDataURL('image/jpeg', 0.8);
+    canvas.width = width;
+    canvas.height = height;
+    
+    context.drawImage(this.videoElement, 0, 0, width, height);
+    
+    // Use higher compression to reduce payload size
+    return canvas.toDataURL('image/jpeg', 0.6);
+  }
+
+  private calculateOptimalSize(sourceWidth: number, sourceHeight: number, maxWidth: number, maxHeight: number) {
+    const ratio = Math.min(maxWidth / sourceWidth, maxHeight / sourceHeight);
+    return {
+      width: Math.round(sourceWidth * ratio),
+      height: Math.round(sourceHeight * ratio)
+    };
   }
 
   async toggleFlash(): Promise<boolean> {
