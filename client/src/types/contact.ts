@@ -42,4 +42,6 @@ export interface OCRResult {
   extractedData: Partial<Contact>;
   confidence: number;
   rawText: string;
+  method?: string;
+  fallbackUsed?: boolean;
 }

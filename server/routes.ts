@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
+import { visionService } from "./vision-service";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -82,6 +83,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("File upload error:", error);
       res.status(500).json({ error: "Failed to upload file" });
+    }
+  });
+
+  // OCR Processing endpoint with Google Vision fallback
+  app.post("/api/ocr/process", async (req, res) => {
+    try {
+      const { imageData, tesseractResult } = req.body;
+      
+      if (!imageData || !tesseractResult) {
+        return res.status(400).json({ error: "Missing imageData or tesseractResult" });
+      }
+
+      const tesseractConfidence = tesseractResult.confidence || 0;
+      const tesseractText = tesseractResult.text || '';
+      
+      // Use Google Vision API if Tesseract confidence is below 85%
+      if (tesseractConfidence < 85 && visionService.isAvailable()) {
+        console.log(`Tesseract confidence ${tesseractConfidence}% is below threshold. Using Google Vision API fallback.`);
+        
+        const visionResult = await visionService.processImage(imageData);
+        
+        if (visionResult && visionResult.confidence > tesseractConfidence) {
+          console.log(`Google Vision confidence: ${visionResult.confidence}% (better than Tesseract: ${tesseractConfidence}%)`);
+          
+          // Extract contact fields from Vision API result
+          const extractedData = extractContactFields(visionResult.text);
+          
+          return res.json({
+            success: true,
+            method: 'google-vision',
+            extractedData,
+            rawText: visionResult.text,
+            confidence: visionResult.confidence,
+            fallbackUsed: true,
+            originalTesseractConfidence: tesseractConfidence
+          });
+        } else {
+          console.log(`Google Vision confidence: ${visionResult?.confidence || 0}% (not better than Tesseract: ${tesseractConfidence}%)`);
+        }
+      }
+      
+      // Use Tesseract result (either confidence is good enough or Vision API unavailable/not better)
+      const extractedData = extractContactFields(tesseractText);
+      
+      res.json({
+        success: true,
+        method: 'tesseract',
+        extractedData,
+        rawText: tesseractText,
+        confidence: tesseractConfidence,
+        fallbackUsed: false,
+        visionAvailable: visionService.isAvailable()
+      });
+      
+    } catch (error) {
+      console.error('OCR processing error:', error);
+      res.status(500).json({ error: "Failed to process OCR" });
+    }
+  });
+
+  // Vision API status endpoint
+  app.get("/api/vision/status", async (req, res) => {
+    try {
+      const isAvailable = visionService.isAvailable();
+      const canConnect = isAvailable ? await visionService.testConnection() : false;
+      
+      res.json({
+        available: isAvailable,
+        connected: canConnect,
+        provider: 'google-cloud-vision'
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check Vision API status" });
     }
   });
 

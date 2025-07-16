@@ -20,6 +20,82 @@ interface EmailAccount {
   createdAt: string;
 }
 
+interface VisionStatus {
+  available: boolean;
+  connected: boolean;
+  provider: string;
+}
+
+function VisionStatusDisplay() {
+  const { data: visionStatus, isLoading } = useQuery<VisionStatus>({
+    queryKey: ['/api/vision/status'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center space-x-2">
+        <div className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full"></div>
+        <span className="text-sm text-muted-foreground">Checking Vision API status...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between p-3 border rounded-lg">
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
+            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+            <span className="font-medium">Tesseract.js</span>
+          </div>
+          <span className="text-sm text-muted-foreground">Local OCR Processing</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          <Check className="h-4 w-4 text-green-500" />
+          <span className="text-sm text-green-600">Active</span>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between p-3 border rounded-lg">
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
+            <div className={`w-2 h-2 rounded-full ${visionStatus?.connected ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+            <span className="font-medium">Google Cloud Vision</span>
+          </div>
+          <span className="text-sm text-muted-foreground">AI-powered OCR Fallback</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          {visionStatus?.connected ? (
+            <>
+              <Check className="h-4 w-4 text-green-500" />
+              <span className="text-sm text-green-600">Connected</span>
+            </>
+          ) : visionStatus?.available ? (
+            <>
+              <X className="h-4 w-4 text-orange-500" />
+              <span className="text-sm text-orange-600">Available (Needs Setup)</span>
+            </>
+          ) : (
+            <>
+              <X className="h-4 w-4 text-gray-500" />
+              <span className="text-sm text-gray-600">Not Configured</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="text-xs text-muted-foreground bg-gray-50 p-3 rounded-lg">
+        <p className="font-medium mb-1">How it works:</p>
+        <p>• Primary: Tesseract.js processes images locally in your browser</p>
+        <p>• Fallback: When confidence is below 85%, Google Vision API is used for better accuracy</p>
+        {!visionStatus?.connected && (
+          <p className="mt-2 text-orange-600">• To enable Vision API, add Google Cloud credentials to environment variables</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Settings() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -493,6 +569,18 @@ export default function Settings() {
               Upgrade to Pro - $12.99
             </Button>
           )}
+        </div>
+
+        {/* OCR & Vision API Status */}
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-4">
+            OCR & AI Vision
+          </h3>
+          <p className="text-sm text-muted-foreground mb-6">
+            Enhanced OCR processing with Google Cloud Vision AI fallback for better accuracy
+          </p>
+          
+          <VisionStatusDisplay />
         </div>
 
         {/* Email Integration Section */}

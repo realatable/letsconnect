@@ -13,13 +13,16 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       .replace(/\s+/g, ' ') // Normalize whitespace
       .trim();
     
-    // Process text through backend for field extraction
+    // Send both image and Tesseract result to backend for potential Google Vision fallback
     const response = await fetch('/api/ocr/process', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ text: cleanedText, confidence }),
+      body: JSON.stringify({ 
+        imageData, 
+        tesseractResult: { text: cleanedText, confidence } 
+      }),
     });
     
     if (!response.ok) {
@@ -27,7 +30,14 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
     }
     
     const result = await response.json();
-    return result;
+    
+    return {
+      extractedData: result.extractedData,
+      confidence: result.confidence,
+      rawText: result.rawText,
+      method: result.method,
+      fallbackUsed: result.fallbackUsed
+    };
   } finally {
     await worker.terminate();
   }
