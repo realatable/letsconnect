@@ -282,7 +282,7 @@ export default function ContactDetail() {
               onClick={handleExportCSV}
             >
               <Download className="mr-2 h-4 w-4" />
-              Export CSV vCard
+              Export CSV
             </Button>
             <Dialog open={showQRCode} onOpenChange={setShowQRCode}>
               <DialogTrigger asChild>
@@ -354,7 +354,7 @@ export default function ContactDetail() {
                   ? 'bg-primary/10 text-primary' 
                   : 'bg-accent/20 text-accent-foreground'
               }`}>
-                {contact.isVerified ? 'Verified' : 'Pending'}
+                {contact.isVerified ? 'Verified' : 'Pending Verification'}
               </span>
             </div>
           </div>
