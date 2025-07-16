@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Share, Download, Mail, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { downloadCSV } from "@/lib/csv-export";
 import type { Contact } from "@/types/contact";
 
 interface ContactCardProps {
@@ -31,29 +32,15 @@ export default function ContactCard({ contact }: ContactCardProps) {
     }
   };
 
-  const handleExport = async () => {
+  const handleExport = () => {
     try {
-      const response = await fetch(`/api/contacts/${contact.id}/vcard`);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to export contact');
-      }
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${contact.name || 'contact'}.vcf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      
-      toast({ title: "Contact exported successfully!" });
+      const filename = `${contact.name?.replace(/[^a-zA-Z0-9]/g, '_') || 'contact'}.csv`;
+      downloadCSV([contact], filename);
+      toast({ title: "Contact exported to CSV successfully!" });
     } catch (error) {
       toast({ 
         title: "Export failed", 
-        description: error instanceof Error ? error.message : "Failed to export contact",
+        description: "Failed to export contact to CSV",
         variant: "destructive" 
       });
     }
