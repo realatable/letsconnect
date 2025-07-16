@@ -103,11 +103,7 @@ class OfflineEmailManager {
         this.saveQueue();
 
         // Try to send the email
-        const response = await apiRequest(`/api/contacts/${email.contactId}/email`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({})
-        });
+        const response = await apiRequest('POST', `/api/contacts/${email.contactId}/email`, {});
 
         if (response.ok) {
           email.status = 'sent';
