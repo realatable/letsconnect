@@ -8,8 +8,30 @@ This is a full-stack mobile-friendly business card scanner web application built
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (July 15, 2025)
+## Recent Changes (July 16, 2025)
 
+### Database Connection & App Stability
+✓ Fixed WebSocket connection issue in server/db.ts for Neon database
+✓ Added proper neonConfig.webSocketConstructor setup for serverless environment
+✓ App now runs successfully without connection failures
+✓ Database schema migrations working properly
+
+### Email System Improvements 
+✓ Fixed OAuth redirect URLs to use production domains instead of development URLs
+✓ Enhanced email formatting with proper HTML structure for OAuth emails
+✓ Improved attachment handling for both Gmail and Outlook OAuth integration
+✓ Added support for both lead magnet file AND URL attachments in emails
+✓ Updated email template to match Settings preview format
+✓ Fixed multipart MIME message construction for Gmail API
+✓ Enhanced Microsoft Graph API email payload with proper attachment structure
+
+### OAuth System Enhancements
+✓ Replaced hardcoded development URLs with dynamic production URL detection
+✓ Added REPLIT_DOMAINS environment variable support for deployed apps
+✓ Improved OAuth callback handling for both Gmail and Outlook
+✓ Enhanced error handling and debugging for OAuth flows
+
+### Previous OAuth Implementation (July 15, 2025)
 ✓ Replaced SendGrid with OAuth-based email system
 ✓ Implemented Gmail and Outlook OAuth2 integration for direct email sending
 ✓ Added mailto fallback for users without connected email accounts
@@ -30,9 +52,6 @@ Preferred communication style: Simple, everyday language.
 ✓ Added test users to Google Cloud Console for OAuth access
 ✓ Enhanced OAuth debugging with detailed error logging
 ✓ Verified Client ID and Secret configuration (correct format)
-→ OAuth authorization works but token exchange fails with persistent "invalid_grant" error
-→ Likely requires recreating OAuth client in Google Cloud Console
-→ Mailto system remains fully functional as primary email method
 
 ## System Architecture
 

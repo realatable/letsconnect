@@ -16,12 +16,15 @@ interface EmailContent {
 export class EmailService {
   // Gmail OAuth setup
   private getGmailOAuth2Client() {
-    // Use the domain from the request or fallback to localhost
-    const redirectUri = `${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'http://localhost:5000'}/auth/google/callback`;
-    console.log('OAuth2 Client Configuration:', {
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      redirectUri: redirectUri
-    });
+    // Use production domain when available, otherwise development domain
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
+        : 'http://localhost:5000';
+    
+    const redirectUri = `${baseUrl}/auth/google/callback`;
+    
     return new google.auth.OAuth2(
       process.env.GOOGLE_CLIENT_ID,
       process.env.GOOGLE_CLIENT_SECRET,
@@ -45,7 +48,15 @@ export class EmailService {
   async getMicrosoftAuthUrl(): Promise<string> {
     // Microsoft Graph OAuth URL
     const clientId = process.env.MICROSOFT_CLIENT_ID;
-    const redirectUri = `${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'http://localhost:5000'}/auth/microsoft/callback`;
+    
+    // Use production domain when available, otherwise development domain
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
+        : 'http://localhost:5000';
+    
+    const redirectUri = `${baseUrl}/auth/microsoft/callback`;
     const scopes = 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/User.Read';
     
     return `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?` +
@@ -105,7 +116,15 @@ export class EmailService {
   async handleMicrosoftCallback(code: string): Promise<EmailAccount> {
     // Exchange code for tokens
     const tokenUrl = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
-    const redirectUri = `${process.env.BASE_URL || 'http://localhost:5000'}/auth/microsoft/callback`;
+    
+    // Use production domain when available, otherwise development domain
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
+        : 'http://localhost:5000';
+    
+    const redirectUri = `${baseUrl}/auth/microsoft/callback`;
     
     const tokenResponse = await fetch(tokenUrl, {
       method: 'POST',
@@ -168,7 +187,7 @@ export class EmailService {
 
   async sendViaOutlook(emailContent: EmailContent, account: EmailAccount): Promise<boolean> {
     try {
-      const emailPayload = {
+      const emailPayload: any = {
         message: {
           subject: emailContent.subject,
           body: {
@@ -184,6 +203,16 @@ export class EmailService {
           ],
         },
       };
+
+      // Add attachments if present
+      if (emailContent.attachments && emailContent.attachments.length > 0) {
+        emailPayload.message.attachments = emailContent.attachments.map(attachment => ({
+          '@odata.type': '#microsoft.graph.fileAttachment',
+          name: attachment.filename,
+          contentType: 'application/pdf',
+          contentBytes: attachment.content // Base64 content
+        }));
+      }
 
       const response = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
         method: 'POST',
@@ -245,16 +274,45 @@ export class EmailService {
   }
 
   private createRawMessage(emailContent: EmailContent, fromEmail: string): string {
-    const message = [
+    const boundary = 'boundary_' + Math.random().toString(36).substring(2);
+    let message = [
       `From: ${fromEmail}`,
       `To: ${emailContent.to}`,
       `Subject: ${emailContent.subject}`,
-      'Content-Type: text/html; charset=utf-8',
-      '',
-      emailContent.body.replace(/\n/g, '<br>'),
-    ].join('\r\n');
+      'MIME-Version: 1.0'
+    ];
+
+    // Handle attachments if present
+    if (emailContent.attachments && emailContent.attachments.length > 0) {
+      message.push(`Content-Type: multipart/mixed; boundary="${boundary}"`);
+      message.push('');
+      
+      // Email body part
+      message.push(`--${boundary}`);
+      message.push('Content-Type: text/html; charset=utf-8');
+      message.push('');
+      message.push(emailContent.body.replace(/\n/g, '<br>'));
+      message.push('');
+      
+      // Attachment parts
+      emailContent.attachments.forEach(attachment => {
+        message.push(`--${boundary}`);
+        message.push(`Content-Type: application/pdf; name="${attachment.filename}"`);
+        message.push(`Content-Disposition: attachment; filename="${attachment.filename}"`);
+        message.push('Content-Transfer-Encoding: base64');
+        message.push('');
+        message.push(attachment.content || ''); // Base64 content
+        message.push('');
+      });
+      
+      message.push(`--${boundary}--`);
+    } else {
+      message.push('Content-Type: text/html; charset=utf-8');
+      message.push('');
+      message.push(emailContent.body.replace(/\n/g, '<br>'));
+    }
     
-    return Buffer.from(message).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+    return Buffer.from(message.join('\r\n')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   }
 }
 

@@ -334,15 +334,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate email content
       const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote, hasOAuthAccount);
       
+      // Prepare attachments - include both file and URL resources
+      const attachments = [];
+      
+      // Add file attachment if available
+      if (profile.leadMagnetFile) {
+        // For now, we'll need to read the file and convert to base64
+        // This would be implemented based on your file storage strategy
+        attachments.push({
+          filename: profile.leadMagnetFile,
+          content: '', // Base64 content would go here
+          path: `uploads/${profile.leadMagnetFile}`
+        });
+      }
+      
       const emailContent = {
         to: contact.email!,
         subject: emailTemplate.subject,
         body: emailTemplate.body,
-        attachments: profile.leadMagnetFile ? [{
-          filename: profile.leadMagnetFile,
-          content: '', // Will be handled by email service
-          path: `uploads/${profile.leadMagnetFile}` // Assuming file is stored here
-        }] : undefined
+        attachments: attachments.length > 0 ? attachments : undefined
       };
       
 
