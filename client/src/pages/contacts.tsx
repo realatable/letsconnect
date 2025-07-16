@@ -3,14 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Camera, Settings, Plus } from "lucide-react";
+import { Search, Camera, Settings, Plus, Download } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import ContactCard from "@/components/contact-card";
+import { downloadAllContactsVCard } from "@/lib/vcard";
+import { useToast } from "@/hooks/use-toast";
 import type { Contact } from "@/types/contact";
 
 export default function Contacts() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
 
   const { data: contacts = [], isLoading } = useQuery<Contact[]>({
     queryKey: ['/api/contacts', searchQuery],
@@ -44,17 +47,37 @@ export default function Contacts() {
         </div>
       </header>
 
-      {/* Search Bar */}
+      {/* Search Bar and Export */}
       <div className="sticky top-0 bg-secondary z-10 p-4 border-b border-gray-200">
-        <div className="relative">
-          <Input
-            type="text"
-            placeholder="Search contacts..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <div className="space-y-3">
+          <div className="relative">
+            <Input
+              type="text"
+              placeholder="Search contacts..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          </div>
+          
+          {/* Export All Button */}
+          {contacts.length > 0 && (
+            <Button
+              onClick={() => {
+                downloadAllContactsVCard(contacts);
+                toast({
+                  title: "Export Complete",
+                  description: `${contacts.length} contacts exported to vCard file`
+                });
+              }}
+              className="w-full"
+              variant="outline"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export All Contacts ({contacts.length})
+            </Button>
+          )}
         </div>
       </div>
 

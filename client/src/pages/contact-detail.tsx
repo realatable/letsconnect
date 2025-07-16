@@ -3,12 +3,13 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
-import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2, Wifi, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { generateVCard } from "@/lib/vcard";
 import QRGenerator from "@/lib/qr-generator";
+import { offlineEmailManager } from "@/lib/offline-email";
 import type { Contact } from "@/types/contact";
 
 export default function ContactDetail() {
@@ -58,43 +59,26 @@ export default function ContactDetail() {
     }
   });
 
-  const sendEmailMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(`/api/contacts/${id}/email`, {
-        method: 'POST',
+  const handleSendEmail = () => {
+    if (!contact?.id) return;
+    
+    const isOnline = offlineEmailManager.isConnected();
+    
+    // Queue email for offline-first handling
+    const emailId = offlineEmailManager.queueEmail(contact.id);
+    
+    if (isOnline) {
+      toast({
+        title: "Email queued",
+        description: "Sending email now..."
       });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to send email');
-      }
-      return response.json();
-    },
-    onSuccess: (data) => {
-      if (data.method === 'mailto') {
-        // Open mailto link
-        window.open(data.url, '_self');
-        const description = data.hasAttachments 
-          ? "A pre-composed email has been opened. Don't forget to manually attach the PDF resource file before sending!"
-          : "A pre-composed email has been opened in your default email application.";
-        toast({
-          title: "Opening your email client",
-          description: description
-        });
-      } else {
-        toast({
-          title: "Email sent successfully!",
-          description: `Email sent via ${data.method}. Your personalized message has been delivered.`
-        });
-      }
-    },
-    onError: (error) => {
-      toast({ 
-        title: "Failed to send email", 
-        description: error.message,
-        variant: "destructive" 
+    } else {
+      toast({
+        title: "Email queued",
+        description: "You're offline. Email will send when you're back online."
       });
     }
-  });
+  };
 
   const handleExportVCard = async () => {
     try {
@@ -305,11 +289,14 @@ export default function ContactDetail() {
           {contact.email && (
             <Button
               className="w-full bg-primary hover:bg-primary/80"
-              onClick={() => sendEmailMutation.mutate()}
-              disabled={sendEmailMutation.isPending}
+              onClick={handleSendEmail}
             >
-              <Mail className="mr-2 h-4 w-4" />
-              {sendEmailMutation.isPending ? "Sending..." : "Send Personalized Email"}
+              {offlineEmailManager.isConnected() ? (
+                <Mail className="mr-2 h-4 w-4" />
+              ) : (
+                <WifiOff className="mr-2 h-4 w-4" />
+              )}
+              {offlineEmailManager.isConnected() ? "Send Personalized Email" : "Queue Email (Offline)"}
             </Button>
           )}
           

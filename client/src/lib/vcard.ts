@@ -111,6 +111,28 @@ export function downloadVCard(contact: Contact | UserProfile, filename?: string)
   document.body.removeChild(a);
 }
 
+export function downloadAllContactsVCard(contacts: Contact[]): void {
+  if (contacts.length === 0) {
+    console.warn('No contacts to export');
+    return;
+  }
+
+  // Generate combined vCard data for all contacts
+  const allVCardData = contacts.map(contact => generateVCard(contact)).join('\n\n');
+  
+  const blob = new Blob([allVCardData], { type: 'text/vcard' });
+  const url = window.URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `all-contacts-${new Date().toISOString().split('T')[0]}.vcf`;
+  document.body.appendChild(a);
+  a.click();
+  
+  window.URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+}
+
 function getContactName(contact: Contact | UserProfile): string {
   const name = 'fullName' in contact ? contact.fullName : contact.name;
   return name || 'contact';
