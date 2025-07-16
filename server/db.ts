@@ -3,7 +3,13 @@ import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
 
+// Configure WebSocket for Neon serverless
 neonConfig.webSocketConstructor = ws;
+// Set fetch for environments that don't have global fetch
+if (typeof globalThis.fetch === 'undefined') {
+  // @ts-ignore
+  globalThis.fetch = fetch;
+}
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
