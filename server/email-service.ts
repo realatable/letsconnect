@@ -16,7 +16,8 @@ interface EmailContent {
 export class EmailService {
   // Gmail OAuth setup
   private getGmailOAuth2Client() {
-    const redirectUri = 'http://localhost:5000/auth/google/callback';
+    // Use the domain from the request or fallback to localhost
+    const redirectUri = `${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'http://localhost:5000'}/auth/google/callback`;
     console.log('OAuth2 Client Configuration:', {
       clientId: process.env.GOOGLE_CLIENT_ID,
       redirectUri: redirectUri
@@ -44,7 +45,7 @@ export class EmailService {
   async getMicrosoftAuthUrl(): Promise<string> {
     // Microsoft Graph OAuth URL
     const clientId = process.env.MICROSOFT_CLIENT_ID;
-    const redirectUri = `${process.env.BASE_URL || 'http://localhost:5000'}/auth/microsoft/callback`;
+    const redirectUri = `${process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : 'http://localhost:5000'}/auth/microsoft/callback`;
     const scopes = 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/User.Read';
     
     return `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?` +
