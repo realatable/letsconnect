@@ -16,7 +16,7 @@ interface EmailContent {
 export class EmailService {
   // Gmail OAuth setup
   private getGmailOAuth2Client() {
-    const redirectUri = `${process.env.BASE_URL || 'http://localhost:5000'}/auth/google/callback`;
+    const redirectUri = 'http://localhost:5000/auth/google/callback';
     console.log('OAuth2 Client Configuration:', {
       clientId: process.env.GOOGLE_CLIENT_ID,
       redirectUri: redirectUri
@@ -62,7 +62,7 @@ export class EmailService {
     // Debug the exact parameters being sent
     console.log('Token exchange parameters:', {
       client_id: process.env.GOOGLE_CLIENT_ID,
-      redirect_uri: `${process.env.BASE_URL || 'http://localhost:5000'}/auth/google/callback`,
+      redirect_uri: 'http://localhost:5000/auth/google/callback',
       grant_type: 'authorization_code',
       code_length: code.length
     });
