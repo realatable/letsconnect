@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { generateVCard } from "@/lib/vcard";
+import { downloadCSV } from "@/lib/csv-export";
 import QRGenerator from "@/lib/qr-generator";
 import { offlineEmailManager } from "@/lib/offline-email";
 import type { Contact } from "@/types/contact";
@@ -80,43 +81,18 @@ export default function ContactDetail() {
     }
   };
 
-  const handleExportVCard = async () => {
+  const handleExportCSV = () => {
+    if (!contact) return;
+    
     try {
-      const response = await fetch(`/api/contacts/${id}/vcard`);
-      if (!response.ok) {
-        const errorText = await response.text();
-        let errorMessage = 'Failed to export vCard';
-        try {
-          const errorJson = JSON.parse(errorText);
-          errorMessage = errorJson.error || errorMessage;
-        } catch {
-          errorMessage = errorText || errorMessage;
-        }
-        throw new Error(errorMessage);
-      }
-      
-      const vCardText = await response.text();
-      const blob = new Blob([vCardText], { type: 'text/vcard;charset=utf-8' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${contact?.name?.replace(/[^a-zA-Z0-9]/g, '_') || 'contact'}.vcf`;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      
-      // Clean up
-      setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-      }, 100);
-      
-      toast({ title: "vCard exported successfully!" });
+      const filename = `${contact.name?.replace(/[^a-zA-Z0-9]/g, '_') || 'contact'}.csv`;
+      downloadCSV([contact], filename);
+      toast({ title: "Contact exported to CSV successfully!" });
     } catch (error) {
-      console.error('vCard export error:', error);
+      console.error('CSV export error:', error);
       toast({ 
         title: "Export failed", 
-        description: error instanceof Error ? error.message : "Failed to export vCard",
+        description: "Failed to export contact to CSV",
         variant: "destructive" 
       });
     }
@@ -303,10 +279,10 @@ export default function ContactDetail() {
           <div className="grid grid-cols-2 gap-3">
             <Button
               variant="outline"
-              onClick={handleExportVCard}
+              onClick={handleExportCSV}
             >
               <Download className="mr-2 h-4 w-4" />
-              Export vCard
+              Export CSV vCard
             </Button>
             <Dialog open={showQRCode} onOpenChange={setShowQRCode}>
               <DialogTrigger asChild>

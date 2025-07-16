@@ -10,6 +10,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (July 16, 2025)
 
+### Export System Enhancement
+✓ Replaced vCard export with CSV format for better CRM integration
+✓ Added bulk export functionality for all contacts as single CSV file
+✓ Implemented individual contact CSV export from detail page
+✓ Enhanced CSV export with proper data escaping and comprehensive field coverage
+✓ Date-stamped filenames for better file organization
+
+### Offline-First Email System
+✓ Implemented offline-first email system with local queuing capabilities
+✓ Added connectivity detection and automatic background sync when online
+✓ Created offline banner with queue management and retry functionality
+✓ Enhanced contact detail page with offline-aware email sending
+✓ Added visual feedback for online/offline states with appropriate icons
+✓ Implemented email queue persistence across browser sessions
+
 ### Database Connection & App Stability
 ✓ Fixed WebSocket connection issue in server/db.ts for Neon database
 ✓ Added proper neonConfig.webSocketConstructor setup for serverless environment

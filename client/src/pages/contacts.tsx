@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Camera, Settings, Plus, Download } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import ContactCard from "@/components/contact-card";
-import { downloadAllContactsVCard } from "@/lib/vcard";
+import { downloadAllContactsCSV } from "@/lib/csv-export";
 import { useToast } from "@/hooks/use-toast";
 import type { Contact } from "@/types/contact";
 
@@ -65,10 +65,10 @@ export default function Contacts() {
           {contacts.length > 0 && (
             <Button
               onClick={() => {
-                downloadAllContactsVCard(contacts);
+                downloadAllContactsCSV(contacts);
                 toast({
                   title: "Export Complete",
-                  description: `${contacts.length} contacts exported to vCard file`
+                  description: `${contacts.length} contacts exported to CSV file`
                 });
               }}
               className="w-full"
