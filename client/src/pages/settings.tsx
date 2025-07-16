@@ -286,15 +286,36 @@ export default function Settings() {
                 id="leadMagnetFile"
                 type="file"
                 accept=".pdf,.doc,.docx,.zip,.jpg,.png"
-                onChange={(e) => {
+                onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (file) {
-                    // For now, just store the filename. In production, you'd upload to cloud storage
-                    handleInputChange('leadMagnetFile', file.name);
-                    toast({ 
-                      title: "File selected", 
-                      description: `${file.name} ready for upload` 
-                    });
+                    try {
+                      const formData = new FormData();
+                      formData.append('leadMagnetFile', file);
+                      
+                      const response = await fetch('/api/profile/upload', {
+                        method: 'POST',
+                        body: formData,
+                      });
+                      
+                      if (response.ok) {
+                        const result = await response.json();
+                        handleInputChange('leadMagnetFile', result.filename);
+                        toast({ 
+                          title: "File uploaded", 
+                          description: `${result.originalName} uploaded successfully` 
+                        });
+                      } else {
+                        throw new Error('Upload failed');
+                      }
+                    } catch (error) {
+                      console.error('Upload error:', error);
+                      toast({ 
+                        title: "Upload failed", 
+                        description: "Please try again",
+                        variant: "destructive"
+                      });
+                    }
                   }
                 }}
                 className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/80"

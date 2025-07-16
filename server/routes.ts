@@ -4,8 +4,40 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Configure multer for file uploads
+  const uploadDir = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+  
+  const multerStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, uploadDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+  
+  const upload = multer({ 
+    storage: multerStorage,
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+    fileFilter: (req, file, cb) => {
+      const allowedTypes = ['.pdf', '.doc', '.docx', '.zip', '.jpg', '.jpeg', '.png'];
+      const fileExt = path.extname(file.originalname).toLowerCase();
+      if (allowedTypes.includes(fileExt)) {
+        cb(null, true);
+      } else {
+        cb(new Error('Invalid file type'));
+      }
+    }
+  });
   // User Profile routes
   app.get("/api/profile", async (req, res) => {
     try {
@@ -27,6 +59,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ error: "Failed to save profile" });
       }
+    }
+  });
+
+  // File upload endpoint
+  app.post("/api/profile/upload", upload.single('leadMagnetFile'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      // Update profile with the uploaded filename
+      const profile = await storage.updateUserProfile({
+        leadMagnetFile: req.file.filename
+      });
+      
+      res.json({ 
+        filename: req.file.filename, 
+        originalName: req.file.originalname,
+        message: "File uploaded successfully" 
+      });
+    } catch (error) {
+      console.error("File upload error:", error);
+      res.status(500).json({ error: "Failed to upload file" });
     }
   });
 
@@ -339,13 +394,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Add file attachment if available
       if (profile.leadMagnetFile) {
-        // For now, we'll need to read the file and convert to base64
-        // This would be implemented based on your file storage strategy
-        attachments.push({
-          filename: profile.leadMagnetFile,
-          content: '', // Base64 content would go here
-          path: `uploads/${profile.leadMagnetFile}`
-        });
+        try {
+          // Try to read the file from the filesystem
+          const fs = await import('fs');
+          const path = await import('path');
+          const filePath = path.join(process.cwd(), 'uploads', profile.leadMagnetFile);
+          
+          // Check if file exists
+          if (fs.existsSync(filePath)) {
+            const fileBuffer = fs.readFileSync(filePath);
+            const base64Content = fileBuffer.toString('base64');
+            
+            attachments.push({
+              filename: profile.leadMagnetFile,
+              content: base64Content,
+              path: filePath
+            });
+          }
+        } catch (error) {
+          console.log('File attachment error:', error);
+          // File doesn't exist or can't be read, skip attachment
+        }
       }
       
       const emailContent = {
@@ -666,7 +735,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   // First line: Name | LinkedIn (with URL inline)
   let firstLine = profile.fullName || 'Your Name';
   if (profile.linkedin) {
-    firstLine += ` | LinkedIn: ${profile.linkedin}`;
+    firstLine += ` | LinkedIn: <a href="${profile.linkedin}">${profile.linkedin}</a>`;
   }
   footerLines.push(firstLine);
   
@@ -678,35 +747,25 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   
   // Third line: Website (with URL inline)
   if (profile.website) {
-    footerLines.push(`Website: ${profile.website}`);
+    footerLines.push(`Website: <a href="${profile.website}">${profile.website}</a>`);
   }
   
   // Fourth line: Resource URL - always show if available (can be in addition to file attachment)
   if (profile.leadMagnetUrl) {
-    footerLines.push(`Resource: ${profile.leadMagnetUrl}`);
+    footerLines.push(`Resource: <a href="${profile.leadMagnetUrl}">${profile.leadMagnetUrl}</a>`);
   }
   
   // Add note about attachment only for OAuth accounts (where attachments work automatically)
   let attachmentNote = '';
   if (profile.leadMagnetFile && hasOAuthAccount) {
-    attachmentNote = '\n\nP.S. I\'ve attached a helpful resource for you!';
+    attachmentNote = '<br><br>P.S. I\'ve attached a helpful resource for you!';
   }
   
-
-  
-  const footer = footerLines.join('\n');
+  const footer = footerLines.join('<br>');
   
   return {
     subject: "Great connecting with you!",
-    body: `Hi ${firstName},
-
-It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
-
-Inspirational Quote:
-${aiQuote}
-
-Warm regards,
-${footer}${attachmentNote}`
+    body: `Hi ${firstName},<br><br>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.<br><br>Inspirational Quote:<br>${aiQuote}<br><br>Warm regards,<br>${footer}${attachmentNote}`
   };
 }
 
