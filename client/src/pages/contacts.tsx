@@ -32,10 +32,14 @@ export default function Contacts() {
       {/* Header */}
       <header className="bg-primary text-primary-foreground shadow-lg">
         <div className="flex items-center justify-between p-4">
-          <div className="flex items-center space-x-3">
+          <Button
+            variant="ghost"
+            onClick={() => setLocation("/")}
+            className="flex items-center space-x-3 p-0 h-auto text-primary-foreground hover:bg-primary/80"
+          >
             <Camera className="h-6 w-6" />
             <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
-          </div>
+          </Button>
           <Button
             variant="ghost"
             size="sm"
