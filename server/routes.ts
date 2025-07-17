@@ -95,22 +95,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Valid URL required" });
       }
 
-      // Fetch the webpage content
+      // Follow redirects to get the final URL
+      let finalUrl = url;
       const response = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; BusinessCardScanner/1.0)'
         },
-        timeout: 10000 // 10 second timeout
+        timeout: 10000, // 10 second timeout
+        redirect: 'follow'
       });
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
+      finalUrl = response.url; // Get the final URL after redirects
       const html = await response.text();
       
+      console.log('Original URL:', url);
+      console.log('Final URL after redirects:', finalUrl);
+      
       // Extract contact information from HTML
-      const extractedData = extractContactFromHTML(html, url);
+      const extractedData = extractContactFromHTML(html, finalUrl, url);
       
       console.log('HTML content length:', html.length);
       console.log('Extracted contact data:', JSON.stringify(extractedData, null, 2));
@@ -119,6 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: true,
         extractedData,
         sourceUrl: url,
+        finalUrl: finalUrl,
         debug: {
           htmlLength: html.length,
           extractedFields: Object.keys(extractedData).filter(key => extractedData[key])
@@ -797,14 +804,14 @@ function extractContactFields(text: string) {
 }
 
 // Extract contact information from HTML content
-function extractContactFromHTML(html: string, sourceUrl: string): any {
+function extractContactFromHTML(html: string, finalUrl: string, originalUrl?: string): any {
   const extracted: any = {
     name: '',
     title: '',
     company: '',
     email: '',
     phone: '',
-    website: sourceUrl,
+    website: finalUrl,
     address: '',
     notes: 'Extracted from QR code webpage'
   };
@@ -926,12 +933,35 @@ function extractContactFromHTML(html: string, sourceUrl: string): any {
     }
   }
   
+  // Check if this is a dynamic template page (contains template variables)
+  const hasTemplateVariables = html.includes('{{view.') || html.includes('${') || html.includes('<%');
+  if (hasTemplateVariables) {
+    console.log('Detected dynamic template page - contact data loaded via JavaScript');
+    
+    // For template pages, try to extract what we can and provide better defaults
+    if (extracted.name && (extracted.company.includes('{{') || extracted.phone === '16')) {
+      // Clean up template artifacts
+      if (extracted.company.includes('{{')) {
+        extracted.company = ''; // Remove template placeholder
+      }
+      if (extracted.phone === '16' || extracted.phone.length < 5) {
+        extracted.phone = ''; // Remove invalid phone number
+      }
+      
+      // Add note about template page
+      extracted.notes = 'Contact from dynamic business card page - some details may need manual entry';
+    }
+  }
+
   // Extract from URL if available (like "Realatable_CIO" pattern)
-  if (!extracted.name && sourceUrl.includes('/')) {
-    const urlParts = sourceUrl.split('/');
-    const lastPart = urlParts[urlParts.length - 1];
-    if (lastPart && lastPart.length > 2) {
-      extracted.name = lastPart.replace(/[_-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  if (!extracted.name) {
+    const urlToCheck = originalUrl || finalUrl;
+    if (urlToCheck.includes('/')) {
+      const urlParts = urlToCheck.split('/');
+      const lastPart = urlParts[urlParts.length - 1];
+      if (lastPart && lastPart.length > 2) {
+        extracted.name = lastPart.replace(/[_-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      }
     }
   }
   

@@ -65,12 +65,17 @@ export default function Camera() {
           });
 
           if (response.ok) {
-            const { extractedData } = await response.json();
+            const { extractedData, debug } = await response.json();
             await saveContactDirect(extractedData);
+            
+            // Check if we got meaningful contact data or just basic info
+            const hasFullData = extractedData.email || extractedData.phone || extractedData.company;
             
             toast({
               title: "QR Contact imported!",
-              description: `${extractedData.name} added with full details from webpage`,
+              description: hasFullData 
+                ? `${extractedData.name} added with contact details`
+                : `${extractedData.name} added - you can edit to add more details`,
             });
             
             setTimeout(() => {
