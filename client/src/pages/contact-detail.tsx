@@ -395,19 +395,27 @@ export default function ContactDetail() {
         {/* Actions */}
         {!isEditing && (
           <div className="space-y-3">
-          {contact.email && (
-            <Button
-              className="w-full bg-primary hover:bg-primary/80"
-              onClick={handleSendEmail}
-            >
-              {offlineEmailManager.isConnected() ? (
-                <Mail className="mr-2 h-4 w-4" />
-              ) : (
-                <WifiOff className="mr-2 h-4 w-4" />
-              )}
-              {offlineEmailManager.isConnected() ? "Send Personalized Email" : "Queue Email (Offline)"}
-            </Button>
-          )}
+          <Button
+            className="w-full bg-primary hover:bg-primary/80"
+            onClick={contact.email ? handleSendEmail : () => setIsEditing(true)}
+            disabled={!contact.email && !contact.name}
+          >
+            {contact.email ? (
+              <>
+                {offlineEmailManager.isConnected() ? (
+                  <Mail className="mr-2 h-4 w-4" />
+                ) : (
+                  <WifiOff className="mr-2 h-4 w-4" />
+                )}
+                {offlineEmailManager.isConnected() ? "Send Personalized Email" : "Queue Email (Offline)"}
+              </>
+            ) : (
+              <>
+                <Edit className="mr-2 h-4 w-4" />
+                Add Email to Send Personalized Message
+              </>
+            )}
+          </Button>
           
           <div className="grid grid-cols-2 gap-3">
             <Button
