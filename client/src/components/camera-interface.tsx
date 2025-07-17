@@ -164,11 +164,11 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
         <button
           onClick={capturePhoto}
           disabled={!isStreamActive}
-          className="w-20 h-20 bg-accent rounded-full border-4 border-accent-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
+          className="w-20 h-20 bg-accent rounded-full border-4 border-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
         >
           <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
-            <div className="w-14 h-14 bg-accent-foreground/20 rounded-full flex items-center justify-center">
-              <Camera className="h-6 w-6 text-accent-foreground" />
+            <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
+              <Camera className="h-6 w-6 text-white" />
             </div>
           </div>
         </button>
