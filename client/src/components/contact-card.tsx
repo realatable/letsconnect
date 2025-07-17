@@ -66,24 +66,24 @@ export default function ContactCard({ contact }: ContactCardProps) {
           className="flex-1 cursor-pointer"
           onClick={() => setLocation(`/contact/${contact.id}`)}
         >
-          <h3 className="font-oswald text-lg font-semibold text-secondary-foreground">
+          <h3 className="font-oswald text-lg font-semibold text-gray-900">
             {contact.name || 'Unknown Contact'}
           </h3>
           {contact.title && (
-            <p className="text-secondary-foreground/70 text-sm">{contact.title}</p>
+            <p className="text-gray-700 text-sm">{contact.title}</p>
           )}
           {contact.company && (
-            <p className="text-secondary-foreground/70 text-sm font-medium">{contact.company}</p>
+            <p className="text-gray-700 text-sm font-medium">{contact.company}</p>
           )}
           <div className="mt-2 space-y-1">
             {contact.email && (
-              <p className="text-secondary-foreground/60 text-sm flex items-center">
+              <p className="text-gray-600 text-sm flex items-center">
                 <Mail className="mr-2 w-4 h-4" />
                 <span>{contact.email}</span>
               </p>
             )}
             {contact.phone && (
-              <p className="text-secondary-foreground/60 text-sm flex items-center">
+              <p className="text-gray-600 text-sm flex items-center">
                 <Phone className="mr-2 w-4 h-4" />
                 <span>{contact.phone}</span>
               </p>
@@ -113,12 +113,12 @@ export default function ContactCard({ contact }: ContactCardProps) {
       </div>
 
       {/* Contact Meta */}
-      <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-secondary-foreground/50">
-        <span>Scanned {formatDate(contact.scanDate)}</span>
-        <span className={`px-2 py-1 rounded-full ${
+      <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+        <span className="text-gray-500">Scanned {formatDate(contact.scanDate)}</span>
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
           contact.isVerified 
-            ? 'bg-primary/10 text-primary' 
-            : 'bg-accent/20 text-accent-foreground'
+            ? 'bg-green-100 text-green-800' 
+            : 'bg-orange-100 text-orange-800'
         }`}>
           {contact.isVerified ? 'Verified' : 'Pending'}
         </span>
