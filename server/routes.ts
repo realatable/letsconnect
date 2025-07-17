@@ -112,10 +112,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Extract contact information from HTML
       const extractedData = extractContactFromHTML(html, url);
       
+      console.log('HTML content length:', html.length);
+      console.log('Extracted contact data:', JSON.stringify(extractedData, null, 2));
+      
       res.json({
         success: true,
         extractedData,
-        sourceUrl: url
+        sourceUrl: url,
+        debug: {
+          htmlLength: html.length,
+          extractedFields: Object.keys(extractedData).filter(key => extractedData[key])
+        }
       });
       
     } catch (error) {
@@ -802,28 +809,66 @@ function extractContactFromHTML(html: string, sourceUrl: string): any {
     notes: 'Extracted from QR code webpage'
   };
 
+  console.log('Processing HTML for contact extraction...');
+  
   // Remove HTML tags for easier text processing
   const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  console.log('Plain text length:', text.length);
+  console.log('First 500 chars of text:', text.substring(0, 500));
   
   // Extract email addresses
   const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
   const emails = text.match(emailRegex);
   if (emails && emails.length > 0) {
     extracted.email = emails[0];
+    console.log('Found email:', emails[0]);
   }
   
-  // Extract phone numbers
-  const phoneRegex = /(\+?1?[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})/g;
-  const phones = text.match(phoneRegex);
-  if (phones && phones.length > 0) {
-    extracted.phone = phones[0].trim();
+  // More comprehensive phone number patterns
+  const phonePatterns = [
+    /(\+?1?[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})/g, // US format
+    /\+?[1-9]\d{1,14}/g, // International format
+    /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/g, // Simple US format
+    /\(\d{3}\)\s?\d{3}[-.\s]?\d{4}/g // (123) 456-7890 format
+  ];
+  
+  for (const pattern of phonePatterns) {
+    const phones = text.match(pattern);
+    if (phones && phones.length > 0 && !extracted.phone) {
+      extracted.phone = phones[0].trim();
+      console.log('Found phone:', phones[0]);
+      break;
+    }
   }
   
+  // Look for structured data patterns (JSON-LD, microdata, etc.)
+  const jsonLdMatches = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>(.*?)<\/script>/gsi);
+  if (jsonLdMatches) {
+    for (const match of jsonLdMatches) {
+      try {
+        const jsonContent = match.replace(/<script[^>]*>/i, '').replace(/<\/script>/i, '');
+        const data = JSON.parse(jsonContent);
+        if (data['@type'] === 'Person' || data.name) {
+          extracted.name = extracted.name || data.name || data.givenName + ' ' + data.familyName;
+          extracted.email = extracted.email || data.email;
+          extracted.phone = extracted.phone || data.telephone;
+          extracted.title = extracted.title || data.jobTitle;
+          extracted.company = extracted.company || (data.worksFor && data.worksFor.name);
+          console.log('Found JSON-LD data:', data);
+        }
+      } catch (e) {
+        console.log('Failed to parse JSON-LD:', e);
+      }
+    }
+  }
+
   // Look for common patterns in HTML meta tags and structured data
   const metaPatterns = [
-    { field: 'name', patterns: ['name="author"', 'property="og:title"', 'name="person"'] },
-    { field: 'title', patterns: ['name="position"', 'name="job-title"', 'property="job:title"'] },
-    { field: 'company', patterns: ['name="organization"', 'property="og:site_name"', 'name="company"'] }
+    { field: 'name', patterns: ['name="author"', 'property="og:title"', 'name="person"', 'itemprop="name"'] },
+    { field: 'title', patterns: ['name="position"', 'name="job-title"', 'property="job:title"', 'itemprop="jobTitle"'] },
+    { field: 'company', patterns: ['name="organization"', 'property="og:site_name"', 'name="company"', 'itemprop="worksFor"'] },
+    { field: 'email', patterns: ['name="email"', 'itemprop="email"'] },
+    { field: 'phone', patterns: ['name="telephone"', 'itemprop="telephone"'] }
   ];
   
   for (const { field, patterns } of metaPatterns) {
@@ -832,19 +877,51 @@ function extractContactFromHTML(html: string, sourceUrl: string): any {
       const match = html.match(regex);
       if (match && match[1] && !extracted[field]) {
         extracted[field] = match[1].trim();
+        console.log(`Found ${field} in meta:`, match[1]);
       }
     }
   }
   
+  // Look for common vCard/contact page patterns in text
+  const textLines = text.split(/\s+/).filter(line => line.length > 0);
+  
+  // Try to find contact information in common patterns
+  for (let i = 0; i < textLines.length; i++) {
+    const line = textLines[i];
+    const nextLine = textLines[i + 1] || '';
+    
+    // Look for labels followed by contact info
+    if (line.toLowerCase().includes('email') && nextLine.includes('@')) {
+      extracted.email = extracted.email || nextLine;
+      console.log('Found email with label:', nextLine);
+    }
+    
+    if ((line.toLowerCase().includes('phone') || line.toLowerCase().includes('tel')) && /\d/.test(nextLine)) {
+      extracted.phone = extracted.phone || nextLine;
+      console.log('Found phone with label:', nextLine);
+    }
+    
+    if ((line.toLowerCase().includes('title') || line.toLowerCase().includes('position')) && nextLine.length > 2) {
+      extracted.title = extracted.title || nextLine;
+      console.log('Found title with label:', nextLine);
+    }
+    
+    if ((line.toLowerCase().includes('company') || line.toLowerCase().includes('organization')) && nextLine.length > 2) {
+      extracted.company = extracted.company || nextLine;
+      console.log('Found company with label:', nextLine);
+    }
+  }
+
   // If no structured data found, try to extract from visible text
   if (!extracted.name) {
-    // Look for h1, h2 tags which often contain names
-    const headingRegex = /<h[1-2][^>]*>([^<]+)<\/h[1-2]>/gi;
+    // Look for h1, h2, h3 tags which often contain names
+    const headingRegex = /<h[1-3][^>]*>([^<]+)<\/h[1-3]>/gi;
     const headings = html.match(headingRegex);
     if (headings && headings.length > 0) {
       const cleanHeading = headings[0].replace(/<[^>]*>/g, '').trim();
       if (cleanHeading.length > 2 && cleanHeading.length < 50) {
         extracted.name = cleanHeading;
+        console.log('Found name in heading:', cleanHeading);
       }
     }
   }
