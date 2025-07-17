@@ -168,7 +168,7 @@ export default function ContactDetail() {
   return (
     <div className="min-h-screen bg-secondary">
       {/* Header */}
-      <div className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground p-6">
+      <div className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground p-6 pt-16">
         <div className="flex items-center justify-between mb-4">
           <Button
             variant="ghost"
