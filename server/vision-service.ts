@@ -47,7 +47,7 @@ export class VisionService {
         }
       }
       
-      console.log('Google Cloud Vision API client initialized successfully');
+      // Google Cloud Vision API removed - using QR + Tesseract only
     } catch (error) {
       console.error('Failed to initialize Google Cloud Vision API:', error);
       this.client = null;

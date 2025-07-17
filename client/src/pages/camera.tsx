@@ -8,6 +8,7 @@ import CameraInterface from "@/components/camera-interface";
 import { processOCR } from "@/lib/ocr";
 import { queryClient } from "@/lib/queryClient";
 import type { OCRResult } from "@/types/contact";
+import { qrDataToContact } from "@/lib/qr-parser";
 
 export default function Camera() {
   const [, setLocation] = useLocation();
@@ -47,6 +48,35 @@ export default function Camera() {
     }
   };
 
+  const handleQRDetected = async (qrData: string) => {
+    setIsProcessing(true);
+    
+    try {
+      const contactData = qrDataToContact(qrData);
+      await saveContactDirect(contactData);
+      
+      toast({
+        title: "QR Code processed!",
+        description: `Contact "${contactData.name}" added successfully`,
+      });
+      
+      // Navigate to contacts page after successful QR processing
+      setTimeout(() => {
+        setLocation("/contacts");
+      }, 1500);
+      
+    } catch (error) {
+      console.error("QR processing failed:", error);
+      toast({
+        title: "QR processing failed",
+        description: "Unable to process QR code data. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -74,28 +104,54 @@ export default function Camera() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to save contact');
+        throw new Error('Failed to save contact');
       }
 
-      const contact = await response.json();
+      const savedContact = await response.json();
       
       // Invalidate contacts cache
       queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
       
       toast({
         title: "Contact saved!",
-        description: `Successfully scanned ${contact.name || 'contact'}`,
+        description: `${savedContact.name || 'Contact'} has been added to your contacts`,
       });
-
-      setLocation("/contacts");
+      
+      // Navigate to contacts page
+      setTimeout(() => {
+        setLocation("/contacts");
+      }, 1500);
+      
     } catch (error) {
       console.error("Failed to save contact:", error);
-      toast({
-        title: "Save failed",
-        description: error instanceof Error ? error.message : "Failed to save contact",
-        variant: "destructive"
+      throw error;
+    }
+  };
+
+  const saveContactDirect = async (contactData: any) => {
+    try {
+      const response = await fetch('/api/contacts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(contactData),
       });
+
+      if (!response.ok) {
+        throw new Error('Failed to save contact');
+      }
+
+      const savedContact = await response.json();
+      
+      // Invalidate contacts cache
+      queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      
+      return savedContact;
+      
+    } catch (error) {
+      console.error("Failed to save contact:", error);
+      throw error;
     }
   };
 
@@ -106,10 +162,10 @@ export default function Camera() {
         <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50">
           <div className="bg-card p-8 rounded-xl text-center max-w-sm mx-4 border border-border shadow-2xl">
             <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-            <h3 className="font-oswald text-lg font-semibold text-secondary-foreground mb-2">
+            <h3 className="font-oswald text-lg font-semibold text-gray-900 mb-2">
               Processing Business Card
             </h3>
-            <p className="text-secondary-foreground/70 text-sm">
+            <p className="text-gray-700 text-sm">
               Extracting contact information...
             </p>
           </div>
@@ -117,7 +173,7 @@ export default function Camera() {
       )}
 
       {/* Camera Interface */}
-      <CameraInterface onCapture={handleCapture} />
+      <CameraInterface onCapture={handleCapture} onQRDetected={handleQRDetected} />
 
       {/* Top Controls */}
       <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-10">

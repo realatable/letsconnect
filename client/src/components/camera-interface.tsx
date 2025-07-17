@@ -1,26 +1,40 @@
 import { useRef, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Camera, FlashlightOff as Flash } from "lucide-react";
+import { Camera, FlashlightOff as Flash, QrCode } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import QrScanner from "qr-scanner";
 
 interface CameraInterfaceProps {
   onCapture: (imageData: string) => void;
+  onQRDetected?: (data: string) => void;
 }
 
-export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
+export default function CameraInterface({ onCapture, onQRDetected }: CameraInterfaceProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const qrScannerRef = useRef<QrScanner | null>(null);
   const [isStreamActive, setIsStreamActive] = useState(false);
   const [hasFlash, setHasFlash] = useState(false);
   const [flashEnabled, setFlashEnabled] = useState(false);
+  const [qrScanningEnabled, setQrScanningEnabled] = useState(true);
+  const [qrDetected, setQrDetected] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     startCamera();
     return () => {
       stopCamera();
+      stopQRScanner();
     };
   }, []);
+
+  useEffect(() => {
+    if (isStreamActive && qrScanningEnabled && videoRef.current) {
+      startQRScanner();
+    } else {
+      stopQRScanner();
+    }
+  }, [isStreamActive, qrScanningEnabled]);
 
   const startCamera = async () => {
     try {
@@ -34,6 +48,7 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        videoRef.current.play();
         setIsStreamActive(true);
 
         // Check if device has flash
@@ -57,6 +72,48 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
       stream.getTracks().forEach(track => track.stop());
       setIsStreamActive(false);
     }
+  };
+
+  const startQRScanner = () => {
+    if (!videoRef.current || qrScannerRef.current) return;
+    
+    try {
+      qrScannerRef.current = new QrScanner(
+        videoRef.current,
+        (result) => {
+          setQrDetected(result.data);
+          if (onQRDetected) {
+            onQRDetected(result.data);
+          }
+          toast({
+            title: "QR Code Detected!",
+            description: "Processing contact information...",
+          });
+        },
+        {
+          returnDetailedScanResult: true,
+          highlightScanRegion: true,
+          highlightCodeOutline: true,
+        }
+      );
+      
+      qrScannerRef.current.start();
+    } catch (error) {
+      console.error("QR Scanner start failed:", error);
+    }
+  };
+
+  const stopQRScanner = () => {
+    if (qrScannerRef.current) {
+      qrScannerRef.current.stop();
+      qrScannerRef.current.destroy();
+      qrScannerRef.current = null;
+    }
+  };
+
+  const toggleQRScanning = () => {
+    setQrScanningEnabled(!qrScanningEnabled);
+    setQrDetected(null);
   };
 
   const toggleFlash = async () => {
@@ -124,26 +181,59 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="relative flex flex-col items-center">
             {/* Clean viewfinder frame - vertical/portrait orientation */}
-            <div className="w-64 h-80 border-4 border-primary rounded-xl bg-transparent relative shadow-2xl">
+            <div className={`w-64 h-80 border-4 rounded-xl bg-transparent relative shadow-2xl ${
+              qrDetected ? 'border-green-500' : 'border-primary'
+            }`}>
               {/* Corner brackets for business card alignment */}
-              <div className="absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-xl"></div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-xl"></div>
-              <div className="absolute -bottom-2 -left-2 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-xl"></div>
-              <div className="absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-xl"></div>
+              <div className={`absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 rounded-tl-xl ${
+                qrDetected ? 'border-green-500' : 'border-primary'
+              }`}></div>
+              <div className={`absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 rounded-tr-xl ${
+                qrDetected ? 'border-green-500' : 'border-primary'
+              }`}></div>
+              <div className={`absolute -bottom-2 -left-2 w-8 h-8 border-b-4 border-l-4 rounded-bl-xl ${
+                qrDetected ? 'border-green-500' : 'border-primary'
+              }`}></div>
+              <div className={`absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 rounded-br-xl ${
+                qrDetected ? 'border-green-500' : 'border-primary'
+              }`}></div>
+              
+              {/* QR Detection Indicator */}
+              {qrDetected && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="bg-green-500/20 rounded-lg p-4 text-center">
+                    <QrCode className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                    <p className="text-green-500 font-oswald font-medium text-sm">QR Detected!</p>
+                  </div>
+                </div>
+              )}
             </div>
             
             {/* Clean instruction text - centered */}
             <div className="mt-6 text-center">
               <span className="bg-background/90 text-foreground px-6 py-2 rounded-full text-sm font-oswald font-medium border border-primary/20 shadow-lg">
-                Position business card in frame
+                {qrDetected ? "Processing QR code..." : qrScanningEnabled ? "Scan QR code or business card" : "Position business card in frame"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Flash Toggle */}
-        {hasFlash && (
-          <div className="absolute top-4 right-4">
+        {/* Top Controls */}
+        <div className="absolute top-4 left-4 right-4 flex justify-between items-center">
+          {/* QR Toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`bg-black/50 text-white hover:bg-black/70 p-3 rounded-full ${
+              qrScanningEnabled ? 'bg-accent text-accent-foreground' : ''
+            }`}
+            onClick={toggleQRScanning}
+          >
+            <QrCode className="h-5 w-5" />
+          </Button>
+          
+          {/* Flash Toggle */}
+          {hasFlash && (
             <Button
               variant="ghost"
               size="sm"
@@ -154,8 +244,8 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
             >
               <Flash className="h-5 w-5" />
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Bottom Section - Controls Area */}

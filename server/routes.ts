@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
-import { visionService } from "./vision-service";
+
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -86,7 +86,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // OCR Processing endpoint with Google Vision fallback
+  // OCR Processing endpoint with Tesseract.js only
   app.post("/api/ocr/process", async (req, res) => {
     try {
       const { imageData, tesseractResult } = req.body;
@@ -98,13 +98,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tesseractConfidence = tesseractResult.confidence || 0;
       const tesseractText = tesseractResult.text || '';
       
-      // Note: Google Vision API fallback is available but requires billing to be enabled
-      // For now, using Tesseract-only processing
-      if (tesseractConfidence < 85) {
-        console.log(`Tesseract confidence ${tesseractConfidence}% is below optimal threshold. Consider enabling Google Vision API for better accuracy.`);
-      }
-      
-      // Use Tesseract result (either confidence is good enough or Vision API unavailable/not better)
+      // Use Tesseract result for text-based business cards
       const extractedData = extractContactFields(tesseractText);
       
       res.json({
@@ -113,8 +107,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         extractedData,
         rawText: tesseractText,
         confidence: tesseractConfidence,
-        fallbackUsed: false,
-        visionAvailable: visionService.isAvailable()
+        fallbackUsed: false
       });
       
     } catch (error) {
