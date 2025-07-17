@@ -210,7 +210,12 @@ function parseTextPatterns(text: string): ParsedQRData {
  * Convert parsed QR data to contact format for database insertion
  */
 export function qrDataToContact(qrData: string): Partial<Contact> {
+  console.log("Converting QR data to contact:", qrData);
+  console.log("QR data type:", typeof qrData);
+  console.log("QR data length:", qrData?.length);
+  
   const parsed = parseQRData(qrData);
+  console.log("Parsed QR data result:", parsed);
   
   return {
     name: parsed.name || 'Unknown Contact',

@@ -9,6 +9,7 @@ import { processOCR } from "@/lib/ocr";
 import { queryClient } from "@/lib/queryClient";
 import type { OCRResult } from "@/types/contact";
 import { qrDataToContact } from "@/lib/qr-parser";
+import QrScanner from 'qr-scanner';
 
 export default function Camera() {
   const [, setLocation] = useLocation();
@@ -77,15 +78,43 @@ export default function Camera() {
     }
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
+    if (!file) return;
+
+    setIsProcessing(true);
+    
+    try {
+      // First try QR code detection
+      
+      try {
+        const qrResult = await QrScanner.scanImage(file);
+        if (qrResult) {
+          console.log("QR code detected in uploaded file:", qrResult);
+          setIsProcessing(false); // Stop processing overlay
+          handleQRDetected(qrResult);
+          return;
+        }
+      } catch (qrError) {
+        console.log("No QR code found in uploaded file, proceeding with OCR:", qrError);
+      }
+
+      // If no QR code found, proceed with OCR
       const reader = new FileReader();
       reader.onload = (e) => {
         const imageData = e.target?.result as string;
         handleCapture(imageData);
       };
       reader.readAsDataURL(file);
+      
+    } catch (error) {
+      console.error("File upload processing failed:", error);
+      setIsProcessing(false);
+      toast({
+        title: "Upload failed",
+        description: "Unable to process the uploaded image. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
