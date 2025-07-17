@@ -10,32 +10,32 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      {/* OSWALD Hero Section - matching design mockup */}
-      <div className="bg-primary text-primary-foreground px-6 py-12">
+      {/* Header with Settings */}
+      <header className="bg-primary text-primary-foreground shadow-lg">
+        <div className="flex items-center justify-between p-4">
+          <div className="flex items-center space-x-3">
+            <Camera className="h-6 w-6" />
+            <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary-foreground hover:bg-primary/80"
+            onClick={() => setLocation("/settings")}
+          >
+            <Settings className="h-5 w-5" />
+          </Button>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <div className="bg-primary text-primary-foreground px-6 py-8">
         <div className="max-w-md mx-auto text-center">
-          {/* OSWALD Brand */}
-          <h1 className="text-5xl font-bold font-oswald mb-4 tracking-wider">OSWALD</h1>
-          
           {/* Brand Tagline */}
           <div className="space-y-2 mb-8">
-            <h2 className="text-2xl font-bold font-oswald">Scan.</h2>
-            <h2 className="text-2xl font-bold font-oswald">Save.</h2>
-            <h2 className="text-2xl font-bold font-oswald">Connect.</h2>
-          </div>
-          
-          {/* Scan Status */}
-          <div className="bg-primary-foreground/10 rounded-xl p-4 mb-6 border border-primary-foreground/20">
-            <div className="flex items-center justify-between">
-              <span className="font-medium font-oswald">Scans Available</span>
-              <span className="text-2xl font-bold font-oswald">
-                {hasFullAccess ? "∞" : scansRemaining}
-              </span>
-            </div>
-            {!hasFullAccess && scansRemaining <= 2 && (
-              <p className="text-sm text-primary-foreground/70 mt-2 font-oswald">
-                Upgrade to Pro for unlimited scanning
-              </p>
-            )}
+            <h2 className="text-3xl font-bold font-oswald">Scan.</h2>
+            <h2 className="text-3xl font-bold font-oswald">Save.</h2>
+            <h2 className="text-3xl font-bold font-oswald">Connect.</h2>
           </div>
         </div>
       </div>
@@ -84,31 +84,10 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="font-bold font-oswald text-lg text-foreground">Easy Sharing</h3>
-                <p className="text-muted-foreground font-oswald">Export and connect instantly</p>
+                <p className="text-gray-600 font-oswald">Export and connect instantly</p>
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Quick Access */}
-        <div className="mt-8 grid grid-cols-2 gap-4">
-          <Button
-            onClick={() => setLocation("/contacts")}
-            variant="outline"
-            className="h-16 flex-col space-y-1 font-oswald"
-          >
-            <Phone className="h-5 w-5" />
-            <span>Contacts</span>
-          </Button>
-          
-          <Button
-            onClick={() => setLocation("/settings")}
-            variant="outline"
-            className="h-16 flex-col space-y-1 font-oswald"
-          >
-            <Settings className="h-5 w-5" />
-            <span>Settings</span>
-          </Button>
         </div>
       </div>
 

@@ -24,6 +24,14 @@ Preferred communication style: Simple, everyday language.
 ✓ Comprehensive text visibility audit and fixes completed across all pages
 ✓ Removed OCR & AI Vision admin-only section from user Settings page
 
+### Homepage Improvements
+✓ Removed "OSWALD" brand text from homepage for cleaner design
+✓ Removed confusing "Scans Available" box that users didn't understand
+✓ Removed redundant "Contacts" quick access button to simplify interface
+✓ Added consistent header bar with Settings button in upper right corner (matching Contacts page)
+✓ Simplified hero section to focus on core tagline "Scan. Save. Connect."
+✓ Maintained essential feature cards while removing clutter
+
 ### Camera Interface Improvements  
 ✓ Fixed camera frame orientation - changed from horizontal to vertical (portrait)
 ✓ Centered the instruction text message properly
