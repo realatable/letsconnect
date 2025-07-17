@@ -25,7 +25,7 @@ export default function BottomNavigation() {
               <Button
                 key={item.path}
                 onClick={() => setLocation(item.path)}
-                className="flex flex-col items-center p-3 bg-primary text-primary-foreground rounded-2xl -mt-2 shadow-lg hover:bg-primary/80"
+                className="flex flex-col items-center p-3 bg-primary text-primary-foreground rounded-2xl mt-0 shadow-lg hover:bg-primary/80"
               >
                 <Icon className="h-6 w-6 mb-1" />
                 <span className="text-xs font-oswald">{item.label}</span>
