@@ -26,6 +26,8 @@ export default function Home() {
             <Settings className="h-5 w-5" />
           </Button>
         </div>
+        {/* Header divider line */}
+        <div className="h-px bg-primary-foreground/20 mx-4"></div>
       </header>
 
       {/* Hero Section */}
