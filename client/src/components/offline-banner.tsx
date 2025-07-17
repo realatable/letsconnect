@@ -28,8 +28,12 @@ export default function OfflineBanner() {
   );
   const sendingEmails = queue.filter(email => email.status === 'sending');
 
-  // Always show connectivity status, but hide queue management if no emails
+  // Only show banner when offline or when there's email activity
   const hasEmailActivity = pendingEmails.length > 0 || sendingEmails.length > 0;
+  
+  if (isOnline && !hasEmailActivity) {
+    return null;
+  }
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
