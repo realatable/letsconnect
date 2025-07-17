@@ -251,7 +251,7 @@ export default function ContactDetail() {
                 <Mail className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
-                <p className="text-sm text-secondary-foreground/60">Email</p>
+                <p className="text-sm text-gray-600 font-medium">Email</p>
                 {isEditing ? (
                   <Input
                     type="email"
@@ -282,7 +282,7 @@ export default function ContactDetail() {
                 <Phone className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
-                <p className="text-sm text-secondary-foreground/60">Phone</p>
+                <p className="text-sm text-gray-600 font-medium">Phone</p>
                 {isEditing ? (
                   <Input
                     type="tel"
@@ -313,7 +313,7 @@ export default function ContactDetail() {
                 <Globe className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
-                <p className="text-sm text-secondary-foreground/60">Website</p>
+                <p className="text-sm text-gray-600 font-medium">Website</p>
                 {isEditing ? (
                   <Input
                     type="url"
@@ -344,7 +344,7 @@ export default function ContactDetail() {
                 <MapPin className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex-1">
-                <p className="text-sm text-secondary-foreground/60">Address</p>
+                <p className="text-sm text-gray-600 font-medium">Address</p>
                 {isEditing ? (
                   <Textarea
                     value={editData.address || ''}
@@ -457,7 +457,7 @@ export default function ContactDetail() {
 
         {/* Contact Notes */}
         <div className="border-t pt-6">
-          <label className="block text-sm font-medium text-secondary-foreground mb-2">
+          <label className="block text-sm font-medium text-gray-900 mb-2">
             Notes
           </label>
           <Textarea
@@ -475,19 +475,19 @@ export default function ContactDetail() {
 
         {/* Scan Information */}
         <div className="bg-gray-50 p-4 rounded-lg">
-          <h4 className="font-medium text-secondary-foreground mb-2">Scan Information</h4>
-          <div className="text-sm text-secondary-foreground/60 space-y-1">
+          <h4 className="font-medium text-gray-900 mb-2">Scan Information</h4>
+          <div className="text-sm text-gray-700 space-y-1">
             <p>Scanned: {new Date(contact.scanDate).toLocaleDateString()}</p>
             {contact.ocrConfidence && (
               <p>OCR Confidence: {contact.ocrConfidence}%</p>
             )}
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <span>Status:</span>
-                <span className={`px-2 py-1 rounded-full text-xs ${
+                <span className="text-gray-700">Status:</span>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                   contact.isVerified 
-                    ? 'bg-primary/10 text-primary' 
-                    : 'bg-accent/20 text-accent-foreground'
+                    ? 'bg-green-100 text-green-800' 
+                    : 'bg-orange-100 text-orange-800'
                 }`}>
                   {contact.isVerified ? 'Verified' : 'Pending Verification'}
                 </span>

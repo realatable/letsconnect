@@ -10,6 +10,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (July 16, 2025)
 
+### UI Text Visibility Improvements
+✓ Fixed text visibility issues across the entire application
+✓ Updated contact detail page - all field labels now use gray-600/gray-900 for proper contrast
+✓ Fixed "Scan Information" section text visibility with gray-900 heading and gray-700 content
+✓ Updated status badges to use orange/green color scheme with proper contrast
+✓ Enhanced contact card component with improved text contrast (gray-900 for names, gray-700 for details)
+✓ Replaced all problematic secondary-foreground text colors with standard gray scales
+✓ All text elements now clearly visible against white/light backgrounds
+
+### Camera Interface Improvements  
+✓ Fixed camera frame orientation - changed from horizontal to vertical (portrait)
+✓ Centered the instruction text message properly
+✓ Changed frame dimensions from 288x176px to 256x320px for better business card positioning
+✓ Updated layout to use flex column for better alignment
+
 ### Google Cloud Vision API Integration
 ✓ Implemented Google Cloud Vision API for enhanced OCR accuracy
 ✓ Added intelligent fallback system - uses Vision API when Tesseract confidence < 85%
