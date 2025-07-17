@@ -96,73 +96,71 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
   };
 
   return (
-    <div className="relative w-full h-screen bg-background">
-      {/* Video Stream */}
-      {isStreamActive && (
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          className="w-full h-full object-cover"
-        />
-      )}
-      
-      {/* Fallback background when camera is not active */}
-      {!isStreamActive && (
-        <div className="w-full h-full bg-background flex items-center justify-center">
-          <div className="text-center">
-            <Camera className="h-16 w-16 text-primary mx-auto mb-4" />
-            <p className="text-foreground font-oswald">Initializing camera...</p>
+    <div className="relative w-full h-screen bg-background flex flex-col">
+      {/* Top Section - Camera Viewfinder */}
+      <div className="flex-1 relative bg-background">
+        {/* Video Stream */}
+        {isStreamActive && (
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="w-full h-full object-cover"
+          />
+        )}
+        
+        {/* Fallback background when camera is not active */}
+        {!isStreamActive && (
+          <div className="w-full h-full bg-background flex items-center justify-center">
+            <div className="text-center">
+              <Camera className="h-16 w-16 text-primary mx-auto mb-4" />
+              <p className="text-foreground font-oswald">Initializing camera...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Camera Overlay - Viewfinder Frame */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="relative flex flex-col items-center">
+            {/* Clean viewfinder frame - vertical/portrait orientation */}
+            <div className="w-64 h-80 border-4 border-primary rounded-xl bg-transparent relative shadow-2xl">
+              {/* Corner brackets for business card alignment */}
+              <div className="absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-xl"></div>
+              <div className="absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-xl"></div>
+              <div className="absolute -bottom-2 -left-2 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-xl"></div>
+              <div className="absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-xl"></div>
+            </div>
+            
+            {/* Clean instruction text - centered */}
+            <div className="mt-6 text-center">
+              <span className="bg-background/90 text-foreground px-6 py-2 rounded-full text-sm font-oswald font-medium border border-primary/20 shadow-lg">
+                Position business card in frame
+              </span>
+            </div>
           </div>
         </div>
-      )}
 
-      {/* Hidden canvas for capture */}
-      <canvas
-        ref={canvasRef}
-        className="hidden"
-      />
-
-      {/* OSWALD Camera Overlay - Clean Design */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="relative flex flex-col items-center">
-          {/* Clean viewfinder frame - vertical/portrait orientation */}
-          <div className="w-64 h-80 border-4 border-primary rounded-xl bg-transparent relative shadow-2xl">
-            {/* Corner brackets for business card alignment */}
-            <div className="absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-xl"></div>
-            <div className="absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-xl"></div>
-            <div className="absolute -bottom-2 -left-2 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-xl"></div>
-            <div className="absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-xl"></div>
+        {/* Flash Toggle */}
+        {hasFlash && (
+          <div className="absolute top-4 right-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`bg-black/50 text-white hover:bg-black/70 p-3 rounded-full ${
+                flashEnabled ? 'bg-accent text-accent-foreground' : ''
+              }`}
+              onClick={toggleFlash}
+            >
+              <Flash className="h-5 w-5" />
+            </Button>
           </div>
-          
-          {/* Clean instruction text - centered */}
-          <div className="mt-6 text-center">
-            <span className="bg-background/90 text-foreground px-6 py-2 rounded-full text-sm font-oswald font-medium border border-primary/20 shadow-lg">
-              Position business card in frame
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Flash Toggle */}
-      {hasFlash && (
-        <div className="absolute top-4 right-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`bg-black/50 text-white hover:bg-black/70 p-3 rounded-full ${
-              flashEnabled ? 'bg-accent text-accent-foreground' : ''
-            }`}
-            onClick={toggleFlash}
-          >
-            <Flash className="h-5 w-5" />
-          </Button>
-        </div>
-      )}
-
-      {/* Golden Capture Button - matching mockup design */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2">
+      {/* Bottom Section - Controls Area */}
+      <div className="h-32 bg-primary flex items-center justify-center relative">
+        {/* Golden Capture Button - centered in controls area */}
         <button
           onClick={capturePhoto}
           disabled={!isStreamActive}
@@ -175,6 +173,12 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
           </div>
         </button>
       </div>
+
+      {/* Hidden canvas for capture */}
+      <canvas
+        ref={canvasRef}
+        className="hidden"
+      />
     </div>
   );
 }
