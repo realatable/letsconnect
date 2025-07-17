@@ -27,7 +27,7 @@ export default function Home() {
           </Button>
         </div>
         {/* Header divider line */}
-        <div className="h-px bg-primary-foreground/30"></div>
+        <div className="h-px bg-primary-foreground/60"></div>
       </header>
 
       {/* Hero Section */}
