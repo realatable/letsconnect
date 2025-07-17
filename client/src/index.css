@@ -26,7 +26,7 @@
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(210, 67%, 25%);         /* Navy secondary */
   --secondary-foreground: hsl(0, 0%, 100%);
-  --accent: hsl(45, 100%, 50%);            /* Bright gold accent */
+  --accent: hsl(45, 78%, 55%);             /* Gold accent */
   --accent-foreground: hsl(0, 0%, 100%);
   --destructive: hsl(0, 84.2%, 60.2%);
   --destructive-foreground: hsl(60, 9.1%, 97.8%);
@@ -50,7 +50,7 @@
   --primary-foreground: hsl(210, 67%, 15%);
   --secondary: hsl(210, 30%, 25%);
   --secondary-foreground: hsl(47, 27%, 88%);
-  --accent: hsl(45, 100%, 60%);            /* Brighter gold for dark mode */
+  --accent: hsl(45, 78%, 65%);             /* Brighter gold for dark mode */
   --accent-foreground: hsl(210, 67%, 15%);
   --destructive: hsl(0, 62.8%, 50%);
   --destructive-foreground: hsl(0, 0%, 98%);
