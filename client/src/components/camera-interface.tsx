@@ -96,15 +96,27 @@ export default function CameraInterface({ onCapture }: CameraInterfaceProps) {
   };
 
   return (
-    <div className="relative w-full h-screen">
+    <div className="relative w-full h-screen bg-background">
       {/* Video Stream */}
-      <video
-        ref={videoRef}
-        autoPlay
-        playsInline
-        muted
-        className="w-full h-full object-cover"
-      />
+      {isStreamActive && (
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="w-full h-full object-cover"
+        />
+      )}
+      
+      {/* Fallback background when camera is not active */}
+      {!isStreamActive && (
+        <div className="w-full h-full bg-background flex items-center justify-center">
+          <div className="text-center">
+            <Camera className="h-16 w-16 text-primary mx-auto mb-4" />
+            <p className="text-foreground font-oswald">Initializing camera...</p>
+          </div>
+        </div>
+      )}
 
       {/* Hidden canvas for capture */}
       <canvas
