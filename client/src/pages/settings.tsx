@@ -571,17 +571,7 @@ export default function Settings() {
           )}
         </div>
 
-        {/* OCR & Vision API Status */}
-        <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
-            OCR & AI Vision
-          </h3>
-          <p className="text-sm text-gray-600 mb-6">
-            Enhanced OCR processing with Google Cloud Vision AI fallback for better accuracy
-          </p>
-          
-          <VisionStatusDisplay />
-        </div>
+
 
         {/* Email Integration Section */}
         <div className="bg-white rounded-2xl p-6 shadow-md">

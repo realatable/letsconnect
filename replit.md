@@ -22,6 +22,7 @@ Preferred communication style: Simple, everyday language.
 ✓ Enhanced Home page feature descriptions with gray-600 text
 ✓ All text elements now clearly visible against white/light backgrounds
 ✓ Comprehensive text visibility audit and fixes completed across all pages
+✓ Removed OCR & AI Vision admin-only section from user Settings page
 
 ### Camera Interface Improvements  
 ✓ Fixed camera frame orientation - changed from horizontal to vertical (portrait)
