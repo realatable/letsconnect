@@ -83,8 +83,8 @@ export default function Home() {
                 <Users className="h-6 w-6 text-accent" />
               </div>
               <div>
-                <h3 className="font-bold font-oswald text-lg text-foreground">Easy Sharing</h3>
-                <p className="text-gray-600 font-oswald">Export and connect instantly</p>
+                <h3 className="font-bold font-oswald text-lg text-foreground">Personalized Emails</h3>
+                <p className="text-gray-600 font-oswald">Send custom emails with inspirational quotes</p>
               </div>
             </div>
           </div>
