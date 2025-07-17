@@ -487,15 +487,15 @@ export default function Settings() {
 
         {/* App Settings */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-6">
+          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-6">
             App Settings
           </h3>
           
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-secondary-foreground">Auto-save scanned contacts</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="font-medium text-gray-900">Auto-save scanned contacts</p>
+                <p className="text-sm text-gray-600">
                   Automatically save contacts after scanning
                 </p>
               </div>
@@ -509,8 +509,8 @@ export default function Settings() {
             
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-secondary-foreground">High-quality OCR</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="font-medium text-gray-900">High-quality OCR</p>
+                <p className="text-sm text-gray-600">
                   Use advanced OCR for better accuracy
                 </p>
               </div>
@@ -526,12 +526,12 @@ export default function Settings() {
 
         {/* Account Info */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-4">
+          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
             Account
           </h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-secondary-foreground">Plan</span>
+              <span className="text-gray-900">Plan</span>
               <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                 isPro 
                   ? 'bg-accent text-accent-foreground'
@@ -543,21 +543,21 @@ export default function Settings() {
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-secondary-foreground">Scans remaining</span>
-              <span className="text-muted-foreground">
+              <span className="text-gray-900">Scans remaining</span>
+              <span className="text-gray-600">
                 {isPro || isTrialActive ? 'Unlimited' : `${Math.max(0, 5 - (subscription?.scanCount || 0))}`}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-secondary-foreground">Exports remaining</span>
-              <span className="text-muted-foreground">
+              <span className="text-gray-900">Exports remaining</span>
+              <span className="text-gray-600">
                 {isPro || isTrialActive ? 'Unlimited' : `${Math.max(0, 1 - (subscription?.exportCount || 0))}`}
               </span>
             </div>
             {isTrialActive && subscription?.trialEndDate && (
               <div className="flex items-center justify-between">
-                <span className="text-secondary-foreground">Trial ends</span>
-                <span className="text-muted-foreground">
+                <span className="text-gray-900">Trial ends</span>
+                <span className="text-gray-600">
                   {new Date(subscription.trialEndDate).toLocaleDateString()}
                 </span>
               </div>
@@ -573,10 +573,10 @@ export default function Settings() {
 
         {/* OCR & Vision API Status */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-4">
+          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
             OCR & AI Vision
           </h3>
-          <p className="text-sm text-muted-foreground mb-6">
+          <p className="text-sm text-gray-600 mb-6">
             Enhanced OCR processing with Google Cloud Vision AI fallback for better accuracy
           </p>
           
@@ -585,10 +585,10 @@ export default function Settings() {
 
         {/* Email Integration Section */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-secondary-foreground mb-4">
+          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
             Email Integration
           </h3>
-          <p className="text-sm text-muted-foreground mb-6">
+          <p className="text-sm text-gray-600 mb-6">
             Connect your email account to send personalized emails directly from the app
           </p>
 

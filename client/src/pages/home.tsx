@@ -60,7 +60,7 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="font-bold font-oswald text-lg text-foreground">Smart Recognition</h3>
-                <p className="text-muted-foreground font-oswald">AI-powered business card scanning</p>
+                <p className="text-gray-600 font-oswald">AI-powered business card scanning</p>
               </div>
             </div>
           </div>
@@ -72,7 +72,7 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="font-bold font-oswald text-lg text-foreground">Secure Storage</h3>
-                <p className="text-muted-foreground font-oswald">Keep all contacts organized</p>
+                <p className="text-gray-600 font-oswald">Keep all contacts organized</p>
               </div>
             </div>
           </div>

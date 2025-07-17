@@ -120,13 +120,13 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
 
         {/* QR Code */}
         <div className="bg-white rounded-2xl p-6 text-center mb-6 shadow-md">
-          <h3 className="font-oswald text-lg font-semibold text-secondary-foreground mb-4">
+          <h3 className="font-oswald text-lg font-semibold text-gray-900 mb-4">
             Share Your Contact
           </h3>
           <div className="flex justify-center mb-4">
             <QRGenerator value={vcard} size={200} />
           </div>
-          <p className="text-secondary-foreground/60 text-sm mb-4">
+          <p className="text-gray-600 text-sm mb-4">
             Others can scan this code to add your contact information
           </p>
           
@@ -219,21 +219,21 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
 
         {profile && (
           <div className="mt-6 bg-white rounded-2xl p-6 shadow-md">
-            <h3 className="font-oswald text-lg font-semibold text-secondary-foreground mb-4">
+            <h3 className="font-oswald text-lg font-semibold text-gray-900 mb-4">
               Analytics
             </h3>
             <div className="grid grid-cols-2 gap-4 text-center">
               <div>
                 <div className="text-2xl font-bold text-primary">--</div>
-                <div className="text-sm text-secondary-foreground/60">QR Scans</div>
+                <div className="text-sm text-gray-600">QR Scans</div>
               </div>
               <div>
                 <div className="text-2xl font-bold text-primary">--</div>
-                <div className="text-sm text-secondary-foreground/60">Card Views</div>
+                <div className="text-sm text-gray-600">Card Views</div>
               </div>
             </div>
             {!isPro && !isTrialActive && (
-              <p className="text-xs text-secondary-foreground/60 text-center mt-2">
+              <p className="text-xs text-gray-600 text-center mt-2">
                 Upgrade to Pro to view detailed analytics
               </p>
             )}

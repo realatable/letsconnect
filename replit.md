@@ -17,7 +17,11 @@ Preferred communication style: Simple, everyday language.
 ✓ Updated status badges to use orange/green color scheme with proper contrast
 ✓ Enhanced contact card component with improved text contrast (gray-900 for names, gray-700 for details)
 ✓ Replaced all problematic secondary-foreground text colors with standard gray scales
+✓ Fixed Settings page text visibility - headings, labels, and descriptions now use proper gray colors
+✓ Updated My Card page text visibility for QR section and analytics
+✓ Enhanced Home page feature descriptions with gray-600 text
 ✓ All text elements now clearly visible against white/light backgrounds
+✓ Comprehensive text visibility audit and fixes completed across all pages
 
 ### Camera Interface Improvements  
 ✓ Fixed camera frame orientation - changed from horizontal to vertical (portrait)
