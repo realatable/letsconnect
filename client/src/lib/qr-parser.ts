@@ -35,8 +35,8 @@ export function parseQRData(qrData: string): ParsedQRData {
     }
   }
   
-  // Try URL format (contact sharing links)
-  if (data.startsWith('http') && (data.includes('contact') || data.includes('vcard'))) {
+  // Try URL format (contact sharing links or business card URLs)
+  if (data.startsWith('http')) {
     return parseContactURL(data);
   }
   
@@ -156,10 +156,37 @@ function parseContactURL(url: string): ParsedQRData {
     result.phone = params.get('phone') || params.get('tel') || undefined;
     result.company = params.get('company') || params.get('org') || undefined;
     result.title = params.get('title') || params.get('job') || undefined;
-    result.website = params.get('website') || params.get('url') || undefined;
+    result.website = params.get('website') || params.get('url') || url; // Use the URL itself as website
+    
+    // Try to extract name from domain or path for better contact naming
+    if (!result.name) {
+      const hostname = urlObj.hostname.toLowerCase();
+      const pathSegments = urlObj.pathname.split('/').filter(Boolean);
+      
+      // Extract from common business card URL patterns
+      if (hostname.includes('realatable')) {
+        result.name = 'Realatable Contact';
+        result.company = 'Realatable';
+      } else if (pathSegments.length > 0) {
+        // Use last path segment as potential name
+        const lastSegment = pathSegments[pathSegments.length - 1];
+        if (lastSegment && lastSegment.length > 2) {
+          result.name = lastSegment.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+      }
+    }
+    
+    // If still no name, use domain
+    if (!result.name) {
+      const domain = urlObj.hostname.replace('www.', '').split('.')[0];
+      result.name = domain.charAt(0).toUpperCase() + domain.slice(1) + ' Contact';
+    }
     
   } catch (error) {
     console.warn('Failed to parse contact URL:', error);
+    // If URL parsing fails, still save the URL
+    result.website = url;
+    result.name = 'QR Contact';
   }
   
   return result;
