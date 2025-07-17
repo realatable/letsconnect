@@ -61,6 +61,9 @@ Preferred communication style: Simple, everyday language.
 ✓ Removed Google Cloud Vision API complexity for simplified architecture
 ✓ Updated Settings page to reflect QR + Tesseract system
 ✓ QR codes provide instant, 100% accurate contact extraction
+✓ Added intelligent webpage fetching for URL-based QR codes
+✓ System now extracts full contact details from QR code landing pages
+✓ Supports both embedded vCard QR codes and URL-redirect business cards
 
 ### Google Cloud Vision API Integration
 ✓ Implemented Google Cloud Vision API for enhanced OCR accuracy

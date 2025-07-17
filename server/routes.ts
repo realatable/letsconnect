@@ -86,6 +86,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // QR URL Content Fetching endpoint
+  app.post("/api/qr/fetch-content", async (req, res) => {
+    try {
+      const { url } = req.body;
+      
+      if (!url || !url.startsWith('http')) {
+        return res.status(400).json({ error: "Valid URL required" });
+      }
+
+      // Fetch the webpage content
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; BusinessCardScanner/1.0)'
+        },
+        timeout: 10000 // 10 second timeout
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const html = await response.text();
+      
+      // Extract contact information from HTML
+      const extractedData = extractContactFromHTML(html, url);
+      
+      res.json({
+        success: true,
+        extractedData,
+        sourceUrl: url
+      });
+      
+    } catch (error) {
+      console.error('QR content fetch error:', error);
+      res.status(500).json({ 
+        error: "Failed to fetch contact data from URL",
+        details: error.message 
+      });
+    }
+  });
+
   // OCR Processing endpoint with Tesseract.js only
   app.post("/api/ocr/process", async (req, res) => {
     try {
@@ -745,6 +786,83 @@ function extractContactFields(text: string) {
     extracted.notes = additionalInfo.join(' ').trim();
   }
 
+  return extracted;
+}
+
+// Extract contact information from HTML content
+function extractContactFromHTML(html: string, sourceUrl: string): any {
+  const extracted: any = {
+    name: '',
+    title: '',
+    company: '',
+    email: '',
+    phone: '',
+    website: sourceUrl,
+    address: '',
+    notes: 'Extracted from QR code webpage'
+  };
+
+  // Remove HTML tags for easier text processing
+  const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  
+  // Extract email addresses
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+  const emails = text.match(emailRegex);
+  if (emails && emails.length > 0) {
+    extracted.email = emails[0];
+  }
+  
+  // Extract phone numbers
+  const phoneRegex = /(\+?1?[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})/g;
+  const phones = text.match(phoneRegex);
+  if (phones && phones.length > 0) {
+    extracted.phone = phones[0].trim();
+  }
+  
+  // Look for common patterns in HTML meta tags and structured data
+  const metaPatterns = [
+    { field: 'name', patterns: ['name="author"', 'property="og:title"', 'name="person"'] },
+    { field: 'title', patterns: ['name="position"', 'name="job-title"', 'property="job:title"'] },
+    { field: 'company', patterns: ['name="organization"', 'property="og:site_name"', 'name="company"'] }
+  ];
+  
+  for (const { field, patterns } of metaPatterns) {
+    for (const pattern of patterns) {
+      const regex = new RegExp(`${pattern}[^>]*content="([^"]*)"`, 'i');
+      const match = html.match(regex);
+      if (match && match[1] && !extracted[field]) {
+        extracted[field] = match[1].trim();
+      }
+    }
+  }
+  
+  // If no structured data found, try to extract from visible text
+  if (!extracted.name) {
+    // Look for h1, h2 tags which often contain names
+    const headingRegex = /<h[1-2][^>]*>([^<]+)<\/h[1-2]>/gi;
+    const headings = html.match(headingRegex);
+    if (headings && headings.length > 0) {
+      const cleanHeading = headings[0].replace(/<[^>]*>/g, '').trim();
+      if (cleanHeading.length > 2 && cleanHeading.length < 50) {
+        extracted.name = cleanHeading;
+      }
+    }
+  }
+  
+  // Extract from URL if available (like "Realatable_CIO" pattern)
+  if (!extracted.name && sourceUrl.includes('/')) {
+    const urlParts = sourceUrl.split('/');
+    const lastPart = urlParts[urlParts.length - 1];
+    if (lastPart && lastPart.length > 2) {
+      extracted.name = lastPart.replace(/[_-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    }
+  }
+  
+  // Default name if none found
+  if (!extracted.name) {
+    extracted.name = 'QR Contact';
+  }
+  
   return extracted;
 }
 

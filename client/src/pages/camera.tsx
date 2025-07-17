@@ -53,6 +53,37 @@ export default function Camera() {
     setIsProcessing(true);
     
     try {
+      // If QR code contains a URL, try to fetch contact data from the webpage
+      if (qrData.startsWith('http')) {
+        try {
+          const response = await fetch('/api/qr/fetch-content', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ url: qrData }),
+          });
+
+          if (response.ok) {
+            const { extractedData } = await response.json();
+            await saveContactDirect(extractedData);
+            
+            toast({
+              title: "QR Contact imported!",
+              description: `${extractedData.name} added with full details from webpage`,
+            });
+            
+            setTimeout(() => {
+              setLocation("/contacts");
+            }, 1500);
+            return;
+          }
+        } catch (fetchError) {
+          console.log("Failed to fetch webpage content, using URL fallback:", fetchError);
+        }
+      }
+
+      // Fallback to basic QR parsing if URL fetch fails
       const contactData = qrDataToContact(qrData);
       await saveContactDirect(contactData);
       
@@ -61,7 +92,6 @@ export default function Camera() {
         description: `Contact "${contactData.name}" added successfully`,
       });
       
-      // Navigate to contacts page after successful QR processing
       setTimeout(() => {
         setLocation("/contacts");
       }, 1500);
