@@ -561,14 +561,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await emailService.sendEmail(emailContent);
       
       if (result.method === 'mailto') {
+        // Provide attachment details for manual attachment
+        const attachmentInfo = emailContent.attachments && emailContent.attachments.length > 0 
+          ? {
+              filename: emailContent.attachments[0].filename,
+              path: emailContent.attachments[0].path
+            }
+          : undefined;
+            
         res.json({ 
           success: true, 
           method: 'mailto', 
           url: result.url,
           message: "Opening your default email client...",
           hasAttachments: !!(emailContent.attachments && emailContent.attachments.length > 0),
+          attachmentInfo,
           attachmentNote: emailContent.attachments && emailContent.attachments.length > 0 
-            ? "Note: You'll need to manually attach the PDF file before sending"
+            ? `Note: Please manually attach the file "${emailContent.attachments[0].filename}" before sending`
             : undefined
         });
       } else {

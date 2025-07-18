@@ -90,6 +90,14 @@ Preferred communication style: Simple, everyday language.
 ✓ Added street address detection for proper address field population
 ✓ Implemented title field cleanup to prevent multiple data fields from being packed together
 
+### Email System Fixes (July 18, 2025)
+✓ Fixed mailto functionality - now properly opens default email client with pre-filled messages
+✓ Enhanced email template formatting with clean plain text version for mailto links
+✓ Corrected mailto URL format to properly populate recipient "To" field
+✓ Added dual email template generation (HTML for OAuth, plain text for mailto)
+✓ Improved address extraction patterns specifically targeting "26 Mercer Street" format
+✓ Enhanced debugging for OCR address extraction from continuous text lines
+
 ## Recent Changes (July 16, 2025)
 
 ### Export System Enhancement
