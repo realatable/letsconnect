@@ -246,7 +246,7 @@ export class EmailService {
     const encodedSubject = encodeURIComponent(emailContent.subject);
     const encodedBody = encodeURIComponent(plainTextBody);
     
-    return `mailto:?to=${encodedTo}&subject=${encodedSubject}&body=${encodedBody}`;
+    return `mailto:${encodedTo}?subject=${encodedSubject}&body=${encodedBody}`;
   }
 
   // Main send method
