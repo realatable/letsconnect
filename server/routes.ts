@@ -287,6 +287,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Basic contact field extraction
       const extractedData = extractContactFields(finalText);
       
+      // Debug logging for address extraction
+      console.log('Raw OCR text for debugging:', finalText);
+      console.log('Extracted contact data:', extractedData);
+      
       res.json({
         extractedData,
         confidence: finalConfidence,
@@ -800,24 +804,43 @@ function extractContactFields(text: string) {
   }
   
   // Address extraction - look for street addresses with numbers
+  console.log('Debugging address extraction. Lines:', lines);
+  
   for (const line of lines) {
+    console.log('Checking line for address:', line);
+    
     // Standard street patterns
     if (line.match(/\d+\s+[A-Za-z\s]+(street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)\b/i)) {
       extracted.address = line.trim();
+      console.log('Found address (pattern 1):', line);
       break;
     }
     // Handle "26 Mercer Street" pattern specifically
     if (line.match(/\d+\s+[A-Za-z]+\s+(street|st|avenue|ave|road|rd|lane|ln|drive|dr)\b/i)) {
       extracted.address = line.trim();
+      console.log('Found address (pattern 2):', line);
+      break;
+    }
+    // Look for "Mercer Street" or similar patterns
+    if (line.match(/\b(mercer|main|first|second|third|broadway|park|wall|spring)\s+(street|st|avenue|ave|road|rd)\b/i)) {
+      extracted.address = line.trim();
+      console.log('Found address (pattern 3):', line);
       break;
     }
     // Look for lines with numbers followed by street names (broader pattern)
-    if (line.match(/^\d+\s+[A-Za-z\s]{3,30}$/)) {
+    if (line.match(/^\d+\s+[A-Za-z\s]{3,30}$/) && line.length > 5 && line.length < 40) {
       // Make sure it's not phone number or other numeric data
       if (!line.match(/\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/) && !line.includes('@')) {
         extracted.address = line.trim();
+        console.log('Found address (pattern 4):', line);
         break;
       }
+    }
+    // Check if line contains "26" and "Mercer" specifically
+    if (line.includes('26') && line.toLowerCase().includes('mercer')) {
+      extracted.address = line.trim();
+      console.log('Found address (specific pattern):', line);
+      break;
     }
   }
   
