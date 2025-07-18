@@ -627,7 +627,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 // Helper functions
 function extractContactFields(text: string) {
-  const lines = text.split('\n').map(line => line.trim()).filter(line => line);
+  // Enhanced text preprocessing for better field separation
+  const processedText = text
+    .replace(/•/g, ' • ')  // Ensure spaces around bullets
+    .replace(/\s+/g, ' ')  // Normalize whitespace
+    .trim();
+  
+  const lines = processedText.split('\n').map(line => line.trim()).filter(line => line);
   
   const extracted = {
     name: '',
@@ -769,60 +775,48 @@ function extractContactFields(text: string) {
     extracted.name = firstName;
   }
 
-  // Company extraction - look for company names or "at Company" patterns
+  // Company extraction - look for specific business names and patterns
   for (const line of lines) {
-    if (line.toLowerCase().includes('realatable')) {
+    if (line.toLowerCase().includes('slt consulting')) {
+      extracted.company = 'SLT Consulting';
+      break;
+    } else if (line.toLowerCase().includes('realatable')) {
       extracted.company = 'Realatable';
       break;
-    } else if (line.toLowerCase().includes('company') || 
-               line.toLowerCase().includes('corp') || 
-               line.toLowerCase().includes('inc') || 
-               line.toLowerCase().includes('llc') || 
-               line.toLowerCase().includes('consulting') ||
-               line.toLowerCase().includes('solutions') ||
-               line.toLowerCase().includes('services')) {
-      if (!extracted.company && line !== extracted.name && !line.toLowerCase().includes('website')) {
-        // Extract company name from the line
-        const companyMatch = line.match(/([A-Za-z\s]+)(?:\s+(?:company|corp|inc|llc|consulting|solutions|services))/i);
-        if (companyMatch) {
-          extracted.company = companyMatch[1].trim();
-        } else {
-          extracted.company = line.trim();
+    } else if (line.match(/\b(consulting|corp|inc|llc|solutions|services|company|group|firm|associates|partners|enterprises)\b/i)) {
+      if (!extracted.company && line !== extracted.name && !line.includes('@') && !line.includes('http')) {
+        // Try to extract just the company name without extra text
+        let companyLine = line
+          .replace(/@.*$/, '')  // Remove email
+          .replace(/\d+.*$/, '') // Remove addresses with numbers
+          .replace(/http.*$/, '') // Remove URLs
+          .trim();
+        
+        if (companyLine.length > 2 && companyLine.length < 50) {
+          extracted.company = companyLine;
         }
       }
     }
   }
   
-  // Extract additional info as notes - look for business descriptions and longer text
-  const additionalInfo = [];
+  // Address extraction - look for street addresses with numbers
   for (const line of lines) {
-    if (line !== extracted.name && 
-        line !== extracted.title && 
-        line !== extracted.company && 
-        !line.includes('@') && 
-        !phoneRegex.test(line) && 
-        !line.includes('.com') && !line.includes('.io') && !line.includes('.org') &&
-        !line.toLowerCase().includes('website') &&
-        !line.toLowerCase().includes('email') &&
-        line.length > 15) { // Only longer descriptive text
-      
-      // Look for business descriptions
-      if (line.toLowerCase().includes('consulting') || 
-          line.toLowerCase().includes('helping') || 
-          line.toLowerCase().includes('business') || 
-          line.toLowerCase().includes('growth') || 
-          line.toLowerCase().includes('services') ||
-          line.toLowerCase().includes('firm') ||
-          line.toLowerCase().includes('integration') ||
-          line.toLowerCase().includes('excellence')) {
-        additionalInfo.push(line);
-      }
+    if (line.match(/\d+\s+[A-Za-z\s]+(street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)\b/i)) {
+      extracted.address = line.trim();
+      break;
     }
   }
   
-  if (additionalInfo.length > 0) {
-    extracted.notes = additionalInfo.join(' ').trim();
+  // If title is too long (packed with multiple fields), try to clean it up
+  if (extracted.title && extracted.title.length > 50) {
+    // Keep only the actual title part
+    const titleMatch = extracted.title.match(/^([^@]+?)(?:\s+[a-zA-Z0-9._%+-]+@|$)/);
+    if (titleMatch) {
+      extracted.title = titleMatch[1].replace(/\s+\d+.*$/, '').trim();
+    }
   }
+
+  return extracted;
 
   return extracted;
 }

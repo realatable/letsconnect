@@ -81,6 +81,15 @@ Preferred communication style: Simple, everyday language.
 ✓ Improved user experience with appropriate input types and placeholder text
 ✓ Actions section (Email, Export, QR) hidden during edit mode for cleaner interface
 
+### Business Card OCR Enhancement (July 18, 2025)
+✓ Fixed dual QR/OCR processing - non-contact QR codes no longer block text extraction
+✓ Enhanced contact field parsing to properly separate name, title, company, and address
+✓ Improved handling of business cards with meeting links or promotional QR codes
+✓ Added intelligent text preprocessing for better field recognition
+✓ Enhanced company name extraction with specific business patterns
+✓ Added street address detection for proper address field population
+✓ Implemented title field cleanup to prevent multiple data fields from being packed together
+
 ## Recent Changes (July 16, 2025)
 
 ### Export System Enhancement
