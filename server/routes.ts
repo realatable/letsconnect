@@ -801,9 +801,23 @@ function extractContactFields(text: string) {
   
   // Address extraction - look for street addresses with numbers
   for (const line of lines) {
+    // Standard street patterns
     if (line.match(/\d+\s+[A-Za-z\s]+(street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)\b/i)) {
       extracted.address = line.trim();
       break;
+    }
+    // Handle "26 Mercer Street" pattern specifically
+    if (line.match(/\d+\s+[A-Za-z]+\s+(street|st|avenue|ave|road|rd|lane|ln|drive|dr)\b/i)) {
+      extracted.address = line.trim();
+      break;
+    }
+    // Look for lines with numbers followed by street names (broader pattern)
+    if (line.match(/^\d+\s+[A-Za-z\s]{3,30}$/)) {
+      // Make sure it's not phone number or other numeric data
+      if (!line.match(/\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/) && !line.includes('@')) {
+        extracted.address = line.trim();
+        break;
+      }
     }
   }
   
