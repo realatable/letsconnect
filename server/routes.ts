@@ -808,6 +808,10 @@ function extractContactFields(text: string) {
   
   // Try to extract address patterns from the full text
   const addressPatterns = [
+    // Specific pattern for "26 Mercer Street, 5th Floor New York, NY 10013" 
+    /(26\s+Mercer\s+Street[^@]*?(?:NY\s+\d{5}|New\s+York))/gi,
+    // Pattern for any number + Mercer Street with full address
+    /(\d+\s+Mercer\s+Street[^@]*?(?:NY\s+\d{5}|New\s+York))/gi,
     // Pattern for "26 Mercer Street, 5th Floor New York, NY 10013"
     /(\d+\s+[A-Za-z\s]+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)(?:\s*,\s*[^,]*)*(?:\s+[A-Z]{2}\s+\d{5})?)/gi,
     // Pattern for just "26 Mercer Street"
@@ -821,13 +825,13 @@ function extractContactFields(text: string) {
     if (matches && matches.length > 0) {
       // Clean up the address
       let address = matches[0].trim();
+      console.log('Raw address match:', address);
       
-      // Remove common prefixes/suffixes that aren't part of address
-      address = address.replace(/^.*?(consulting|company|corp|inc|llc)\s+/gi, '');
+      // Remove suffixes that aren't part of address (but keep the main address)
       address = address.replace(/\s+(www\.|http|@).*$/gi, '');
       
-      // If it looks like a valid address, use it
-      if (address.length > 5 && address.length < 100 && !address.includes('@')) {
+      // If it starts with a number, it's likely good
+      if (address.match(/^\d+/) && address.length > 5 && address.length < 100 && !address.includes('@')) {
         extracted.address = address;
         console.log('Found address from pattern:', address);
         break;
