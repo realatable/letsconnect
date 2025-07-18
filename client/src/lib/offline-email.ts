@@ -106,6 +106,19 @@ class OfflineEmailManager {
         const response = await apiRequest('POST', `/api/contacts/${email.contactId}/email`, {});
 
         if (response.ok) {
+          const result = await response.json();
+          
+          // Handle mailto response
+          if (result.method === 'mailto' && result.url) {
+            // Open mailto link in default email client
+            window.location.href = result.url;
+            
+            // Show notification about attachment if needed
+            if (result.hasAttachments) {
+              // Could add toast notification here if needed
+            }
+          }
+          
           email.status = 'sent';
           email.error = undefined;
         } else {

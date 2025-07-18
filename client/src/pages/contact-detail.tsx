@@ -64,23 +64,45 @@ export default function ContactDetail() {
     }
   });
 
-  const handleSendEmail = () => {
+  const handleSendEmail = async () => {
     if (!contact?.id) return;
     
-    const isOnline = offlineEmailManager.isConnected();
-    
-    // Queue email for offline-first handling
-    const emailId = offlineEmailManager.queueEmail(contact.id);
-    
-    if (isOnline) {
-      toast({
-        title: "Email queued",
-        description: "Sending email now..."
+    try {
+      // Send email directly for immediate mailto handling
+      const response = await fetch(`/api/contacts/${contact.id}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
       });
-    } else {
+      
+      if (response.ok) {
+        const result = await response.json();
+        
+        if (result.method === 'mailto' && result.url) {
+          // Open mailto link in default email client
+          window.location.href = result.url;
+          
+          toast({
+            title: "Opening email client",
+            description: result.hasAttachments 
+              ? "Note: You'll need to manually attach the PDF file before sending"
+              : "Your default email client will open with a pre-filled message"
+          });
+        } else {
+          toast({
+            title: "Email sent",
+            description: `Email sent successfully via ${result.method}`
+          });
+        }
+      } else {
+        throw new Error('Failed to send email');
+      }
+    } catch (error) {
+      console.error('Email error:', error);
       toast({
-        title: "Email queued",
-        description: "You're offline. Email will send when you're back online."
+        title: "Email failed",
+        description: "Could not send email. Please try again.",
+        variant: "destructive"
       });
     }
   };
