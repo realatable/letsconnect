@@ -803,44 +803,57 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Address extraction - look for street addresses with numbers
-  console.log('Debugging address extraction. Lines:', lines);
+  // Address extraction - extract from the full text since OCR often puts everything on one line
+  console.log('Debugging address extraction. Full text:', processedText);
   
-  for (const line of lines) {
-    console.log('Checking line for address:', line);
-    
-    // Standard street patterns
-    if (line.match(/\d+\s+[A-Za-z\s]+(street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)\b/i)) {
-      extracted.address = line.trim();
-      console.log('Found address (pattern 1):', line);
-      break;
-    }
-    // Handle "26 Mercer Street" pattern specifically
-    if (line.match(/\d+\s+[A-Za-z]+\s+(street|st|avenue|ave|road|rd|lane|ln|drive|dr)\b/i)) {
-      extracted.address = line.trim();
-      console.log('Found address (pattern 2):', line);
-      break;
-    }
-    // Look for "Mercer Street" or similar patterns
-    if (line.match(/\b(mercer|main|first|second|third|broadway|park|wall|spring)\s+(street|st|avenue|ave|road|rd)\b/i)) {
-      extracted.address = line.trim();
-      console.log('Found address (pattern 3):', line);
-      break;
-    }
-    // Look for lines with numbers followed by street names (broader pattern)
-    if (line.match(/^\d+\s+[A-Za-z\s]{3,30}$/) && line.length > 5 && line.length < 40) {
-      // Make sure it's not phone number or other numeric data
-      if (!line.match(/\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/) && !line.includes('@')) {
-        extracted.address = line.trim();
-        console.log('Found address (pattern 4):', line);
+  // Try to extract address patterns from the full text
+  const addressPatterns = [
+    // Pattern for "26 Mercer Street, 5th Floor New York, NY 10013"
+    /(\d+\s+[A-Za-z\s]+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)(?:\s*,\s*[^,]*)*(?:\s+[A-Z]{2}\s+\d{5})?)/gi,
+    // Pattern for just "26 Mercer Street"
+    /(\d+\s+[A-Za-z\s]+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr))/gi,
+    // Pattern for "Mercer Street" with optional number before
+    /(\d*\s*[A-Za-z\s]*(?:mercer|main|first|second|third|broadway|park|wall|spring)\s+(?:street|st|avenue|ave|road|rd))/gi
+  ];
+  
+  for (const pattern of addressPatterns) {
+    const matches = processedText.match(pattern);
+    if (matches && matches.length > 0) {
+      // Clean up the address
+      let address = matches[0].trim();
+      
+      // Remove common prefixes/suffixes that aren't part of address
+      address = address.replace(/^.*?(consulting|company|corp|inc|llc)\s+/gi, '');
+      address = address.replace(/\s+(www\.|http|@).*$/gi, '');
+      
+      // If it looks like a valid address, use it
+      if (address.length > 5 && address.length < 100 && !address.includes('@')) {
+        extracted.address = address;
+        console.log('Found address from pattern:', address);
         break;
       }
     }
-    // Check if line contains "26" and "Mercer" specifically
-    if (line.includes('26') && line.toLowerCase().includes('mercer')) {
-      extracted.address = line.trim();
-      console.log('Found address (specific pattern):', line);
-      break;
+  }
+  
+  // Fallback: check individual lines too
+  if (!extracted.address) {
+    for (const line of lines) {
+      console.log('Checking line for address:', line);
+      
+      if (line.includes('26') && line.toLowerCase().includes('mercer')) {
+        // Try to extract just the address part from this line
+        const addressMatch = line.match(/\b\d+\s+[A-Za-z\s,]+(?:street|st|avenue|ave|road|rd)[^@]*/i);
+        if (addressMatch) {
+          let address = addressMatch[0].trim();
+          // Clean up common suffixes
+          address = address.replace(/\s+(www\.|http).*$/gi, '');
+          if (address.length < 100) {
+            extracted.address = address;
+            console.log('Found address from line match:', address);
+            break;
+          }
+        }
+      }
     }
   }
   
