@@ -261,17 +261,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // OCR processing endpoint
   app.post("/api/ocr/process", async (req, res) => {
     try {
-      const { text, confidence } = req.body;
+      const { tesseractResult, imageData } = req.body;
+      const { text, confidence } = tesseractResult;
+      
+      // Use Google Vision API fallback if Tesseract confidence is low
+      let finalText = text;
+      let finalConfidence = confidence;
+      let method = 'tesseract';
+      let fallbackUsed = false;
+      
+      if (confidence < 85 && visionService.isAvailable()) {
+        try {
+          const visionResult = await visionService.extractText(imageData);
+          if (visionResult.confidence > confidence) {
+            finalText = visionResult.text;
+            finalConfidence = visionResult.confidence;
+            method = 'google-vision';
+            fallbackUsed = true;
+          }
+        } catch (visionError) {
+          console.log("Vision API fallback failed, using Tesseract result:", visionError);
+        }
+      }
       
       // Basic contact field extraction
-      const extractedData = extractContactFields(text);
+      const extractedData = extractContactFields(finalText);
       
       res.json({
         extractedData,
-        confidence,
-        rawText: text
+        confidence: finalConfidence,
+        rawText: finalText,
+        method,
+        fallbackUsed
       });
     } catch (error) {
+      console.error("OCR processing error:", error);
       res.status(500).json({ error: "Failed to process OCR data" });
     }
   });
