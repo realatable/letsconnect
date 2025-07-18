@@ -551,6 +551,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         to: contact.email!,
         subject: emailTemplate.subject,
         body: emailTemplate.body,
+        plainTextBody: emailTemplate.plainTextBody,
         attachments: attachments.length > 0 ? attachments : undefined
       };
       
@@ -1073,52 +1074,61 @@ async function generateAIQuote(): Promise<string> {
 function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, hasOAuthAccount: boolean = false) {
   const firstName = contact.name?.split(' ')[0] || 'there';
   
-  // Build footer components
+  // Build footer components for both HTML and plain text
   const footerLines = [];
+  const plainTextFooterLines = [];
   
-  // First line: Name | LinkedIn (with URL inline)
+  // First line: Name | LinkedIn
   let firstLine = profile.fullName || 'Your Name';
+  let plainFirstLine = firstLine;
   if (profile.linkedin) {
-    // Ensure LinkedIn URL has http/https prefix
     const linkedinUrl = profile.linkedin.startsWith('http') ? profile.linkedin : `https://${profile.linkedin}`;
     firstLine += ` | LinkedIn: <a href="${linkedinUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.linkedin}</a>`;
+    plainFirstLine += ` | LinkedIn: ${linkedinUrl}`;
   }
   footerLines.push(firstLine);
+  plainTextFooterLines.push(plainFirstLine);
   
   // Second line: Company | Job Title
   if (profile.company || profile.title) {
     const secondLine = [profile.company, profile.title].filter(Boolean).join(' | ');
-    if (secondLine) footerLines.push(secondLine);
+    if (secondLine) {
+      footerLines.push(secondLine);
+      plainTextFooterLines.push(secondLine);
+    }
   }
   
-  // Third line: Website (with URL inline)
+  // Third line: Website
   if (profile.website) {
-    // Ensure website URL has http/https prefix
     const websiteUrl = profile.website.startsWith('http') ? profile.website : `https://${profile.website}`;
     footerLines.push(`Website: <a href="${websiteUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.website}</a>`);
+    plainTextFooterLines.push(`Website: ${websiteUrl}`);
   }
   
-  // Fourth line: Resource URL - always show if available (can be in addition to file attachment)
+  // Fourth line: Resource URL
   if (profile.leadMagnetUrl) {
-    // Ensure resource URL has http/https prefix
     const resourceUrl = profile.leadMagnetUrl.startsWith('http') ? profile.leadMagnetUrl : `https://${profile.leadMagnetUrl}`;
     footerLines.push(`Resource: <a href="${resourceUrl}" target="_blank" style="color: #0066cc; text-decoration: underline;">${profile.leadMagnetUrl}</a>`);
+    plainTextFooterLines.push(`Resource: ${resourceUrl}`);
   }
   
-  // Fifth line: Book a Meeting CTA - always show if available
+  // Fifth line: Book a Meeting CTA
   if (profile.bookMeetingUrl) {
-    // Ensure meeting URL has http/https prefix
     const meetingUrl = profile.bookMeetingUrl.startsWith('http') ? profile.bookMeetingUrl : `https://${profile.bookMeetingUrl}`;
     footerLines.push(`<a href="${meetingUrl}" target="_blank" style="color: #0099AE; text-decoration: underline; font-weight: bold;">📅 Book a Meeting</a>`);
+    plainTextFooterLines.push(`📅 Book a Meeting: ${meetingUrl}`);
   }
   
-  // Add note about attachment only for OAuth accounts (where attachments work automatically)
+  // Add note about attachment
   let attachmentNote = '';
+  let plainAttachmentNote = '';
   if (profile.leadMagnetFile && hasOAuthAccount) {
     attachmentNote = '<br><br>P.S. I\'ve attached a helpful resource for you!';
+    plainAttachmentNote = '\n\nP.S. I\'ve attached a helpful resource for you!';
   }
   
   const footer = footerLines.join('<br>');
+  const plainFooter = plainTextFooterLines.join('\n');
   
   return {
     subject: "Great connecting with you!",
@@ -1127,7 +1137,16 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
       <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
       <p><em>Inspirational Quote:</em><br>${aiQuote}</p>
       <p>Warm regards,<br>${footer}${attachmentNote}</p>
-    </body></html>`
+    </body></html>`,
+    plainTextBody: `Hi ${firstName},
+
+It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.
+
+Inspirational Quote:
+${aiQuote}
+
+Warm regards,
+${plainFooter}${plainAttachmentNote}`
   };
 }
 

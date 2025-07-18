@@ -5,6 +5,7 @@ import type { EmailAccount } from '@shared/schema';
 interface EmailContent {
   subject: string;
   body: string;
+  plainTextBody?: string;
   to: string;
   attachments?: Array<{
     filename: string;
@@ -232,15 +233,13 @@ export class EmailService {
 
   // Create mailto URL as fallback
   generateMailtoUrl(emailContent: EmailContent): string {
-    // For mailto, we need to handle links differently since HTML isn't supported
-    let plainTextBody = emailContent.body
+    // Use provided plain text body, or fall back to stripping HTML from body
+    let plainTextBody = emailContent.plainTextBody || emailContent.body
       .replace(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g, '$2: $1') // Convert links to "Text: URL"
       .replace(/<i>([^<]*)<\/i>/g, '$1') // Remove italic tags
       .replace(/<[^>]*>/g, '') // Strip remaining HTML tags
       .replace(/\n\s*\n/g, '\n\n') // Clean up multiple newlines
       .trim();
-
-    // Don't add attachment note in email body for mailto - this will be handled by frontend notification
 
     // Use manual encoding to control how spaces and special characters are handled
     const encodedTo = encodeURIComponent(emailContent.to);
