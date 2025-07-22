@@ -184,8 +184,22 @@ export class EmailService {
       // Attachment parts
       emailContent.attachments.forEach(attachment => {
         message.push(`--${boundary}`);
-        message.push(`Content-Type: application/pdf; name="${attachment.filename}"`);
-        message.push(`Content-Disposition: attachment; filename="${attachment.filename}"`);
+        
+        // Determine content type based on filename
+        const filename = attachment.filename || 'attachment';
+        let contentType = 'application/octet-stream';
+        if (filename.match(/\.(jpg|jpeg)$/i)) {
+          contentType = 'image/jpeg';
+        } else if (filename.match(/\.png$/i)) {
+          contentType = 'image/png';
+        } else if (filename.match(/\.gif$/i)) {
+          contentType = 'image/gif';
+        } else if (filename.match(/\.pdf$/i)) {
+          contentType = 'application/pdf';
+        }
+        
+        message.push(`Content-Type: ${contentType}; name="${filename}"`);
+        message.push(`Content-Disposition: attachment; filename="${filename}"`);
         message.push('Content-Transfer-Encoding: base64');
         message.push('');
         message.push(attachment.content || ''); // Base64 content
@@ -214,16 +228,31 @@ export class EmailService {
       const activeAccount = await storage.getActiveEmailAccount();
       
       if (activeAccount && activeAccount.provider === 'gmail') {
+        // Prepare attachments if screenshot provided
+        let attachments;
+        if (params.attachmentPath) {
+          try {
+            const fs = await import('fs');
+            const fileBuffer = fs.readFileSync(params.attachmentPath);
+            const base64Content = fileBuffer.toString('base64');
+            
+            attachments = [{
+              filename: params.attachmentPath.split('/').pop() || 'screenshot.jpg',
+              content: base64Content,
+              path: params.attachmentPath
+            }];
+          } catch (error) {
+            console.error('Error reading attachment file:', error);
+            // Continue without attachment if file can't be read
+          }
+        }
+
         // Send via Gmail API
         const emailContent: EmailContent = {
           to: params.to,
           subject: params.subject,
           body: `<pre>${params.content}</pre>`, // Use pre tag to preserve formatting
-          attachments: params.attachmentPath ? [{
-            filename: params.attachmentPath.split('/').pop() || 'screenshot.jpg',
-            content: '', // Will be filled by the email sending logic
-            path: params.attachmentPath
-          }] : undefined
+          attachments
         };
 
         await this.sendEmail(emailContent);

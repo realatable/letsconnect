@@ -127,6 +127,10 @@ Preferred communication style: Simple, everyday language.
 ✓ Created floating help button for easy access
 ✓ Added FAQ section placeholder for future expansion
 ✓ Help page positioned after My Card in navigation flow as requested
+✓ Added optional email field for user replies above Submit button
+✓ Implemented backend support ticket submission to support@realatable.io
+✓ Fixed attachment handling in email service for proper image attachments
+✓ Support tickets now include all form data and properly attach screenshots
 
 ## Recent Changes (July 16, 2025)
 
