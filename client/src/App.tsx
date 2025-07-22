@@ -10,6 +10,7 @@ import Camera from "@/pages/camera";
 import Contacts from "@/pages/contacts";
 import ContactDetail from "@/pages/contact-detail";
 import MyCard from "@/pages/my-card";
+import Help from "@/pages/help";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/contacts" component={Contacts} />
       <Route path="/contact/:id" component={ContactDetail} />
       <Route path="/my-card" component={MyCard} />
+      <Route path="/help" component={Help} />
       <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>

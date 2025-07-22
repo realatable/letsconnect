@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Camera, Users, CreditCard, Home } from "lucide-react";
+import { Camera, Users, CreditCard, Home, HelpCircle } from "lucide-react";
 
 export default function BottomNavigation() {
   const [location, setLocation] = useLocation();
@@ -10,6 +10,7 @@ export default function BottomNavigation() {
     { path: "/contacts", icon: Users, label: "Contacts" },
     { path: "/camera", icon: Camera, label: "Scan" },
     { path: "/my-card", icon: CreditCard, label: "My Card" },
+    { path: "/help", icon: HelpCircle, label: "Help" },
   ];
 
   return (
