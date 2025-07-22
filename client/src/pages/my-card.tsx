@@ -8,6 +8,8 @@ import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
 import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/hooks/use-trial";
+import { queryClient } from "@/lib/queryClient";
+import ProfileAvatar from "@/components/profile-avatar";
 import type { UserProfile } from "@/types/contact";
 
 export default function MyCard() {
@@ -80,10 +82,18 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
         {/* Card Preview */}
         <div className="bg-gradient-to-br from-primary to-primary/80 rounded-2xl p-6 text-primary-foreground mb-6 shadow-lg">
           <div className="text-center">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-3xl font-bold">
-                {profile?.fullName?.[0]?.toUpperCase() || 'Y'}
-              </span>
+            <div className="mx-auto mb-4">
+              <ProfileAvatar 
+                name={profile?.fullName}
+                profileImage={profile?.profileImage}
+                size="xl"
+                editable={true}
+                uploadEndpoint="/api/profile/image"
+                onImageUpdate={() => {
+                  queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
+                }}
+                className="bg-white/20 text-primary-foreground border-2 border-white/30"
+              />
             </div>
             <h2 className="font-oswald text-2xl font-bold mb-1">
               {profile?.fullName || 'Your Name'}

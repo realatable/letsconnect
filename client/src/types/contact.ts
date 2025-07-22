@@ -12,6 +12,7 @@ export interface Contact {
   isVerified?: boolean;
   rawOcrData?: any;
   ocrConfidence?: number;
+  profileImage?: string;
 }
 
 export interface UserProfile {
@@ -26,6 +27,7 @@ export interface UserProfile {
   leadMagnetUrl?: string;
   leadMagnetFile?: string;
   bookMeetingUrl?: string;
+  profileImage?: string;
 }
 
 export interface Subscription {

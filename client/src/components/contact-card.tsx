@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Share, Download, Mail, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCSV } from "@/lib/csv-export";
+import ProfileAvatar from "@/components/profile-avatar";
 import type { Contact } from "@/types/contact";
 
 interface ContactCardProps {
@@ -63,31 +64,38 @@ export default function ContactCard({ contact }: ContactCardProps) {
     <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow p-4 border border-gray-100">
       <div className="flex items-start justify-between">
         <div 
-          className="flex-1 cursor-pointer"
+          className="flex items-start space-x-3 flex-1 cursor-pointer"
           onClick={() => setLocation(`/contact/${contact.id}`)}
         >
-          <h3 className="font-oswald text-lg font-semibold text-gray-900">
-            {contact.name || 'Unknown Contact'}
-          </h3>
-          {contact.title && (
-            <p className="text-gray-700 text-sm">{contact.title}</p>
-          )}
-          {contact.company && (
-            <p className="text-gray-700 text-sm font-medium">{contact.company}</p>
-          )}
-          <div className="mt-2 space-y-1">
-            {contact.email && (
-              <p className="text-gray-600 text-sm flex items-center">
-                <Mail className="mr-2 w-4 h-4" />
-                <span>{contact.email}</span>
-              </p>
+          <ProfileAvatar 
+            name={contact.name}
+            profileImage={contact.profileImage}
+            size="md"
+          />
+          <div className="flex-1">
+            <h3 className="font-oswald text-lg font-semibold text-gray-900">
+              {contact.name || 'Unknown Contact'}
+            </h3>
+            {contact.title && (
+              <p className="text-gray-700 text-sm">{contact.title}</p>
             )}
-            {contact.phone && (
-              <p className="text-gray-600 text-sm flex items-center">
-                <Phone className="mr-2 w-4 h-4" />
-                <span>{contact.phone}</span>
-              </p>
+            {contact.company && (
+              <p className="text-gray-700 text-sm font-medium">{contact.company}</p>
             )}
+            <div className="mt-2 space-y-1">
+              {contact.email && (
+                <p className="text-gray-600 text-sm flex items-center">
+                  <Mail className="mr-2 w-4 h-4" />
+                  <span>{contact.email}</span>
+                </p>
+              )}
+              {contact.phone && (
+                <p className="text-gray-600 text-sm flex items-center">
+                  <Phone className="mr-2 w-4 h-4" />
+                  <span>{contact.phone}</span>
+                </p>
+              )}
+            </div>
           </div>
         </div>
         

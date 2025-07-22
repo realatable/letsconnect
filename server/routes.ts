@@ -86,6 +86,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Profile image upload endpoint
+  app.post('/api/profile/image', upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No image uploaded' });
+      }
+
+      // Validate image file types
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(req.file.mimetype)) {
+        return res.status(400).json({ error: 'Invalid file type. Please upload a JPEG, PNG, GIF, or WebP image.' });
+      }
+
+      // Update profile with the uploaded image filename
+      await storage.updateUserProfile({
+        profileImage: req.file.filename
+      });
+
+      console.log('Profile image uploaded successfully:', req.file.filename);
+      
+      res.json({ 
+        filename: req.file.filename,
+        message: 'Profile image uploaded successfully' 
+      });
+    } catch (error) {
+      console.error('Profile image upload error:', error);
+      res.status(500).json({ error: 'Failed to upload profile image' });
+    }
+  });
+
+  // Contact image upload endpoint
+  app.post('/api/contacts/:id/image', upload.single('image'), async (req, res) => {
+    try {
+      const contactId = parseInt(req.params.id);
+      
+      if (!req.file) {
+        return res.status(400).json({ error: 'No image uploaded' });
+      }
+
+      // Validate image file types
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(req.file.mimetype)) {
+        return res.status(400).json({ error: 'Invalid file type. Please upload a JPEG, PNG, GIF, or WebP image.' });
+      }
+
+      // Update contact with profile image
+      await storage.updateContact(contactId, { profileImage: req.file.filename });
+      
+      console.log('Contact profile image uploaded successfully:', req.file.filename);
+      
+      res.json({ 
+        filename: req.file.filename,
+        message: 'Contact profile image uploaded successfully' 
+      });
+    } catch (error) {
+      console.error('Contact profile image upload error:', error);
+      res.status(500).json({ error: 'Failed to upload contact profile image' });
+    }
+  });
+
   // QR URL Content Fetching endpoint
   app.post("/api/qr/fetch-content", async (req, res) => {
     try {

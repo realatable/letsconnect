@@ -20,6 +20,7 @@ export const userProfiles = pgTable("user_profiles", {
   leadMagnetUrl: text("lead_magnet_url"),
   leadMagnetFile: text("lead_magnet_file"), // Store file path or URL to uploaded file
   bookMeetingUrl: text("book_meeting_url"), // CTA button for booking meetings
+  profileImage: text("profile_image"), // Store profile image file path
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -38,6 +39,7 @@ export const contacts = pgTable("contacts", {
   isVerified: boolean("is_verified").default(false),
   rawOcrData: json("raw_ocr_data"),
   ocrConfidence: integer("ocr_confidence"),
+  profileImage: text("profile_image"), // Store contact profile image file path
 });
 
 export const subscriptions = pgTable("subscriptions", {

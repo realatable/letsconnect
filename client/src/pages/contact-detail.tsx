@@ -13,6 +13,7 @@ import { generateVCard } from "@/lib/vcard";
 import { downloadCSV } from "@/lib/csv-export";
 import QRGenerator from "@/lib/qr-generator";
 import { offlineEmailManager } from "@/lib/offline-email";
+import ProfileAvatar from "@/components/profile-avatar";
 import type { Contact } from "@/types/contact";
 
 export default function ContactDetail() {
@@ -222,10 +223,19 @@ export default function ContactDetail() {
         </div>
         
         <div className="text-center">
-          <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl font-bold">
-              {(isEditing ? editData.name : contact.name)?.[0]?.toUpperCase() || '?'}
-            </span>
+          <div className="mx-auto mb-4">
+            <ProfileAvatar 
+              name={isEditing ? editData.name : contact.name}
+              profileImage={contact.profileImage}
+              size="xl"
+              editable={true}
+              uploadEndpoint={`/api/contacts/${contact.id}/image`}
+              onImageUpdate={() => {
+                queryClient.invalidateQueries({ queryKey: ['/api/contacts', id] });
+                queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+              }}
+              className="bg-white/20 text-primary-foreground border-2 border-white/30"
+            />
           </div>
           {isEditing ? (
             <div className="space-y-2">
