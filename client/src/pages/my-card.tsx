@@ -82,7 +82,7 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
         {/* Card Preview */}
         <div className="bg-gradient-to-br from-primary to-primary/80 rounded-2xl p-6 text-primary-foreground mb-6 shadow-lg">
           <div className="text-center">
-            <div className="mx-auto mb-4">
+            <div className="flex justify-center mb-4">
               <ProfileAvatar 
                 name={profile?.fullName}
                 profileImage={profile?.profileImage}

@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
@@ -15,6 +16,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
   }
+
+  // Serve static files from uploads directory
+  app.use('/uploads', express.static(uploadDir));
   
   const multerStorage = multer.diskStorage({
     destination: (req, file, cb) => {

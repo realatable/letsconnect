@@ -223,7 +223,7 @@ export default function ContactDetail() {
         </div>
         
         <div className="text-center">
-          <div className="mx-auto mb-4">
+          <div className="flex justify-center mb-4">
             <ProfileAvatar 
               name={isEditing ? editData.name : contact.name}
               profileImage={contact.profileImage}
