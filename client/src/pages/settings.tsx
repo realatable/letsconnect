@@ -143,9 +143,9 @@ export default function Settings() {
     }
   });
 
-  const connectEmailAccount = async (provider: 'google' | 'microsoft') => {
+  const connectGoogleAccount = async () => {
     try {
-      const response = await fetch(`/api/auth/${provider}`);
+      const response = await fetch('/api/auth/google');
       const { authUrl } = await response.json();
       
       // Open OAuth popup
@@ -156,14 +156,14 @@ export default function Settings() {
         if (event.source === popup) {
           if (event.data.success) {
             toast({ 
-              title: `${provider === 'google' ? 'Gmail' : 'Outlook'} connected successfully!`,
+              title: "Gmail connected successfully!",
               description: "You can now send emails directly from the app."
             });
             // Refresh email accounts
             queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
           } else {
             toast({ 
-              title: `Failed to connect ${provider === 'google' ? 'Gmail' : 'Outlook'}`, 
+              title: "Failed to connect Gmail", 
               description: event.data.error || "Please try again.",
               variant: "destructive" 
             });
@@ -186,7 +186,7 @@ export default function Settings() {
       
     } catch (error) {
       toast({ 
-        title: `Failed to connect ${provider === 'google' ? 'Gmail' : 'Outlook'}`, 
+        title: "Failed to connect Gmail", 
         variant: "destructive" 
       });
     }
@@ -561,8 +561,7 @@ export default function Settings() {
                     <div>
                       <p className="font-medium">{account.email}</p>
                       <p className="text-sm text-muted-foreground">
-                        {account.provider === 'gmail' ? 'Gmail' : 'Outlook'} 
-                        {account.isActive && ' (Active)'}
+                        Gmail{account.isActive && ' (Active)'}
                       </p>
                     </div>
                   </div>
@@ -585,24 +584,16 @@ export default function Settings() {
             <div className="flex space-x-3">
               <Button
                 variant="outline"
-                onClick={() => connectEmailAccount('google')}
+                onClick={connectGoogleAccount}
                 className="flex items-center space-x-2"
               >
                 <Plus className="h-4 w-4" />
                 <span>Connect Gmail</span>
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => connectEmailAccount('microsoft')}
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Connect Outlook</span>
-              </Button>
             </div>
             {emailAccounts.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Connect your Gmail or Outlook account to send emails directly. 
+                Connect your Gmail account to send emails directly. 
                 If no account is connected, the app will open your default email client.
               </p>
             )}

@@ -46,27 +46,7 @@ export class EmailService {
     });
   }
 
-  async getMicrosoftAuthUrl(): Promise<string> {
-    // Microsoft Graph OAuth URL
-    const clientId = process.env.MICROSOFT_CLIENT_ID;
-    
-    // Use production domain when available, otherwise development domain
-    const baseUrl = process.env.REPLIT_DOMAINS 
-      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
-      : process.env.REPLIT_DEV_DOMAIN 
-        ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
-        : 'http://localhost:5000';
-    
-    const redirectUri = `${baseUrl}/auth/microsoft/callback`;
-    const scopes = 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/User.Read';
-    
-    return `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?` +
-      `client_id=${clientId}&` +
-      `response_type=code&` +
-      `redirect_uri=${encodeURIComponent(redirectUri)}&` +
-      `scope=${encodeURIComponent(scopes)}&` +
-      `response_mode=query`;
-  }
+
 
   // Handle OAuth callbacks
   async handleGoogleCallback(code: string): Promise<EmailAccount> {
@@ -106,7 +86,7 @@ export class EmailService {
       return emailAccount;
     } catch (error) {
       console.error('Detailed OAuth error:', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         code: code.substring(0, 20) + '...',
         timestamp: new Date().toISOString()
       });
@@ -114,50 +94,7 @@ export class EmailService {
     }
   }
 
-  async handleMicrosoftCallback(code: string): Promise<EmailAccount> {
-    // Exchange code for tokens
-    const tokenUrl = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
-    
-    // Use production domain when available, otherwise development domain
-    const baseUrl = process.env.REPLIT_DOMAINS 
-      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
-      : process.env.REPLIT_DEV_DOMAIN 
-        ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
-        : 'http://localhost:5000';
-    
-    const redirectUri = `${baseUrl}/auth/microsoft/callback`;
-    
-    const tokenResponse = await fetch(tokenUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: process.env.MICROSOFT_CLIENT_ID!,
-        client_secret: process.env.MICROSOFT_CLIENT_SECRET!,
-        code,
-        redirect_uri: redirectUri,
-        grant_type: 'authorization_code',
-      }),
-    });
-    
-    const tokens = await tokenResponse.json();
-    
-    // Get user info
-    const userResponse = await fetch('https://graph.microsoft.com/v1.0/me', {
-      headers: { Authorization: `Bearer ${tokens.access_token}` },
-    });
-    const userInfo = await userResponse.json();
-    
-    // Store in database
-    const emailAccount = await storage.createEmailAccount({
-      provider: 'outlook',
-      email: userInfo.userPrincipalName,
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token || null,
-      tokenExpiry: tokens.expires_in ? new Date(Date.now() + tokens.expires_in * 1000) : null,
-    });
-    
-    return emailAccount;
-  }
+
 
   // Send emails via OAuth
   async sendViaGmail(emailContent: EmailContent, account: EmailAccount): Promise<boolean> {
@@ -186,50 +123,7 @@ export class EmailService {
     }
   }
 
-  async sendViaOutlook(emailContent: EmailContent, account: EmailAccount): Promise<boolean> {
-    try {
-      const emailPayload: any = {
-        message: {
-          subject: emailContent.subject,
-          body: {
-            contentType: 'HTML',
-            content: emailContent.body, // Don't add extra <br> tags since body already has HTML
-          },
-          toRecipients: [
-            {
-              emailAddress: {
-                address: emailContent.to,
-              },
-            },
-          ],
-        },
-      };
 
-      // Add attachments if present
-      if (emailContent.attachments && emailContent.attachments.length > 0) {
-        emailPayload.message.attachments = emailContent.attachments.map(attachment => ({
-          '@odata.type': '#microsoft.graph.fileAttachment',
-          name: attachment.filename,
-          contentType: 'application/pdf',
-          contentBytes: attachment.content // Base64 content
-        }));
-      }
-
-      const response = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${account.accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(emailPayload),
-      });
-
-      return response.ok;
-    } catch (error) {
-      console.error('Outlook send error:', error);
-      return false;
-    }
-  }
 
   // Create mailto URL as fallback
   generateMailtoUrl(emailContent: EmailContent): string {
@@ -253,17 +147,11 @@ export class EmailService {
   async sendEmail(emailContent: EmailContent): Promise<{ success: boolean; method: string; url?: string }> {
     const activeAccount = await storage.getActiveEmailAccount();
     
-    if (activeAccount) {
-      let success = false;
-      
-      if (activeAccount.provider === 'gmail') {
-        success = await this.sendViaGmail(emailContent, activeAccount);
-      } else if (activeAccount.provider === 'outlook') {
-        success = await this.sendViaOutlook(emailContent, activeAccount);
-      }
+    if (activeAccount && activeAccount.provider === 'gmail') {
+      const success = await this.sendViaGmail(emailContent, activeAccount);
       
       if (success) {
-        return { success: true, method: activeAccount.provider };
+        return { success: true, method: 'gmail' };
       }
     }
     

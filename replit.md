@@ -98,6 +98,14 @@ Preferred communication style: Simple, everyday language.
 ✓ Improved address extraction patterns specifically targeting "26 Mercer Street" format
 ✓ Enhanced debugging for OCR address extraction from continuous text lines
 
+### Outlook Integration Removal (July 22, 2025)
+✓ Removed all Microsoft/Outlook OAuth integration from the application
+✓ Simplified email system to Gmail OAuth and mailto fallback only
+✓ Removed @azure/msal-node and passport-microsoft dependencies
+✓ Updated Settings page to show only Gmail connection option
+✓ Streamlined authentication flow for single OAuth provider
+✓ Cleaned up server routes and email service methods
+
 ## Recent Changes (July 16, 2025)
 
 ### Export System Enhancement
