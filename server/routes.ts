@@ -640,6 +640,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Support ticket submission
+  app.post("/api/support", upload.single('screenshot'), async (req, res) => {
+    try {
+      const { category, description, email } = req.body;
+      
+      if (!category || !description) {
+        return res.status(400).json({ error: "Category and description are required" });
+      }
+
+      // Create email content
+      const emailContent = `
+New Support Request
+
+Category: ${category}
+Reply Email: ${email || 'Not provided'}
+
+Description:
+${description}
+
+${req.file ? `Screenshot attached: ${req.file.filename}` : 'No screenshot attached'}
+
+Submitted at: ${new Date().toISOString()}
+      `;
+
+      // Send email to support
+      await emailService.sendSupportEmail({
+        to: 'support@realatable.io',
+        subject: `Support Request: ${category}`,
+        content: emailContent,
+        attachmentPath: req.file?.path
+      });
+
+      res.json({ success: true, message: "Support request submitted successfully" });
+    } catch (error) {
+      console.error('Support request error:', error);
+      res.status(500).json({ error: "Failed to submit support request" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

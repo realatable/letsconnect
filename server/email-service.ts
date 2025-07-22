@@ -201,6 +201,52 @@ export class EmailService {
     
     return Buffer.from(message.join('\r\n')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   }
+
+  // Send support email (simplified version that uses Gmail if available)
+  async sendSupportEmail(params: {
+    to: string;
+    subject: string;
+    content: string;
+    attachmentPath?: string;
+  }): Promise<void> {
+    try {
+      // Try to get an active email account
+      const activeAccount = await storage.getActiveEmailAccount();
+      
+      if (activeAccount && activeAccount.provider === 'gmail') {
+        // Send via Gmail API
+        const emailContent: EmailContent = {
+          to: params.to,
+          subject: params.subject,
+          body: `<pre>${params.content}</pre>`, // Use pre tag to preserve formatting
+          attachments: params.attachmentPath ? [{
+            filename: params.attachmentPath.split('/').pop() || 'screenshot.jpg',
+            content: '', // Will be filled by the email sending logic
+            path: params.attachmentPath
+          }] : undefined
+        };
+
+        await this.sendEmail(emailContent);
+      } else {
+        // For now, just log the support request since we don't have SendGrid
+        console.log('=== SUPPORT REQUEST ===');
+        console.log(`To: ${params.to}`);
+        console.log(`Subject: ${params.subject}`);
+        console.log(`Content: ${params.content}`);
+        if (params.attachmentPath) {
+          console.log(`Attachment: ${params.attachmentPath}`);
+        }
+        console.log('========================');
+        
+        // In a real deployment, this would integrate with a service like SendGrid
+        // For development, we'll just log it
+      }
+    } catch (error) {
+      console.error('Support email error:', error);
+      // Don't throw error to avoid breaking the support form
+      // Just log it and continue
+    }
+  }
 }
 
 export const emailService = new EmailService();

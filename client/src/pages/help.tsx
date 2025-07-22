@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Help() {
@@ -12,6 +13,7 @@ export default function Help() {
   const { toast } = useToast();
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
+  const [email, setEmail] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -55,9 +57,22 @@ export default function Help() {
     setIsSubmitting(true);
 
     try {
-      // In a real app, this would send the support request to a backend
-      // For now, we'll just show a success message
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      const formData = new FormData();
+      formData.append('category', category);
+      formData.append('description', description);
+      formData.append('email', email);
+      if (screenshot) {
+        formData.append('screenshot', screenshot);
+      }
+
+      const response = await fetch('/api/support', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit support request');
+      }
 
       toast({
         title: "Support request submitted!",
@@ -67,6 +82,7 @@ export default function Help() {
       // Reset form
       setCategory("");
       setDescription("");
+      setEmail("");
       setScreenshot(null);
       
       // Clear file input
@@ -74,6 +90,7 @@ export default function Help() {
       if (fileInput) fileInput.value = '';
 
     } catch (error) {
+      console.error('Support request error:', error);
       toast({
         title: "Failed to submit",
         description: "Please try again later",
@@ -184,6 +201,20 @@ export default function Help() {
                     Selected: {screenshot.name}
                   </p>
                 )}
+              </div>
+
+              {/* Email Field */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  📧 Your email (optional for reply)
+                </label>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="your.email@example.com"
+                  className="w-full"
+                />
               </div>
 
               {/* Submit Button */}
