@@ -419,7 +419,7 @@ export default function Settings() {
                 <p>Hi {"{{firstName}}"},</p>
                 <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
                 <p className="italic">Inspirational Quote:</p>
-                <p className="italic text-gray-700">"Success is not final, failure is not fatal: it is the courage to continue that counts." - Winston Churchill</p>
+                <p className="italic">"The path to your dreams is paved with small, consistent steps forward."</p>
                 <p>Warm regards,</p>
                 <div className="space-y-1">
                   {/* First line: Name | LinkedIn */}
