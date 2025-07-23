@@ -141,6 +141,7 @@ Preferred communication style: Simple, everyday language.
 ✓ Fixed missing inspirational quote value in Email Template Preview
 ✓ Replaced placeholder text with actual sample quote for better user preview
 ✓ Email template now shows complete preview including inspirational quote content
+✓ Fixed FAQ answers to correctly state that email messages and inspirational quotes are pre-defined and not customizable
 
 ## Recent Changes (July 16, 2025)
 

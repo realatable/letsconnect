@@ -43,8 +43,8 @@ const faqData = [
       },
       {
         question: "✍️ Can I edit the email content?",
-        answer: "Yes! Go to Settings → Email Template to customize your message, signature, lead magnet, and inspirational quotes that make your emails memorable.",
-        actionButton: { text: "Edit Templates", link: "/settings" }
+        answer: "The message and inspirational quotes are not customizable. They are pre-defined. However, you can customize your signature, lead magnet links, and personal information in Settings.",
+        actionButton: { text: "📧 Go to Settings", link: "/settings" }
       }
     ]
   },
@@ -102,8 +102,8 @@ const faqData = [
     questions: [
       {
         question: "🎨 How do I change the inspirational quote in emails?",
-        answer: "Go to Settings → Email Template. You can customize the inspirational quotes, personal message, lead magnet attachments, and signature links.",
-        actionButton: { text: "Customize Emails", link: "/settings" }
+        answer: "The message and inspirational quotes are not customizable. They are pre-defined. However, you can customize your signature, lead magnet links, and personal information in Settings.",
+        actionButton: { text: "📧 Go to Settings", link: "/settings" }
       },
       {
         question: "🖊️ Can I edit contact info later?",
