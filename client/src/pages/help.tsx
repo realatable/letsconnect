@@ -506,16 +506,7 @@ export default function Help() {
           </Card>
         )}
 
-        {/* Floating Help Button */}
-        <div className="fixed bottom-20 right-4">
-          <Button
-            size="icon"
-            className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          >
-            <HelpCircle className="h-5 w-5" />
-          </Button>
-        </div>
+        
       </div>
     </div>
   );
