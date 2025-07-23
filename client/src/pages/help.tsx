@@ -291,7 +291,7 @@ export default function Help() {
             onClick={() => setActiveView("support")}
             className="flex-1"
           >
-            📞 Contact Support
+            💬 Contact Support
           </Button>
         </div>
 
