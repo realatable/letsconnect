@@ -1,12 +1,118 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, Camera, HelpCircle, Upload } from "lucide-react";
+import { ArrowLeft, Camera, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+
+// FAQ data structure
+const faqData = [
+  {
+    category: "Getting Started",
+    emoji: "🟩",
+    questions: [
+      {
+        question: "📸 How do I scan a business card?",
+        answer: "To scan, tap the gold **Start Scanning** button on the Home tab. Hold the card inside the frame and tap the capture button. OCR will extract contact details automatically.",
+        actionButton: { text: "Go to Scan", link: "/camera" }
+      },
+      {
+        question: "📝 What if the OCR doesn't extract the data correctly?",
+        answer: "Tap the contact to **edit** any incorrect fields manually. The app automatically marks edited contacts as verified. You can also retake the photo for better quality.",
+        actionButton: { text: "View Contacts", link: "/contacts" }
+      }
+    ]
+  },
+  {
+    category: "Email Feature",
+    emoji: "✉️",
+    questions: [
+      {
+        question: "📤 How do I send an email?",
+        answer: "Tap a saved contact → click \"Send Email.\" Connect your Gmail account in Settings first for direct sending, or use the mailto fallback for your default email app.",
+        actionButton: { text: "Email Settings", link: "/settings" }
+      },
+      {
+        question: "🚫 Why didn't my email go through?",
+        answer: "If using Gmail integration, check your internet connection. For mailto links, ensure your default email app is configured. Double-check the recipient's email address.",
+        actionButton: { text: "Contact Support", action: "support" }
+      },
+      {
+        question: "✍️ Can I edit the email content?",
+        answer: "Yes! Go to Settings → Email Template to customize your message, signature, lead magnet, and inspirational quotes that make your emails memorable.",
+        actionButton: { text: "Edit Templates", link: "/settings" }
+      }
+    ]
+  },
+  {
+    category: "Troubleshooting", 
+    emoji: "🔧",
+    questions: [
+      {
+        question: "🛑 What should I do if the scan fails?",
+        answer: "Make sure the card is well-lit, flat, and fully visible in the camera frame. Clean your camera lens and try again. You can also upload an image from your gallery.",
+        actionButton: { text: "Try Scanning", link: "/camera" }
+      },
+      {
+        question: "📨 Why is the email bouncing back?",
+        answer: "The recipient's email address might be invalid or their server may be blocking emails. You'll see error notifications if delivery fails. Try contacting them through other means.",
+        actionButton: { text: "Contact Support", action: "support" }
+      }
+    ]
+  },
+  {
+    category: "Billing & Pro Plans",
+    emoji: "💳", 
+    questions: [
+      {
+        question: "💼 How do I upgrade to Pro?",
+        answer: "Currently, all users enjoy a 7-day Pro trial with full access. Pro features include unlimited scanning, exporting, and email sending with AI-generated inspirational quotes.",
+        actionButton: { text: "Check Subscription", link: "/settings" }
+      },
+      {
+        question: "📊 What happens when my trial ends?",
+        answer: "You'll receive notifications before your trial expires. Free users get limited scans (5) and exports (1). Upgrade to Pro for unlimited access to all features.",
+        actionButton: { text: "View Usage", link: "/settings" }
+      }
+    ]
+  },
+  {
+    category: "Data & Privacy",
+    emoji: "🔐",
+    questions: [
+      {
+        question: "🔒 Where is my contact data stored?",
+        answer: "All contact data is securely stored in an encrypted PostgreSQL database. Your data stays private and you can export it anytime as CSV files.",
+        actionButton: { text: "Export Data", link: "/contacts" }
+      },
+      {
+        question: "❌ Is my data shared with third parties?",
+        answer: "No. Your data is never shared with third parties. We use direct API integrations (Gmail, OCR) with no intermediaries accessing your personal information.",
+        actionButton: { text: "Privacy Settings", link: "/settings" }
+      }
+    ]
+  },
+  {
+    category: "Customization",
+    emoji: "🎨",
+    questions: [
+      {
+        question: "🎨 How do I change the inspirational quote in emails?",
+        answer: "Go to Settings → Email Template. You can customize the inspirational quotes, personal message, lead magnet attachments, and signature links.",
+        actionButton: { text: "Customize Emails", link: "/settings" }
+      },
+      {
+        question: "🖊️ Can I edit contact info later?",
+        answer: "Yes! Tap on any contact → \"Edit\" → Make changes → Save. Editing automatically marks contacts as verified and improves future email accuracy.",
+        actionButton: { text: "View Contacts", link: "/contacts" }
+      }
+    ]
+  }
+];
 
 export default function Help() {
   const [, setLocation] = useLocation();
@@ -16,6 +122,50 @@ export default function Help() {
   const [email, setEmail] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeView, setActiveView] = useState<"support" | "faq">("faq");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(
+    new Set(faqData.map(section => section.category))
+  );
+  const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(new Set());
+
+  // Filter FAQs based on search query
+  const filteredFAQs = faqData.map(section => ({
+    ...section,
+    questions: section.questions.filter(q => 
+      q.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      q.answer.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+  })).filter(section => section.questions.length > 0);
+
+  const toggleSection = (category: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(category)) {
+      newExpanded.delete(category);
+    } else {
+      newExpanded.add(category);
+    }
+    setExpandedSections(newExpanded);
+  };
+
+  const toggleQuestion = (questionId: string) => {
+    const newExpanded = new Set(expandedQuestions);
+    if (newExpanded.has(questionId)) {
+      newExpanded.delete(questionId);
+    } else {
+      newExpanded.add(questionId);
+    }
+    setExpandedQuestions(newExpanded);
+  };
+
+  const handleActionClick = (action: any) => {
+    if (action.link) {
+      setLocation(action.link);
+    } else if (action.action === "support") {
+      setActiveView("support");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -102,10 +252,8 @@ export default function Help() {
   };
 
   const handleViewFAQs = () => {
-    toast({
-      title: "FAQs coming soon",
-      description: "We're working on comprehensive help documentation"
-    });
+    setActiveView("faq");
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -121,126 +269,242 @@ export default function Help() {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="font-oswald text-xl font-bold">Help</h1>
+          <h1 className="font-oswald text-xl font-bold">
+            {activeView === "faq" ? "📖 FAQ & Quick Help" : "Help"}
+          </h1>
           <div className="w-10" /> {/* Spacer for centering */}
         </div>
       </div>
 
       <div className="p-4 pb-24">
-        {/* Main Help Card */}
-        <Card className="mb-6">
-          <CardContent className="p-6">
-            <div className="text-center mb-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                🔍 How can we assist you today?
-              </h2>
-            </div>
+        {/* View Toggle Buttons */}
+        <div className="flex gap-2 mb-6">
+          <Button
+            variant={activeView === "faq" ? "default" : "outline"}
+            onClick={() => setActiveView("faq")}
+            className="flex-1"
+          >
+            📚 FAQs
+          </Button>
+          <Button
+            variant={activeView === "support" ? "default" : "outline"}
+            onClick={() => setActiveView("support")}
+            className="flex-1"
+          >
+            📞 Contact Support
+          </Button>
+        </div>
 
-            <div className="space-y-4">
-              {/* Category Selection */}
-              <div>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="technical">Technical Issue</SelectItem>
-                    <SelectItem value="billing">Billing Question</SelectItem>
-                    <SelectItem value="feature">Feature Request</SelectItem>
-                    <SelectItem value="feedback">General Feedback</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  📝 Describe your issue:
-                </label>
-                <Textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Please provide as much detail as possible about your issue or request..."
-                  className="min-h-[120px] resize-none"
-                />
-              </div>
-
-              {/* Screenshot Upload */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  📷 Upload a screenshot (optional)
-                </label>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => document.getElementById('screenshot-input')?.click()}
-                    className="flex-1 flex items-center gap-2"
-                  >
-                    <Upload className="h-4 w-4" />
-                    Choose File
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => document.getElementById('screenshot-input')?.click()}
-                    className="flex-1 flex items-center gap-2"
-                  >
-                    <Camera className="h-4 w-4" />
-                    Take Photo
-                  </Button>
+        {/* FAQ View */}
+        {activeView === "faq" && (
+          <>
+            {/* Search Bar */}
+            <Card className="mb-6">
+              <CardContent className="p-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Input
+                    placeholder="🔍 Search FAQs..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
                 </div>
-                <input
-                  id="screenshot-input"
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-                {screenshot && (
-                  <p className="text-sm text-gray-600 mt-2">
-                    Selected: {screenshot.name}
-                  </p>
-                )}
-              </div>
+              </CardContent>
+            </Card>
 
-              {/* Email Field */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  📧 Your email (optional for reply)
-                </label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your.email@example.com"
-                  className="w-full"
-                />
-              </div>
+            {/* FAQ Sections */}
+            <div className="space-y-4">
+              {filteredFAQs.map((section) => (
+                <Card key={section.category}>
+                  <CardContent className="p-0">
+                    {/* Section Header */}
+                    <Button
+                      variant="ghost"
+                      onClick={() => toggleSection(section.category)}
+                      className="w-full justify-between p-4 h-auto"
+                    >
+                      <span className="text-lg font-semibold text-gray-900">
+                        {section.emoji} {section.category}
+                      </span>
+                      {expandedSections.has(section.category) ? 
+                        <ChevronUp className="h-4 w-4" /> : 
+                        <ChevronDown className="h-4 w-4" />
+                      }
+                    </Button>
 
-              {/* Submit Button */}
-              <Button
-                onClick={handleSubmit}
-                disabled={isSubmitting}
-                className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-3"
-              >
-                {isSubmitting ? "Submitting..." : "Submit"}
-              </Button>
+                    {/* Section Questions */}
+                    {expandedSections.has(section.category) && (
+                      <div className="px-4 pb-4 space-y-2">
+                        {section.questions.map((faq, index) => {
+                          const questionId = `${section.category}-${index}`;
+                          const isExpanded = expandedQuestions.has(questionId);
+                          
+                          return (
+                            <div key={questionId} className="border rounded-lg">
+                              {/* Question */}
+                              <Button
+                                variant="ghost"
+                                onClick={() => toggleQuestion(questionId)}
+                                className="w-full justify-between p-3 h-auto text-left"
+                              >
+                                <span className="text-gray-800">{faq.question}</span>
+                                {isExpanded ? 
+                                  <ChevronUp className="h-3 w-3" /> : 
+                                  <ChevronDown className="h-3 w-3" />
+                                }
+                              </Button>
+
+                              {/* Answer */}
+                              {isExpanded && (
+                                <div className="px-3 pb-3">
+                                  <p className="text-gray-700 mb-3 text-sm leading-relaxed">
+                                    {faq.answer.replace(/\*\*(.*?)\*\*/g, '$1')}
+                                  </p>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => handleActionClick(faq.actionButton)}
+                                    className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                                  >
+                                    {faq.actionButton.text}
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+
+              {/* Still Need Help Section */}
+              <Card className="bg-blue-50 border-blue-200">
+                <CardContent className="p-4 text-center">
+                  <h3 className="font-semibold text-gray-900 mb-2">❓ Still Need Help?</h3>
+                  <div className="space-y-2">
+                    <Button
+                      onClick={() => setActiveView("support")}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      👉 Submit a Help Request
+                    </Button>
+                    <Link href="/">
+                      <Button variant="outline" className="w-full">
+                        👉 Back to Home
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-          </CardContent>
-        </Card>
+          </>
+        )}
 
-        {/* FAQs Section */}
-        <Card>
-          <CardContent className="p-4">
-            <Button
-              variant="link"
-              onClick={handleViewFAQs}
-              className="w-full text-primary hover:text-primary/80 font-medium p-0"
-            >
-              📚 View FAQs / Quick Help →
-            </Button>
-          </CardContent>
-        </Card>
+        {/* Support Request View */}
+        {activeView === "support" && (
+          <Card>
+            <CardContent className="p-6">
+              <div className="text-center mb-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                  🔍 How can we assist you today?
+                </h2>
+              </div>
+
+              <div className="space-y-4">
+                {/* Category Selection */}
+                <div>
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="technical">Technical Issue</SelectItem>
+                      <SelectItem value="billing">Billing Question</SelectItem>
+                      <SelectItem value="feature">Feature Request</SelectItem>
+                      <SelectItem value="feedback">General Feedback</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    📝 Describe your issue:
+                  </label>
+                  <Textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Please provide as much detail as possible about your issue or request..."
+                    className="min-h-[120px] resize-none"
+                  />
+                </div>
+
+                {/* Screenshot Upload */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    📷 Upload a screenshot (optional)
+                  </label>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => document.getElementById('screenshot-input')?.click()}
+                      className="flex-1 flex items-center gap-2"
+                    >
+                      <Upload className="h-4 w-4" />
+                      Choose File
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => document.getElementById('screenshot-input')?.click()}
+                      className="flex-1 flex items-center gap-2"
+                    >
+                      <Camera className="h-4 w-4" />
+                      Take Photo
+                    </Button>
+                  </div>
+                  <input
+                    id="screenshot-input"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                  />
+                  {screenshot && (
+                    <p className="text-sm text-gray-600 mt-2">
+                      Selected: {screenshot.name}
+                    </p>
+                  )}
+                </div>
+
+                {/* Email Field */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    📧 Your email (optional for reply)
+                  </label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="your.email@example.com"
+                    className="w-full"
+                  />
+                </div>
+
+                {/* Submit Button */}
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-3"
+                >
+                  {isSubmitting ? "Submitting..." : "Submit"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Floating Help Button */}
         <div className="fixed bottom-20 right-4">

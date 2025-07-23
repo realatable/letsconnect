@@ -131,6 +131,11 @@ Preferred communication style: Simple, everyday language.
 ✓ Implemented backend support ticket submission to support@realatable.io
 ✓ Fixed attachment handling in email service for proper image attachments
 ✓ Support tickets now include all form data and properly attach screenshots
+✓ Created comprehensive FAQ section with 6 categories and 12 frequently asked questions
+✓ Added search functionality to filter FAQs by keywords
+✓ Implemented collapsible sections and expandable question/answer pairs
+✓ Added action buttons for each FAQ that link to relevant app sections
+✓ Dual-interface design with toggle between FAQ view and support request form
 
 ## Recent Changes (July 16, 2025)
 
