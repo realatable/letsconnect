@@ -86,7 +86,7 @@ export default function ContactDetail() {
           toast({
             title: "Opening email client",
             description: result.hasAttachments 
-              ? "Note: You'll need to manually attach the PDF file before sending"
+              ? "Note: You'll need to manually attach the file before sending"
               : "Your default email client will open with a pre-filled message"
           });
         } else {
