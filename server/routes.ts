@@ -1204,7 +1204,7 @@ Looking forward to staying in touch!
 Warm regards,
 ${plainFooter}${plainAttachmentNote}
 
-${aiQuote}`
+*${aiQuote}*`
   };
 }
 
