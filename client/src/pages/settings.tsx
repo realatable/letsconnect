@@ -411,7 +411,6 @@ export default function Settings() {
             
             <div>
               <Label>Email Template Preview</Label>
-              <p className="text-xs text-amber-600 mb-2">Note: The message and quotes are not customizable with Gmail integration. Use the mailto to customize emails manually.</p>
               <div className="bg-gray-50 p-4 rounded-lg text-sm space-y-2">
                 <p className="font-medium">Subject: Great connecting with you!</p>
                 <p>Hi {"{{firstName}}"},</p>
@@ -446,8 +445,9 @@ export default function Settings() {
                     <p>📎 Resource file will be attached to email</p>
                   )}
                 </div>
-                <p className="font-bold mt-2">In case you needed to hear this today:<br /><span className="italic">"Your potential is limitless when you align your actions with your deepest values."</span></p>
+                <p className="font-bold mt-2">In case you needed to hear this today:<br /><span className="italic font-normal">"Your potential is limitless when you align your actions with your deepest values."</span></p>
               </div>
+              <p className="text-xs text-amber-600 mt-2">Note: The message and quotes are not customizable with Gmail integration. Use the mailto to customize emails manually.</p>
             </div>
           </div>
         </div>
