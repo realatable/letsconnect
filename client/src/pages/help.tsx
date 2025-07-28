@@ -61,6 +61,11 @@ const faqData = [
         question: "📨 Why is the email bouncing back?",
         answer: "The recipient's email address might be invalid or their server may be blocking emails. You'll see error notifications if delivery fails. Try contacting them through other means.",
         actionButton: { text: "Contact Support", action: "support" }
+      },
+      {
+        question: "📱 Does this app work on iOS and Android devices?",
+        answer: "Yes! This is a web-based app that works on all operating systems including iOS, Android, Windows, Mac, and Linux. Access it through any modern browser (Safari, Chrome, Firefox). No app store download required - it works directly in your mobile browser with full camera and email functionality.",
+        actionButton: { text: "Try Now", link: "/camera" }
       }
     ]
   },
