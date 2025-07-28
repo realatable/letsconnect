@@ -380,7 +380,6 @@ export default function Help() {
               {/* Still Need Help Section */}
               <Card className="bg-blue-50 border-blue-200">
                 <CardContent className="p-4 text-center">
-                  <h3 className="font-semibold text-gray-900 mb-2">❓ Still Need Help?</h3>
                   <div className="space-y-2">
                     <Button
                       onClick={() => setActiveView("support")}
