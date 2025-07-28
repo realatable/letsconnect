@@ -43,7 +43,7 @@ const faqData = [
       },
       {
         question: "✍️ Can I edit the email content?",
-        answer: "The message and inspirational quotes are not customizable. They are pre-defined. However, you can customize your signature, lead magnet links, and personal information in Settings.",
+        answer: "The message and inspirational quotes are not customizable if you are using Gmail integration because we use auto-generated template. However, if you'd like to control the individual email content, we recommend using the default mailto option.",
         actionButton: { text: "📧 Go to Settings", link: "/settings" }
       }
     ]
@@ -102,7 +102,7 @@ const faqData = [
     questions: [
       {
         question: "🎨 How do I change the inspirational quote in emails?",
-        answer: "The message and inspirational quotes are not customizable. They are pre-defined. However, you can customize your signature, lead magnet links, and personal information in Settings.",
+        answer: "The message and inspirational quotes are not customizable if you are using Gmail integration because we use auto-generated template. However, if you'd like to control the individual email content, we recommend using the default mailto option.",
         actionButton: { text: "📧 Go to Settings", link: "/settings" }
       },
       {
