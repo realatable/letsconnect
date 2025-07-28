@@ -275,7 +275,6 @@ export default function Help() {
           <div className="w-10" /> {/* Spacer for centering */}
         </div>
       </div>
-
       <div className="p-4 pb-24">
         {/* View Toggle Buttons */}
         <div className="flex gap-2 mb-6">
@@ -354,7 +353,6 @@ export default function Help() {
                                   <ChevronDown className="h-3 w-3" />
                                 }
                               </Button>
-
                               {/* Answer */}
                               {isExpanded && (
                                 <div className="px-3 pb-3">
@@ -387,9 +385,7 @@ export default function Help() {
                     <Button
                       onClick={() => setActiveView("support")}
                       className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                    >
-                      👉 Submit a Help Request
-                    </Button>
+                    >👉 Submit a Help Request if you still need help</Button>
                     <Link href="/">
                       <Button variant="outline" className="w-full">
                         👉 Back to Home
