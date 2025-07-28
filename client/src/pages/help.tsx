@@ -33,7 +33,7 @@ const faqData = [
     questions: [
       {
         question: "📤 How do I send an email?",
-        answer: "Tap a saved contact → click \"Send Email.\" Connect your Gmail account in Settings first for direct sending, or use the mailto fallback for your default email app.",
+        answer: "Tap a saved contact → click \"Send Email.\" Connect your Gmail account in Settings first for instant sending using our template. Alternatively use the mailto in case you prefer more control over your individual email content.",
         actionButton: { text: "Email Settings", link: "/settings" }
       },
       {
