@@ -446,7 +446,8 @@ export default function Settings() {
                     <p>📎 Resource file will be attached to email</p>
                   )}
                 </div>
-                <p className="font-bold italic mt-2">"Your potential is limitless when you align your actions with your deepest values."</p>
+                <p className="font-bold mt-2">In case you needed to hear this today:</p>
+                <p className="italic">"Your potential is limitless when you align your actions with your deepest values."</p>
               </div>
             </div>
           </div>
