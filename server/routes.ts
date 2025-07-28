@@ -1187,8 +1187,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
       <p>I have attached additional information about the work I do that I felt would be helpful to you.</p>
       <p>Looking forward to staying in touch!</p>
       <p>Warm regards,<br>${footer}${attachmentNote}</p>
-      <p><strong>In case you needed to hear this today:</strong></p>
-      <p><em>${aiQuote}</em></p>
+      <p><strong>In case you needed to hear this today:</strong><br><em>${aiQuote}</em></p>
     </body></html>`,
     plainTextBody: `Hi ${firstName},
 
@@ -1202,7 +1201,6 @@ Warm regards,
 ${plainFooter}${plainAttachmentNote}
 
 *In case you needed to hear this today:*
-
 ${aiQuote}`
   };
 }
