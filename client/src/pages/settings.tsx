@@ -414,9 +414,9 @@ export default function Settings() {
               <div className="bg-gray-50 p-4 rounded-lg text-sm space-y-2">
                 <p className="font-medium">Subject: Great connecting with you!</p>
                 <p>Hi {"{{firstName}}"},</p>
-                <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we might collaborate.</p>
-                <p className="italic">Inspirational Quote:</p>
-                <p className="italic">"The path to your dreams is paved with small, consistent steps forward."</p>
+                <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.</p>
+                <p>I have attached additional information about the work I do that I felt would be helpful to you.</p>
+                <p>Looking forward to staying in touch!</p>
                 <p>Warm regards,</p>
                 <div className="space-y-1">
                   {/* First line: Name | LinkedIn */}
@@ -445,6 +445,7 @@ export default function Settings() {
                     <p>📎 Resource file will be attached to email</p>
                   )}
                 </div>
+                <p className="font-bold italic mt-2">"Your potential is limitless when you align your actions with your deepest values."</p>
               </div>
             </div>
           </div>
