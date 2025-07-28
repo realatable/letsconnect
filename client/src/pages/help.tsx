@@ -91,7 +91,7 @@ const faqData = [
       },
       {
         question: "❌ Is my data shared with third parties?",
-        answer: "No. Your data is never shared with third parties. We use direct API integrations (Gmail, OCR) with no intermediaries accessing your personal information.",
+        answer: "No. Your data is never shared with or sell to third parties. We use direct API integrations (Gmail) with no intermediaries accessing your personal information.",
         actionButton: { text: "Privacy Settings", link: "/settings" }
       }
     ]
