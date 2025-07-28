@@ -218,7 +218,6 @@ export default function Settings() {
           <div className="w-8" /> {/* Spacer */}
         </div>
       </header>
-
       <div className="p-4 space-y-6">
         {/* Profile Settings */}
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-6 shadow-md">
@@ -382,9 +381,7 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground mt-1">
                 Upload PDF, Word doc, images, or ZIP files (Max 10MB)
               </p>
-              <p className="text-xs text-amber-600 mt-1">
-                Note: File attachments work automatically with connected Gmail/Outlook accounts. With mailto, you'll need to manually attach the file before sending.
-              </p>
+              <p className="text-xs text-amber-600 mt-1">Note: File attachments work automatically with connected Gmail accounts. With mailto, you'll need to manually attach the file before sending.</p>
               {formData.leadMagnetFile && (
                 <div className="flex items-center justify-between mt-2 p-2 bg-gray-50 rounded">
                   <p className="text-xs text-primary">
