@@ -1175,10 +1175,6 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   // Add note about attachment
   let attachmentNote = '';
   let plainAttachmentNote = '';
-  if (profile.leadMagnetFile && hasOAuthAccount) {
-    attachmentNote = '<br><br>P.S. I\'ve attached a helpful resource for you!';
-    plainAttachmentNote = '\n\nP.S. I\'ve attached a helpful resource for you!';
-  }
   
   const footer = footerLines.join('<br>');
   const plainFooter = plainTextFooterLines.join('\n');

@@ -152,6 +152,7 @@ Preferred communication style: Simple, everyday language.
 ✓ Made quote bold/italic in HTML emails (Gmail OAuth) and asterisk-emphasized in plain text (mailto)
 ✓ Ensured Gmail and mailto templates have identical content structure
 ✓ Updated Settings preview to match new email template format
+✓ Removed "P.S. I've attached a helpful resource for you!" message for cleaner email flow
 
 ## Recent Changes (July 16, 2025)
 
