@@ -43,7 +43,7 @@ const faqData = [
       },
       {
         question: "✍️ Can I edit the email content?",
-        answer: "The message and inspirational quotes are not customizable if you are using Gmail integration because we use auto-generated template. However, if you'd like to control the individual email content, we recommend using the default mailto option.",
+        answer: "The message and inspirational quote are not customizable when using Gmail integration, as the app sends a pre-filled template automatically.\nIf you'd prefer to customize each email manually, we recommend using the default mailto option instead.",
         actionButton: { text: "📧 Go to Settings", link: "/settings" }
       }
     ]
@@ -102,7 +102,7 @@ const faqData = [
     questions: [
       {
         question: "🎨 How do I change the inspirational quote in emails?",
-        answer: "The message and inspirational quotes are not customizable if you are using Gmail integration because we use auto-generated template. However, if you'd like to control the individual email content, we recommend using the default mailto option.",
+        answer: "The message and inspirational quote are not customizable when using Gmail integration, as the app sends a pre-filled template automatically.\nIf you'd prefer to customize each email manually, we recommend using the default mailto option instead.",
         actionButton: { text: "📧 Go to Settings", link: "/settings" }
       },
       {
