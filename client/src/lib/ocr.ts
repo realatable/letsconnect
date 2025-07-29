@@ -13,7 +13,7 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       .replace(/\s+/g, ' ') // Normalize whitespace
       .trim();
     
-    // Send both image and Tesseract result to backend for potential Google Vision fallback
+    // Send Tesseract result to backend for contact field extraction
     const response = await fetch('/api/ocr/process', {
       method: 'POST',
       headers: {

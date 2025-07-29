@@ -20,7 +20,7 @@ interface EmailAccount {
   createdAt: string;
 }
 
-// Removed VisionStatus interface - using QR + Tesseract only
+// Using QR Scanner + Tesseract.js OCR system
 
 function OCRStatusDisplay() {
 

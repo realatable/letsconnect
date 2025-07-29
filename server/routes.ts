@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
-import { visionService } from "./vision-service";
+
 import OpenAI from "openai";
 
 import multer from 'multer';
@@ -236,21 +236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Vision API status endpoint
-  app.get("/api/vision/status", async (req, res) => {
-    try {
-      const isAvailable = visionService.isAvailable();
-      const canConnect = isAvailable ? await visionService.testConnection() : false;
-      
-      res.json({
-        available: isAvailable,
-        connected: canConnect,
-        provider: 'google-cloud-vision'
-      });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to check Vision API status" });
-    }
-  });
+
 
   // Contacts routes
   app.get("/api/contacts", async (req, res) => {
@@ -323,45 +309,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // OCR processing endpoint
+  // OCR processing endpoint - Tesseract.js only
   app.post("/api/ocr/process", async (req, res) => {
     try {
-      const { tesseractResult, imageData } = req.body;
+      const { tesseractResult } = req.body;
       const { text, confidence } = tesseractResult;
       
-      // Use Google Vision API fallback if Tesseract confidence is low
-      let finalText = text;
-      let finalConfidence = confidence;
-      let method = 'tesseract';
-      let fallbackUsed = false;
-      
-      if (confidence < 85 && visionService.isAvailable()) {
-        try {
-          const visionResult = await visionService.extractText(imageData);
-          if (visionResult.confidence > confidence) {
-            finalText = visionResult.text;
-            finalConfidence = visionResult.confidence;
-            method = 'google-vision';
-            fallbackUsed = true;
-          }
-        } catch (visionError) {
-          console.log("Vision API fallback failed, using Tesseract result:", visionError);
-        }
-      }
-      
-      // Basic contact field extraction
-      const extractedData = extractContactFields(finalText);
+      // Use Tesseract.js result directly
+      const extractedData = extractContactFields(text);
       
       // Debug logging for address extraction
-      console.log('Raw OCR text for debugging:', finalText);
+      console.log('Raw OCR text for debugging:', text);
       console.log('Extracted contact data:', extractedData);
       
       res.json({
         extractedData,
-        confidence: finalConfidence,
-        rawText: finalText,
-        method,
-        fallbackUsed
+        confidence: confidence,
+        rawText: text,
+        method: 'tesseract',
+        fallbackUsed: false
       });
     } catch (error) {
       console.error("OCR processing error:", error);
