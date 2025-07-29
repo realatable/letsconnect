@@ -85,7 +85,7 @@ export default function Billing() {
           <div className="w-8" />
         </div>
       </header>
-      <div className="p-4 space-y-6">
+      <div className="p-4 space-y-6 bg-white rounded-t-2xl mt-4">
         {/* Current Credits Display */}
         <Card>
           <CardHeader>
@@ -93,8 +93,8 @@ export default function Billing() {
           </CardHeader>
           <CardContent className="text-center">
             <div className="text-3xl font-bold text-primary mb-2">--</div>
-            <p className="text-gray-600">Scans remaining</p>
-            <p className="text-sm text-gray-600 mt-2">
+            <p className="text-gray-800">Scans remaining</p>
+            <p className="text-sm text-gray-700 mt-2">
               Free trial: 10 scans included
             </p>
           </CardContent>
@@ -102,10 +102,10 @@ export default function Billing() {
 
         {/* Credit Packs */}
         <div className="space-y-4">
-          <h2 className="font-oswald text-xl font-semibold text-gray-900">
+          <h2 className="font-oswald text-xl font-semibold text-black">
             Pay-as-you-go Credit Packs
           </h2>
-          <p className="text-gray-700 text-sm">
+          <p className="text-black text-sm font-medium">
             Purchase scan credits that never expire. Use them whenever you need to scan business cards.
           </p>
 
