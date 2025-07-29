@@ -90,7 +90,6 @@ export default function Billing() {
           <div className="w-8" />
         </div>
       </header>
-
       <div className="p-4 space-y-6">
         {/* Current Credits Display */}
         <Card>
@@ -196,10 +195,7 @@ export default function Billing() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-gray-600">
-              Offer an optional auto-reload feature to keep users from running out of scans unexpectedly. 
-              This is not a subscription, but a convenience feature.
-            </p>
+            <p className="text-sm text-gray-600">Offer an optional auto-reload feature to keep you from running out of scans unexpectedly. This is not a subscription, but a convenience feature.</p>
             
             <div className="flex items-center justify-between">
               <div>
@@ -257,7 +253,6 @@ export default function Billing() {
           </CardContent>
         </Card>
       </div>
-
       <BottomNavigation />
     </div>
   );
