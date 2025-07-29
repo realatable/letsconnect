@@ -21,6 +21,8 @@ export const userProfiles = pgTable("user_profiles", {
   leadMagnetFile: text("lead_magnet_file"), // Store file path or URL to uploaded file
   bookMeetingUrl: text("book_meeting_url"), // CTA button for booking meetings
   profileImage: text("profile_image"), // Store profile image file path
+  autoSave: boolean("auto_save").default(true), // App setting: Auto-save scanned contacts
+  highQualityOCR: boolean("high_quality_ocr").default(true), // App setting: High-quality OCR processing
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

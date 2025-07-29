@@ -175,6 +175,12 @@ Preferred communication style: Simple, everyday language.
 ✓ Ensured quotes are entirely original and don't paraphrase specific book content
 ✓ Added proper error handling and logging for OpenAI API calls
 
+### App Settings Persistence Fix (July 29, 2025)
+✓ Added autoSave and highQualityOCR fields to user_profiles database table
+✓ Fixed Settings page to properly save and load app settings from database
+✓ App settings now persist across browser sessions and page refreshes
+✓ Settings toggles properly reflect stored user preferences
+
 ### OCR Architecture Finalized (July 29, 2025)
 ✓ **Tesseract.js Only**: Removed Google Cloud Vision API completely
 ✓ Simplified OCR system using client-side Tesseract.js processing

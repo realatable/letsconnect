@@ -98,6 +98,11 @@ export default function Settings() {
   useEffect(() => {
     if (profile) {
       setFormData(profile);
+      // Load app settings from profile
+      setAppSettings({
+        autoSave: profile.autoSave ?? true,
+        highQualityOCR: profile.highQualityOCR ?? true
+      });
     }
   }, [profile]);
 
@@ -194,7 +199,13 @@ export default function Settings() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    saveProfileMutation.mutate(formData);
+    // Include app settings in the profile save
+    const profileWithSettings = {
+      ...formData,
+      autoSave: appSettings.autoSave,
+      highQualityOCR: appSettings.highQualityOCR
+    };
+    saveProfileMutation.mutate(profileWithSettings);
   };
 
   const handleInputChange = (field: keyof UserProfile, value: string) => {
