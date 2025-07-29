@@ -1,0 +1,264 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { ArrowLeft, Check, Zap, Users, Crown, Star } from "lucide-react";
+import BottomNavigation from "@/components/bottom-navigation";
+import { useToast } from "@/hooks/use-toast";
+
+interface CreditPack {
+  name: string;
+  price: number;
+  scans: number;
+  perScanPrice: number;
+  notes: string;
+  icon: React.ReactNode;
+  popular?: boolean;
+}
+
+const creditPacks: CreditPack[] = [
+  {
+    name: "Micro Pack",
+    price: 4.98,
+    scans: 30,
+    perScanPrice: 0.17,
+    notes: "Entry pack for light/casual users",
+    icon: <Zap className="h-5 w-5" />
+  },
+  {
+    name: "Growth Pack", 
+    price: 17.97,
+    scans: 250,
+    perScanPrice: 0.07,
+    notes: "Great value jump from Micro, ideal for moderate users",
+    icon: <Star className="h-5 w-5" />,
+    popular: true
+  },
+  {
+    name: "Power Pack",
+    price: 59.98,
+    scans: 950,
+    perScanPrice: 0.06,
+    notes: "Slightly better than Growth per scan, great for frequent users",
+    icon: <Crown className="h-5 w-5" />
+  },
+  {
+    name: "Enterprise Pack",
+    price: 129.97,
+    scans: 3500,
+    perScanPrice: 0.04,
+    notes: "Excellent bulk discount for teams and orgs",
+    icon: <Users className="h-5 w-5" />
+  }
+];
+
+export default function Billing() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [autoReload, setAutoReload] = useState(false);
+
+  const handlePurchase = (pack: CreditPack) => {
+    toast({
+      title: "Feature coming soon",
+      description: `${pack.name} purchase will be available in the next update`
+    });
+  };
+
+  const handleCustomPack = () => {
+    toast({
+      title: "Contact us",
+      description: "For custom packs over 10,000 scans, please contact support"
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-secondary">
+      {/* Header */}
+      <header className="bg-primary text-primary-foreground shadow-lg">
+        <div className="flex items-center justify-between p-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary-foreground hover:bg-primary/80"
+            onClick={() => setLocation("/settings")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="font-oswald text-xl font-bold">Billing & Credits</h1>
+          <div className="w-8" />
+        </div>
+      </header>
+
+      <div className="p-4 space-y-6">
+        {/* Current Credits Display */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-center">Current Balance</CardTitle>
+          </CardHeader>
+          <CardContent className="text-center">
+            <div className="text-3xl font-bold text-primary mb-2">--</div>
+            <p className="text-gray-600">Scans remaining</p>
+            <p className="text-sm text-gray-500 mt-2">
+              Free trial: 10 scans included
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Credit Packs */}
+        <div className="space-y-4">
+          <h2 className="font-oswald text-xl font-semibold text-gray-900">
+            Pay-as-you-go Credit Packs
+          </h2>
+          <p className="text-gray-600 text-sm">
+            Purchase scan credits that never expire. Use them whenever you need to scan business cards.
+          </p>
+
+          <div className="grid gap-4">
+            {creditPacks.map((pack) => (
+              <Card key={pack.name} className={`relative ${pack.popular ? 'ring-2 ring-primary' : ''}`}>
+                {pack.popular && (
+                  <Badge className="absolute -top-2 left-4 bg-primary text-primary-foreground">
+                    Most Popular
+                  </Badge>
+                )}
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-primary/10 rounded-lg text-primary">
+                        {pack.icon}
+                      </div>
+                      <div>
+                        <h3 className="font-oswald text-lg font-semibold">{pack.name}</h3>
+                        <p className="text-sm text-gray-600">{pack.notes}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold text-primary">${pack.price}</div>
+                      <div className="text-sm text-gray-600">{pack.scans} scans</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      ${pack.perScanPrice.toFixed(2)} per scan
+                    </div>
+                    <Button 
+                      onClick={() => handlePurchase(pack)}
+                      className={pack.popular ? 'bg-primary hover:bg-primary/80' : ''}
+                      variant={pack.popular ? 'default' : 'outline'}
+                    >
+                      Purchase
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+
+            {/* Custom Pack */}
+            <Card className="border-dashed">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-gray-100 rounded-lg text-gray-600">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-oswald text-lg font-semibold">Custom Pack</h3>
+                      <p className="text-sm text-gray-600">Tailored for high-volume needs with potential volume pricing tiers</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-lg font-semibold text-gray-600">Custom</div>
+                    <div className="text-sm text-gray-600">10,000+ scans</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between mt-4">
+                  <div className="text-sm text-gray-600">
+                    Negotiated pricing
+                  </div>
+                  <Button variant="outline" onClick={handleCustomPack}>
+                    Contact Us
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Auto-Reload Feature */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Zap className="h-5 w-5 text-primary" />
+              Auto-Reload (Optional)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Offer an optional auto-reload feature to keep users from running out of scans unexpectedly. 
+              This is not a subscription, but a convenience feature.
+            </p>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Auto-reload your last pack when scans run out</p>
+                <p className="text-sm text-gray-600">Cancel anytime</p>
+              </div>
+              <Switch 
+                checked={autoReload}
+                onCheckedChange={setAutoReload}
+              />
+            </div>
+
+            {autoReload && (
+              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <Check className="h-4 w-4 text-green-600" />
+                  <span className="font-medium text-green-800">Auto-reload enabled</span>
+                </div>
+                <p className="text-sm text-green-700">
+                  Get 10% off when you enable auto-reload today!
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Benefits */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Why Credit Packs?</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <Check className="h-4 w-4 text-green-600" />
+                <span className="text-sm">Credits never expire</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Check className="h-4 w-4 text-green-600" />
+                <span className="text-sm">Pay only for what you use</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Check className="h-4 w-4 text-green-600" />
+                <span className="text-sm">Better pricing with larger packs</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Check className="h-4 w-4 text-green-600" />
+                <span className="text-sm">No monthly commitments</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Check className="h-4 w-4 text-green-600" />
+                <span className="text-sm">Volume discounts for teams</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <BottomNavigation />
+    </div>
+  );
+}

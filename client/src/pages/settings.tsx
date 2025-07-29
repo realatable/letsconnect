@@ -454,48 +454,25 @@ export default function Settings() {
         {/* Account Info */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
           <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
-            Account
+            Account & Credits
           </h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-gray-900">Plan</span>
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                isPro 
-                  ? 'bg-accent text-accent-foreground'
-                  : isTrialActive
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-gray-100 text-gray-600'
-              }`}>
-                {isPro ? 'Pro' : isTrialActive ? 'Trial' : 'Free'}
-              </span>
+              <span className="text-gray-900">Credits remaining</span>
+              <span className="text-2xl font-bold text-primary">--</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-gray-900">Scans remaining</span>
-              <span className="text-gray-600">
-                {isPro || isTrialActive ? 'Unlimited' : `${Math.max(0, 5 - (subscription?.scanCount || 0))}`}
-              </span>
+              <span className="text-gray-900">Free trial scans</span>
+              <span className="text-gray-600">10 included</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-900">Exports remaining</span>
-              <span className="text-gray-600">
-                {isPro || isTrialActive ? 'Unlimited' : `${Math.max(0, 1 - (subscription?.exportCount || 0))}`}
-              </span>
-            </div>
-            {isTrialActive && subscription?.trialEndDate && (
-              <div className="flex items-center justify-between">
-                <span className="text-gray-900">Trial ends</span>
-                <span className="text-gray-600">
-                  {new Date(subscription.trialEndDate).toLocaleDateString()}
-                </span>
-              </div>
-            )}
           </div>
 
-          {!isPro && (
-            <Button className="w-full mt-4 bg-accent hover:bg-accent/80 text-accent-foreground">
-              Upgrade to Pro - $12.99
-            </Button>
-          )}
+          <Button 
+            className="w-full mt-4 bg-primary hover:bg-primary/80"
+            onClick={() => setLocation("/billing")}
+          >
+            Purchase Credit Packs
+          </Button>
         </div>
 
 

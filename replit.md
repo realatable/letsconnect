@@ -183,6 +183,15 @@ Preferred communication style: Simple, everyday language.
 ✓ Removed "Download PDF Card" button from My Card page (feature not implemented)
 ✓ Cleaner user experience with fewer unnecessary configuration options
 
+### New Pricing Model Implementation (July 29, 2025)
+✓ Created comprehensive Billing page with pay-as-you-go credit packs
+✓ Implemented 5 credit pack tiers: Micro ($4.98/30 scans), Growth ($17.97/250 scans), Power ($59.98/950 scans), Enterprise ($129.97/3500 scans), Custom (10k+ scans)
+✓ Added auto-reload feature for convenience (optional, not a subscription)
+✓ Updated Settings page Account section to show credit balance instead of Pro subscription
+✓ Updated My Card page to promote credit packs instead of Pro subscription
+✓ Removed old subscription-based pricing model in favor of flexible pay-per-use system
+✓ Added route /billing for credit pack management and purchases
+
 ### OCR Architecture Finalized (July 29, 2025)
 ✓ **Tesseract.js Only**: Removed Google Cloud Vision API completely
 ✓ Simplified OCR system using client-side Tesseract.js processing

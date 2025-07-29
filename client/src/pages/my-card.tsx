@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Share, CreditCard, QrCode, Copy } from "lucide-react";
@@ -16,6 +17,7 @@ export default function MyCard() {
   const { toast } = useToast();
   const { isPro, isTrialActive } = useTrial();
   const [showQRDialog, setShowQRDialog] = useState(false);
+  const [, setLocation] = useLocation();
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
@@ -183,23 +185,19 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
           </div>
         </div>
 
-        {/* Pro Features Banner */}
-        {!isPro && (
-          <div className="bg-gradient-to-r from-accent to-accent/80 rounded-2xl p-6 text-accent-foreground">
-            <h3 className="font-oswald text-lg font-semibold mb-2">Upgrade to Pro</h3>
-            <ul className="text-sm space-y-1 mb-4">
-              <li>• Custom card branding</li>
-              <li>• Analytics & scan tracking</li>
-              <li>• Unlimited exports</li>
-
-            </ul>
-            <Button
-              className="bg-secondary-foreground text-primary-foreground hover:bg-secondary-foreground/80"
-            >
-              Upgrade for $12.99
-            </Button>
-          </div>
-        )}
+        {/* Credits Banner */}
+        <div className="bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-6 text-primary-foreground">
+          <h3 className="font-oswald text-lg font-semibold mb-2">Need More Scans?</h3>
+          <p className="text-sm mb-4 opacity-90">
+            Purchase credit packs that never expire. Pay only for what you use with no monthly commitments.
+          </p>
+          <Button
+            className="bg-white text-primary hover:bg-gray-100"
+            onClick={() => setLocation("/billing")}
+          >
+            View Credit Packs
+          </Button>
+        </div>
 
         {profile && (
           <div className="mt-6 bg-white rounded-2xl p-6 shadow-md">
@@ -216,11 +214,9 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
                 <div className="text-sm text-gray-600">Card Views</div>
               </div>
             </div>
-            {!isPro && !isTrialActive && (
-              <p className="text-xs text-gray-600 text-center mt-2">
-                Upgrade to Pro to view detailed analytics
-              </p>
-            )}
+            <p className="text-xs text-gray-600 text-center mt-2">
+              Analytics coming soon with credit pack features
+            </p>
           </div>
         )}
       </div>

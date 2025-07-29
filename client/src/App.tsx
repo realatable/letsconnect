@@ -12,6 +12,7 @@ import ContactDetail from "@/pages/contact-detail";
 import MyCard from "@/pages/my-card";
 import Help from "@/pages/help";
 import Settings from "@/pages/settings";
+import Billing from "@/pages/billing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/my-card" component={MyCard} />
       <Route path="/help" component={Help} />
       <Route path="/settings" component={Settings} />
+      <Route path="/billing" component={Billing} />
       <Route component={NotFound} />
     </Switch>
   );
