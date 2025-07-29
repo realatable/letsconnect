@@ -82,10 +82,7 @@ export default function Settings() {
     bookMeetingUrl: ''
   });
 
-  const [appSettings, setAppSettings] = useState({
-    autoSave: true,
-    highQualityOCR: true
-  });
+
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
@@ -98,11 +95,6 @@ export default function Settings() {
   useEffect(() => {
     if (profile) {
       setFormData(profile);
-      // Load app settings from profile
-      setAppSettings({
-        autoSave: profile.autoSave ?? true,
-        highQualityOCR: profile.highQualityOCR ?? true
-      });
     }
   }, [profile]);
 
@@ -199,13 +191,7 @@ export default function Settings() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Include app settings in the profile save
-    const profileWithSettings = {
-      ...formData,
-      autoSave: appSettings.autoSave,
-      highQualityOCR: appSettings.highQualityOCR
-    };
-    saveProfileMutation.mutate(profileWithSettings);
+    saveProfileMutation.mutate(formData);
   };
 
   const handleInputChange = (field: keyof UserProfile, value: string) => {
@@ -463,44 +449,7 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* App Settings */}
-        <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-6">
-            App Settings
-          </h3>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-gray-900">Auto-save scanned contacts</p>
-                <p className="text-sm text-gray-600">
-                  Automatically save contacts after scanning
-                </p>
-              </div>
-              <Switch
-                checked={appSettings.autoSave}
-                onCheckedChange={(checked) => 
-                  setAppSettings(prev => ({ ...prev, autoSave: checked }))
-                }
-              />
-            </div>
-            
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-gray-900">High-quality OCR</p>
-                <p className="text-sm text-gray-600">
-                  Use advanced OCR for better accuracy
-                </p>
-              </div>
-              <Switch
-                checked={appSettings.highQualityOCR}
-                onCheckedChange={(checked) => 
-                  setAppSettings(prev => ({ ...prev, highQualityOCR: checked }))
-                }
-              />
-            </div>
-          </div>
-        </div>
+
 
         {/* Account Info */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
