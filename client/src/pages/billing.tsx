@@ -102,7 +102,7 @@ export default function Billing() {
 
         {/* Credit Packs */}
         <div className="space-y-4">
-          <h2 className="font-oswald text-xl font-semibold text-gray-900">
+          <h2 className="font-oswald text-xl font-semibold text-[#ffffff]">
             Pay-as-you-go Credit Packs
           </h2>
           <p className="text-sm text-[#ffffff]">
