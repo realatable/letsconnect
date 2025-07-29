@@ -105,7 +105,7 @@ export default function Billing() {
           <h2 className="font-oswald text-xl font-semibold text-gray-900">
             Pay-as-you-go Credit Packs
           </h2>
-          <p className="text-sm text-[#e8e5d8]">
+          <p className="text-sm text-[#ffffff]">
             Purchase scan credits that never expire. Use them whenever you need to scan business cards.
           </p>
 
