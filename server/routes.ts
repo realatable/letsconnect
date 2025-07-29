@@ -1101,7 +1101,7 @@ async function generateAIQuote(): Promise<string> {
       messages: [
         {
           role: "system",
-          content: "You are an inspirational quote generator. Create a single, original, uplifting quote that's professional and motivating. The quote should be 15-25 words long, suitable for business networking emails. Focus on themes like growth, potential, success, perseverance, or positive mindset. The quote is inspired by the overarching themes, tone, and ideas from 'The Alchemist' by Paulo Coelho and 'Into the Magic Shop' by James Doty. Return only the quote without quotation marks."
+          content: "You are an inspirational quote generator. Create a single, completely original, uplifting quote that's professional and motivating. The quote should be 15-25 words long, suitable for business networking emails. Focus on themes like growth, potential, success, perseverance, or positive mindset. Draw inspiration from the overarching philosophical themes from 'The Alchemist' by Paulo Coelho and 'Into the Magic Shop' by James Doty, but ensure your quotes are entirely original and do not use or paraphrase any specific text or language from these books. Return only the quote without quotation marks."
         },
         {
           role: "user",
