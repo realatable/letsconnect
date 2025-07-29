@@ -1113,7 +1113,8 @@ END:VCARD`;
 }
 
 async function generateAIQuote(): Promise<string> {
-  // Placeholder implementation - would integrate with OpenAI API
+  // TODO: Integrate with OpenAI API for AI-generated inspirational quotes
+  // Current implementation uses static quotes as placeholder
   const quotes = [
     "The path to your dreams is paved with small, consistent steps forward.",
     "Every challenge is an opportunity to discover the strength you didn't know you had.",
@@ -1206,67 +1207,8 @@ ${aiQuote}`
 }
 
 async function sendEmail(to: string, content: any) {
-  try {
-    if (!process.env.SENDGRID_API_KEY) {
-      console.log(`Would send email to ${to}:`, content);
-      return { success: false, error: "SendGrid API key not configured" };
-    }
-
-    const { default: sgMail } = await import('@sendgrid/mail');
-    sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
-    
-    // Use the profile email as sender, or fallback to a default
-    const profile = await storage.getUserProfile();
-    const fromEmail = profile?.email || 'noreply@example.com';
-    
-    const msg: any = {
-      to: to,
-      from: fromEmail,
-      subject: content.subject,
-      text: content.body,
-      html: `<div style="font-family: Arial, sans-serif; color: #333333; line-height: 1.6;">${content.body.replace(/\n/g, '<br>')}</div>`
-    };
-
-    // Add attachment if there's a lead magnet file
-    if (content.attachments && content.attachments.length > 0) {
-      msg.attachments = content.attachments;
-    }
-    
-    await sgMail.send(msg);
-    console.log(`Email sent successfully to ${to}`);
-    return { success: true };
-  } catch (error) {
-    console.error('Error sending email:', error);
-    
-    // Log detailed error information for debugging
-    if (error.response?.body?.errors) {
-      console.error('SendGrid error details:', error.response.body.errors);
-    }
-    
-    // Check if it's a SendGrid verification error
-    if (error.code === 403) {
-      // For now, simulate success and log the details for demo purposes
-      const profile = await storage.getUserProfile();
-      console.log(`DEMO MODE: Would send email to ${to}:`, content);
-      console.log(`Note: Sender email (${profile?.email || 'default'}) needs verification in SendGrid`);
-      
-      return { 
-        success: true, 
-        demo: true,
-        message: "Email sent in demo mode. To send real emails, verify your sender email in SendGrid." 
-      };
-    }
-    
-    // Handle bad request errors (usually due to invalid content or attachments)
-    if (error.code === 400) {
-      console.log(`DEMO MODE: Email validation failed, sending in demo mode to ${to}:`, content);
-      return { 
-        success: true, 
-        demo: true,
-        message: "Email sent in demo mode. Some content may need adjustment for production." 
-      };
-    }
-    
-    return { success: false, error: error.message };
-  }
+  // SendGrid completely removed - this app now uses OAuth email system only
+  console.log(`SendGrid removed. Email system now uses OAuth (Gmail) or mailto fallback only.`);
+  console.log(`Would send email to ${to}:`, content);
+  return { success: false, error: "SendGrid removed - use OAuth email system in contact details page" };
 }
