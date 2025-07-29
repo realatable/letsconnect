@@ -66,12 +66,7 @@ export default function Billing() {
     });
   };
 
-  const handleCustomPack = () => {
-    toast({
-      title: "Contact us",
-      description: "For custom packs over 10,000 scans, please contact support"
-    });
-  };
+
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -99,7 +94,7 @@ export default function Billing() {
           <CardContent className="text-center">
             <div className="text-3xl font-bold text-primary mb-2">--</div>
             <p className="text-gray-600">Scans remaining</p>
-            <p className="text-sm text-gray-500 mt-2">
+            <p className="text-sm text-gray-600 mt-2">
               Free trial: 10 scans included
             </p>
           </CardContent>
@@ -110,7 +105,7 @@ export default function Billing() {
           <h2 className="font-oswald text-xl font-semibold text-gray-900">
             Pay-as-you-go Credit Packs
           </h2>
-          <p className="text-gray-600 text-sm">
+          <p className="text-gray-700 text-sm">
             Purchase scan credits that never expire. Use them whenever you need to scan business cards.
           </p>
 
@@ -129,18 +124,18 @@ export default function Billing() {
                         {pack.icon}
                       </div>
                       <div>
-                        <h3 className="font-oswald text-lg font-semibold">{pack.name}</h3>
-                        <p className="text-sm text-gray-600">{pack.notes}</p>
+                        <h3 className="font-oswald text-lg font-semibold text-gray-900">{pack.name}</h3>
+                        <p className="text-sm text-gray-700">{pack.notes}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-primary">${pack.price}</div>
-                      <div className="text-sm text-gray-600">{pack.scans} scans</div>
+                      <div className="text-2xl font-bold text-gray-900">${pack.price}</div>
+                      <div className="text-sm text-gray-700">{pack.scans} scans</div>
                     </div>
                   </div>
                   
                   <div className="flex items-center justify-between">
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-700">
                       ${pack.perScanPrice.toFixed(2)} per scan
                     </div>
                     <Button 
@@ -164,20 +159,23 @@ export default function Billing() {
                       <Users className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-oswald text-lg font-semibold">Custom Pack</h3>
-                      <p className="text-sm text-gray-600">Tailored for high-volume needs with potential volume pricing tiers</p>
+                      <h3 className="font-oswald text-lg font-semibold text-gray-900">Custom Pack</h3>
+                      <p className="text-sm text-gray-700">Tailored for high-volume needs with potential volume pricing tiers</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-lg font-semibold text-gray-600">Custom</div>
-                    <div className="text-sm text-gray-600">10,000+ scans</div>
+                    <div className="text-lg font-semibold text-gray-900">Custom</div>
+                    <div className="text-sm text-gray-700">10,000+ scans</div>
                   </div>
                 </div>
                 <div className="flex items-center justify-between mt-4">
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-gray-700">
                     Negotiated pricing
                   </div>
-                  <Button variant="outline" onClick={handleCustomPack}>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => window.location.href = 'mailto:support@realatable.io?subject=Custom Credit Pack Inquiry'}
+                  >
                     Contact Us
                   </Button>
                 </div>
@@ -195,12 +193,12 @@ export default function Billing() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-gray-600">Offer an optional auto-reload feature to keep you from running out of scans unexpectedly. This is not a subscription, but a convenience feature.</p>
+            <p className="text-sm text-gray-700">Offer an optional auto-reload feature to keep you from running out of scans unexpectedly. This is not a subscription, but a convenience feature.</p>
             
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Auto-reload your last pack when scans run out</p>
-                <p className="text-sm text-gray-600">Cancel anytime</p>
+                <p className="text-sm text-gray-700">Cancel anytime</p>
               </div>
               <Switch 
                 checked={autoReload}
@@ -231,23 +229,23 @@ export default function Billing() {
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm">Credits never expire</span>
+                <span className="text-sm text-gray-800">Credits never expire</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm">Pay only for what you use</span>
+                <span className="text-sm text-gray-800">Pay only for what you use</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm">Better pricing with larger packs</span>
+                <span className="text-sm text-gray-800">Better pricing with larger packs</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm">No monthly commitments</span>
+                <span className="text-sm text-gray-800">No monthly commitments</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm">Volume discounts for teams</span>
+                <span className="text-sm text-gray-800">Volume discounts for teams</span>
               </div>
             </div>
           </CardContent>
