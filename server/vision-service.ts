@@ -90,7 +90,7 @@ export class VisionService {
       // Skip the first detection (full text) and process individual words
       for (let i = 1; i < detections.length; i++) {
         const detection = detections[i];
-        if (detection.confidence !== undefined) {
+        if (detection.confidence !== undefined && detection.confidence !== null) {
           totalConfidence += detection.confidence;
           confidenceCount++;
         }
@@ -105,7 +105,7 @@ export class VisionService {
         boundingBoxes: detections.slice(1) // Word-level detections
       };
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Google Cloud Vision API error:', error);
       return null;
     }
@@ -118,7 +118,13 @@ export class VisionService {
   }
 
   isAvailable(): boolean {
-    return this.client !== null;
+    // Check if credentials are actually configured for billing
+    const hasCredentials = this.client !== null;
+    const hasApiKey = !!process.env.GOOGLE_CLOUD_VISION_KEY;
+    const hasServiceAccount = !!process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    
+    // Vision API requires billing to be enabled, so we're more conservative
+    return hasCredentials && (hasApiKey || hasServiceAccount);
   }
 
   async testConnection(): Promise<boolean> {
@@ -137,7 +143,7 @@ export class VisionService {
       });
       
       return true;
-    } catch (error) {
+    } catch (error: any) {
       // Check if it's a billing error specifically
       if (error.message && error.message.includes('billing')) {
         console.log('Google Cloud Vision API requires billing to be enabled. Using Tesseract-only mode.');

@@ -5,6 +5,8 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
+import { visionService } from "./vision-service";
+import OpenAI from "openai";
 
 import multer from 'multer';
 import path from 'path';
@@ -165,7 +167,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; BusinessCardScanner/1.0)'
         },
-        timeout: 10000, // 10 second timeout
         redirect: 'follow'
       });
 
@@ -196,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
       
-    } catch (error) {
+    } catch (error: any) {
       console.error('QR content fetch error:', error);
       res.status(500).json({ 
         error: "Failed to fetch contact data from URL",
@@ -229,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fallbackUsed: false
       });
       
-    } catch (error) {
+    } catch (error: any) {
       console.error('OCR processing error:', error);
       res.status(500).json({ error: "Failed to process OCR" });
     }
@@ -975,7 +976,7 @@ function extractContactFromHTML(html: string, finalUrl: string, originalUrl?: st
   }
   
   // Look for structured data patterns (JSON-LD, microdata, etc.)
-  const jsonLdMatches = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>(.*?)<\/script>/gsi);
+  const jsonLdMatches = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>(.*?)<\/script>/gi);
   if (jsonLdMatches) {
     for (const match of jsonLdMatches) {
       try {
@@ -1113,16 +1114,58 @@ END:VCARD`;
 }
 
 async function generateAIQuote(): Promise<string> {
-  // TODO: Integrate with OpenAI API for AI-generated inspirational quotes
-  // Current implementation uses static quotes as placeholder
-  const quotes = [
-    "The path to your dreams is paved with small, consistent steps forward.",
-    "Every challenge is an opportunity to discover the strength you didn't know you had.",
-    "Your potential is limitless when you align your actions with your deepest values.",
-    "Transform your obstacles into stepping stones toward your greatest achievements."
-  ];
-  
-  return quotes[Math.floor(Math.random() * quotes.length)];
+  // Check if OpenAI API key is available
+  if (!process.env.OPENAI_API_KEY) {
+    console.log('OpenAI API key not found, using fallback quotes');
+    const fallbackQuotes = [
+      "The path to your dreams is paved with small, consistent steps forward.",
+      "Every challenge is an opportunity to discover the strength you didn't know you had.",
+      "Your potential is limitless when you align your actions with your deepest values.",
+      "Transform your obstacles into stepping stones toward your greatest achievements."
+    ];
+    return fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+  }
+
+  try {
+    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an inspirational quote generator. Create a single, original, uplifting quote that's professional and motivating. The quote should be 15-25 words long, suitable for business networking emails. Focus on themes like growth, potential, success, perseverance, or positive mindset. Return only the quote without quotation marks."
+        },
+        {
+          role: "user",
+          content: "Generate an inspirational quote for a business networking follow-up email."
+        }
+      ],
+      max_tokens: 50,
+      temperature: 0.8,
+    });
+
+    const aiQuote = response.choices[0].message.content?.trim();
+    
+    if (aiQuote && aiQuote.length > 10) {
+      console.log('Generated AI quote:', aiQuote);
+      return aiQuote;
+    } else {
+      throw new Error('Invalid AI response');
+    }
+    
+  } catch (error) {
+    console.error('OpenAI API error:', error);
+    // Fallback to static quotes if AI fails
+    const fallbackQuotes = [
+      "The path to your dreams is paved with small, consistent steps forward.",
+      "Every challenge is an opportunity to discover the strength you didn't know you had.",
+      "Your potential is limitless when you align your actions with your deepest values.",
+      "Transform your obstacles into stepping stones toward your greatest achievements."
+    ];
+    return fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+  }
 }
 
 function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, hasOAuthAccount: boolean = false) {
