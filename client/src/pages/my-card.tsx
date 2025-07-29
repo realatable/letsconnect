@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Share, Download, CreditCard, QrCode, Copy } from "lucide-react";
+import { Share, CreditCard, QrCode, Copy } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
@@ -58,21 +58,7 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
     toast({ title: "vCard data copied to clipboard" });
   };
 
-  const handleDownloadPDF = () => {
-    if (!isPro && !isTrialActive) {
-      toast({
-        title: "Pro feature",
-        description: "Upgrade to Pro to download PDF business cards",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    toast({
-      title: "Feature coming soon",
-      description: "PDF export will be available in the next update"
-    });
-  };
+
 
   const vcard = profile ? generateVCard(profile) : "";
 
@@ -193,19 +179,7 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
                 </div>
               </DialogContent>
             </Dialog>
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={handleDownloadPDF}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              Download PDF Card
-              {!isPro && !isTrialActive && (
-                <span className="ml-2 text-xs bg-accent text-accent-foreground px-2 py-1 rounded-full">
-                  PRO
-                </span>
-              )}
-            </Button>
+
           </div>
         </div>
 
@@ -217,7 +191,7 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
               <li>• Custom card branding</li>
               <li>• Analytics & scan tracking</li>
               <li>• Unlimited exports</li>
-              <li>• PDF business cards</li>
+
             </ul>
             <Button
               className="bg-secondary-foreground text-primary-foreground hover:bg-secondary-foreground/80"

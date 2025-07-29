@@ -175,11 +175,12 @@ Preferred communication style: Simple, everyday language.
 ✓ Ensured quotes are entirely original and don't paraphrase specific book content
 ✓ Added proper error handling and logging for OpenAI API calls
 
-### App Settings Simplification (July 29, 2025)
+### UI Simplification Updates (July 29, 2025)
 ✓ Removed unnecessary App Settings toggles (Auto-save and High-quality OCR)
 ✓ Simplified Settings page interface by removing confusing options
 ✓ Auto-save is now always enabled - contacts are saved immediately after scanning
 ✓ High-quality OCR is now always enabled - uses best available processing
+✓ Removed "Download PDF Card" button from My Card page (feature not implemented)
 ✓ Cleaner user experience with fewer unnecessary configuration options
 
 ### OCR Architecture Finalized (July 29, 2025)
