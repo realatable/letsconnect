@@ -253,10 +253,12 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
 
-    // Get current credit balance
+    // Get current credit balance including purchased credits
     const freeTrialCredits = 10;
+    const purchasedCredits = subscription.purchasedCredits || 0;
+    const totalCredits = freeTrialCredits + purchasedCredits;
     const usedCredits = subscription.scanCount || 0;
-    const remainingCredits = Math.max(0, freeTrialCredits - usedCredits);
+    const remainingCredits = Math.max(0, totalCredits - usedCredits);
 
     // Check if we should trigger auto-reload
     return remainingCredits <= (subscription.autoReloadThreshold || 5);
@@ -273,11 +275,13 @@ export class DatabaseStorage implements IStorage {
       // For demo purposes, we'll simulate adding credits
       console.log(`Auto-reload triggered: Adding ${subscription.autoReloadAmount} credits for $${subscription.autoReloadPrice! / 100}`);
       
-      // Update subscription with auto-reload timestamp
+      // Add the purchased credits to the existing purchased credits
+      const newPurchasedCredits = (subscription.purchasedCredits || 0) + (subscription.autoReloadAmount || 250);
+      
+      // Update subscription with auto-reload timestamp and new purchased credits
       await this.updateSubscription({
         lastAutoReload: new Date(),
-        // Reset scan count to simulate adding purchased credits
-        scanCount: Math.max(0, (subscription.scanCount || 0) - (subscription.autoReloadAmount || 250))
+        purchasedCredits: newPurchasedCredits
       });
 
       return true;

@@ -60,6 +60,7 @@ export const subscriptions = pgTable("subscriptions", {
   autoReloadAmount: integer("auto_reload_amount").default(250), // Credits to add
   autoReloadPrice: integer("auto_reload_price").default(1797), // Price in cents
   lastAutoReload: timestamp("last_auto_reload"), // Track last auto-reload
+  purchasedCredits: integer("purchased_credits").default(0), // Track purchased credits separately
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

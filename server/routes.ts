@@ -632,9 +632,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Calculate remaining credits
+      // Calculate remaining credits including auto-reload purchases
       const freeTrialCredits = 10; // Free trial includes 10 scans
-      const purchasedCredits = 0; // TODO: Add purchased credits tracking
+      const purchasedCredits = subscription.purchasedCredits || 0; // Credits purchased through auto-reload
       const totalCredits = freeTrialCredits + purchasedCredits;
       const usedCredits = subscription.scanCount || 0;
       const remainingCredits = Math.max(0, totalCredits - usedCredits);
