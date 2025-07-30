@@ -181,6 +181,7 @@ Preferred communication style: Simple, everyday language.
 ✓ Auto-save is now always enabled - contacts are saved immediately after scanning
 ✓ High-quality OCR is now always enabled - uses best available processing
 ✓ Removed "Download PDF Card" button from My Card page (feature not implemented)
+✓ Removed Analytics section from My Card page (no tracking mechanism implemented)
 ✓ Cleaner user experience with fewer unnecessary configuration options
 
 ### New Pricing Model Implementation (July 29, 2025)
