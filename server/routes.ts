@@ -607,6 +607,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Credits balance endpoint
+  app.get("/api/subscription/balance", async (req, res) => {
+    try {
+      const subscription = await storage.getSubscription();
+      if (!subscription) {
+        return res.json({
+          remainingCredits: 10,
+          totalCredits: 10,
+          usedCredits: 0,
+          freeTrialCredits: 10,
+          purchasedCredits: 0,
+          isFreeTrial: true
+        });
+      }
+
+      // Calculate remaining credits
+      const freeTrialCredits = 10; // Free trial includes 10 scans
+      const purchasedCredits = 0; // TODO: Add purchased credits tracking
+      const totalCredits = freeTrialCredits + purchasedCredits;
+      const usedCredits = subscription.scanCount || 0;
+      const remainingCredits = Math.max(0, totalCredits - usedCredits);
+
+      res.json({
+        remainingCredits,
+        totalCredits,
+        usedCredits,
+        freeTrialCredits,
+        purchasedCredits,
+        isFreeTrial: !subscription.isPro
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch credits balance" });
+    }
+  });
+
   // Support ticket submission
   app.post("/api/support", upload.single('screenshot'), async (req, res) => {
     try {

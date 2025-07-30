@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { ArrowLeft, Check, Zap, Users, Crown, Star } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
 interface CreditPack {
   name: string;
@@ -54,10 +55,23 @@ const creditPacks: CreditPack[] = [
   }
 ];
 
+interface CreditsBalance {
+  remainingCredits: number;
+  totalCredits: number;
+  usedCredits: number;
+  freeTrialCredits: number;
+  purchasedCredits: number;
+  isFreeTrial: boolean;
+}
+
 export default function Billing() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [autoReload, setAutoReload] = useState(false);
+
+  const { data: balance, isLoading } = useQuery<CreditsBalance>({
+    queryKey: ['/api/subscription/balance'],
+  });
 
   const handlePurchase = (pack: CreditPack) => {
     toast({
@@ -92,10 +106,13 @@ export default function Billing() {
             <CardTitle className="text-center">Current Balance</CardTitle>
           </CardHeader>
           <CardContent className="text-center">
-            <div className="text-3xl font-bold text-primary mb-2">--</div>
+            <div className="text-3xl font-bold text-primary mb-2">
+              {isLoading ? "--" : balance?.remainingCredits || 0}
+            </div>
             <p className="text-gray-600">Scans remaining</p>
             <p className="text-sm text-gray-500 mt-2">
-              Free trial: 10 scans included
+              {balance?.isFreeTrial ? `Free trial: ${balance.freeTrialCredits} scans included` : 
+               `Total credits: ${balance?.totalCredits || 0} | Used: ${balance?.usedCredits || 0}`}
             </p>
           </CardContent>
         </Card>
