@@ -218,8 +218,9 @@ export default function Camera() {
 
       const savedContact = await response.json();
       
-      // Invalidate contacts cache
+      // Invalidate contacts and balance cache
       queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
       
       toast({
         title: "Contact saved!",
@@ -253,8 +254,9 @@ export default function Camera() {
 
       const savedContact = await response.json();
       
-      // Invalidate contacts cache
+      // Invalidate contacts and balance cache
       queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
       
       return savedContact;
       
