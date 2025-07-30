@@ -20,6 +20,15 @@ interface EmailAccount {
   createdAt: string;
 }
 
+interface CreditsBalance {
+  remainingCredits: number;
+  totalCredits: number;
+  usedCredits: number;
+  freeTrialCredits: number;
+  purchasedCredits: number;
+  isFreeTrial: boolean;
+}
+
 // Using QR Scanner + Tesseract.js OCR system
 
 function OCRStatusDisplay() {
@@ -86,6 +95,10 @@ export default function Settings() {
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
+  });
+
+  const { data: balance } = useQuery<CreditsBalance>({
+    queryKey: ['/api/subscription/balance'],
   });
 
   const { data: emailAccounts = [] } = useQuery<EmailAccount[]>({
@@ -459,7 +472,9 @@ export default function Settings() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-gray-900">Credits remaining</span>
-              <span className="text-2xl font-bold text-primary">--</span>
+              <span className="text-2xl font-bold text-primary">
+                {balance?.remainingCredits ?? '--'}
+              </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-gray-900">Free trial scans</span>
