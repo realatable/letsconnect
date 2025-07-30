@@ -70,18 +70,23 @@ const faqData = [
     ]
   },
   {
-    category: "Billing & Pro Plans",
+    category: "Billing & Credits",
     emoji: "💳", 
     questions: [
       {
-        question: "💼 How do I upgrade to Pro?",
-        answer: "Currently, all users enjoy a 7-day Pro trial with full access. Pro features include unlimited scanning, exporting, and email sending with AI-generated inspirational quotes.",
-        actionButton: { text: "Check Subscription", link: "/settings" }
+        question: "💰 How does the credit system work?",
+        answer: "You start with 10 free trial credits. Each business card scan uses 1 credit. When you run low, purchase credit packs that never expire: Micro (30 scans), Growth (250 scans), Power (950 scans), or Enterprise (3500+ scans).",
+        actionButton: { text: "Buy Credit Packs", link: "/billing" }
       },
       {
-        question: "📊 What happens when my trial ends?",
-        answer: "You'll receive notifications before your trial expires. Free users get limited scans (5) and exports (1). Upgrade to Pro for unlimited access to all features.",
-        actionButton: { text: "View Usage", link: "/settings" }
+        question: "🔄 What is auto-reload and how do I save 10%?",
+        answer: "Auto-reload automatically purchases more credits when you reach 5 or fewer remaining. You save 10% on all credit packs with auto-reload! Set up a payment method in Settings to enable this money-saving feature.",
+        actionButton: { text: "Enable Auto-Reload", link: "/billing" }
+      },
+      {
+        question: "📊 What happens when I run out of credits?",
+        answer: "Scanning is disabled at 0 credits, but you can still view contacts and export data. Email sending is also paused until you purchase more credits. Simply buy a credit pack to continue scanning business cards.",
+        actionButton: { text: "Check Balance", link: "/settings" }
       }
     ]
   },
