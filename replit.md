@@ -207,6 +207,8 @@ Preferred communication style: Simple, everyday language.
 ✓ Payment method validation - only users with billing info can enable auto-reload
 ✓ Clear savings display showing auto-reload vs manual purchase pricing comparison
 ✓ Auto-reload pricing: Micro $4.48 (save $0.50), Growth $16.17 (save $1.80), Power $53.98 (save $6.00)
+✓ **FAQ System Updated**: "Billing & Credits" section reflects new credit model with auto-reload promotion
+✓ **Complete Credit System**: Balance tracking, cache invalidation, and proper credit counting fully implemented
 
 ### OCR Architecture Finalized (July 29, 2025)
 ✓ **Tesseract.js Only**: Removed Google Cloud Vision API completely
