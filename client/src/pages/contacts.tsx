@@ -143,45 +143,7 @@ export default function Contacts() {
 
       {/* Contact List */}
       <main className="p-4 pb-24">
-        {/* Promotional Credit Pack Card - Show when 1-3 credits remain */}
-        {balance && balance.remainingCredits > 0 && balance.remainingCredits <= 3 && (
-          <div className="mb-6 bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-6 text-white shadow-lg">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center space-x-2 mb-2">
-                  <Star className="h-5 w-5" />
-                  <span className="font-bold text-lg">Running Low on Credits!</span>
-                </div>
-                <p className="text-sm opacity-90 mb-4">
-                  Only {balance.remainingCredits} {balance.remainingCredits === 1 ? 'scan' : 'scans'} left. 
-                  Stock up now with our Growth Pack - 250 scans for just $17.97! 
-                  <span className="font-semibold">💡 Enable auto-reload to never run out again!</span>
-                </p>
-                <div className="flex space-x-3">
-                  <Button
-                    onClick={() => setLocation("/billing")}
-                    className="bg-white text-orange-600 hover:bg-gray-100 font-semibold px-6"
-                  >
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Get Growth Pack
-                  </Button>
-                  <Button
-                    onClick={() => setLocation("/billing")}
-                    variant="outline"
-                    className="border-white text-white hover:bg-white/10 px-4"
-                  >
-                    View All
-                  </Button>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-2xl font-bold">$17.97</div>
-                <div className="text-sm opacity-75">250 scans</div>
-                <div className="text-xs opacity-75">$0.07/scan</div>
-              </div>
-            </div>
-          </div>
-        )}
+
         
         {isLoading ? (
           <div className="space-y-4">

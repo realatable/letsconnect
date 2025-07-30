@@ -314,41 +314,7 @@ export default function Billing() {
           </div>
         </div>
 
-        {/* Auto-Reload Feature */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-primary" />
-              Auto-Reload (Optional)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-gray-700">Offer an optional auto-reload feature to keep you from running out of scans unexpectedly. This is not a subscription, but a convenience feature.</p>
-            
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Auto-reload your last pack when scans run out</p>
-                <p className="text-sm text-gray-700">Cancel anytime</p>
-              </div>
-              <Switch 
-                checked={autoReload}
-                onCheckedChange={setAutoReload}
-              />
-            </div>
 
-            {autoReload && (
-              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                <div className="flex items-center gap-2 mb-2">
-                  <Check className="h-4 w-4 text-green-600" />
-                  <span className="font-medium text-green-800">Auto-reload enabled</span>
-                </div>
-                <p className="text-sm text-green-700">
-                  Get 10% off when you enable auto-reload today!
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Benefits */}
         <Card>
