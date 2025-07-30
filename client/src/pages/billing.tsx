@@ -228,9 +228,9 @@ export default function Billing() {
                       onChange={(e) => handlePackSelectionChange(e.target.value)}
                       className="w-full p-2 border border-blue-300 rounded-md bg-white"
                     >
-                      <option value="micro">Micro Pack - $4.98 (30 scans)</option>
-                      <option value="growth">Growth Pack - $17.97 (250 scans) ⭐ Recommended</option>
-                      <option value="power">Power Pack - $59.98 (950 scans)</option>
+                      <option value="micro">Micro Pack - $4.48 (30 scans) - 10% OFF!</option>
+                      <option value="growth">Growth Pack - $16.17 (250 scans) - 10% OFF! ⭐ Recommended</option>
+                      <option value="power">Power Pack - $53.98 (950 scans) - 10% OFF!</option>
                     </select>
                   </div>
                   {autoReloadStatus && autoReloadStatus.hasPaymentMethod ? (
@@ -240,12 +240,18 @@ export default function Billing() {
                         Your default payment method will be charged automatically when you reach 5 credits or fewer. 
                         Auto-reload can be disabled anytime.
                       </p>
+                      <p className="text-xs text-green-700 mt-1 font-medium">
+                        💰 Auto-reload saves 10% compared to manual purchases!
+                      </p>
                     </div>
                   ) : (
                     <div className="bg-orange-100 p-3 rounded-md border border-orange-200">
                       <p className="text-xs text-orange-800">
                         ⚠️ <strong>Payment method required:</strong> Auto-reload is only available after adding a payment method. 
                         Free trial users need to manually purchase credit packs.
+                      </p>
+                      <p className="text-xs text-green-700 mt-1 font-medium">
+                        💰 <strong>Auto-reload benefit:</strong> Save 10% on all credit packs with automatic purchases!
                       </p>
                       <Button 
                         size="sm" 
@@ -255,7 +261,7 @@ export default function Billing() {
                           description: "Payment method setup will be available in the next update"
                         })}
                       >
-                        Add Payment Method
+                        Add Payment Method & Save 10%
                       </Button>
                     </div>
                   )}
@@ -264,6 +270,34 @@ export default function Billing() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Auto-Reload Savings Comparison */}
+        {autoReloadStatus && autoReloadStatus.pricing && (
+          <Card className="bg-green-50 border-green-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-green-900">
+                💰 Auto-Reload Savings
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <p className="text-sm text-green-800">
+                  Save money with auto-reload! Compare manual vs automatic pricing:
+                </p>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  {Object.entries(autoReloadStatus.pricing).map(([packId, pricing]: [string, any]) => (
+                    <div key={packId} className="bg-white p-2 rounded border">
+                      <div className="font-medium capitalize">{packId} Pack</div>
+                      <div className="text-gray-600">Manual: ${(pricing.regular / 100).toFixed(2)}</div>
+                      <div className="text-green-700 font-medium">Auto: ${(pricing.autoReload / 100).toFixed(2)}</div>
+                      <div className="text-green-800 font-bold">Save: ${(pricing.savings / 100).toFixed(2)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Credit Packs */}
         <div className="space-y-4">

@@ -666,11 +666,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Map pack IDs to credit amounts and prices
+      // Map pack IDs to credit amounts and prices with 10% auto-reload discount
       const packSettings = {
-        micro: { amount: 30, price: 498 },
-        growth: { amount: 250, price: 1797 },
-        power: { amount: 950, price: 5998 }
+        micro: { amount: 30, price: 498, autoReloadPrice: 448 }, // 10% off: $4.48
+        growth: { amount: 250, price: 1797, autoReloadPrice: 1617 }, // 10% off: $16.17
+        power: { amount: 950, price: 5998, autoReloadPrice: 5398 } // 10% off: $53.98
       };
       
       const pack = packSettings[packId as keyof typeof packSettings] || packSettings.growth;
@@ -680,7 +680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         autoReloadThreshold: threshold || 5,
         autoReloadPackId: packId || 'growth',
         autoReloadAmount: pack.amount,
-        autoReloadPrice: pack.price
+        autoReloadPrice: pack.autoReloadPrice // Use discounted price for auto-reload
       });
       
       res.json({ success: true, subscription: updatedSubscription });
@@ -693,14 +693,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/subscription/auto-reload/status", async (req, res) => {
     try {
       const subscription = await storage.getSubscription();
+      
+      // Include discount pricing information
+      const packPricing = {
+        micro: { regular: 498, autoReload: 448, savings: 50 },
+        growth: { regular: 1797, autoReload: 1617, savings: 180 },
+        power: { regular: 5998, autoReload: 5398, savings: 600 }
+      };
+      
       res.json({
         enabled: subscription?.autoReloadEnabled || false,
         threshold: subscription?.autoReloadThreshold || 5,
         packId: subscription?.autoReloadPackId || 'growth',
         amount: subscription?.autoReloadAmount || 250,
-        price: subscription?.autoReloadPrice || 1797,
+        price: subscription?.autoReloadPrice || 1617, // Discounted price
         lastReload: subscription?.lastAutoReload,
-        hasPaymentMethod: subscription?.hasPaymentMethod || false
+        hasPaymentMethod: subscription?.hasPaymentMethod || false,
+        pricing: packPricing
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch auto-reload status" });

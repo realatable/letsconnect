@@ -203,6 +203,10 @@ Preferred communication style: Simple, everyday language.
 ✓ Auto-reload supports Micro/Growth/Power pack selection with smart default recommendations
 ✓ Promotional credit pack cards prominently feature Growth Pack ($17.97/250 scans) as recommended option
 ✓ Auto-reload prevents scanning interruptions for frequent users with configurable threshold
+✓ **10% Auto-Reload Discount**: Auto-reload purchases receive 10% discount to encourage adoption
+✓ Payment method validation - only users with billing info can enable auto-reload
+✓ Clear savings display showing auto-reload vs manual purchase pricing comparison
+✓ Auto-reload pricing: Micro $4.48 (save $0.50), Growth $16.17 (save $1.80), Power $53.98 (save $6.00)
 
 ### OCR Architecture Finalized (July 29, 2025)
 ✓ **Tesseract.js Only**: Removed Google Cloud Vision API completely
