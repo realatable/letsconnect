@@ -45,6 +45,8 @@ export interface IStorage {
   updateSubscription(subscription: Partial<InsertSubscription>): Promise<Subscription>;
   incrementScanCount(): Promise<void>;
   incrementExportCount(): Promise<void>;
+  checkAutoReload(): Promise<boolean>; // Check if auto-reload should trigger
+  triggerAutoReload(): Promise<boolean>; // Execute auto-reload purchase
   
   // Email Templates
   getEmailTemplates(): Promise<EmailTemplate[]>;
@@ -243,6 +245,46 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEmailAccount(id: number): Promise<void> {
     await db.delete(emailAccounts).where(eq(emailAccounts.id, id));
+  }
+
+  async checkAutoReload(): Promise<boolean> {
+    const subscription = await this.getSubscription();
+    if (!subscription || !subscription.autoReloadEnabled) {
+      return false;
+    }
+
+    // Get current credit balance
+    const freeTrialCredits = 10;
+    const usedCredits = subscription.scanCount || 0;
+    const remainingCredits = Math.max(0, freeTrialCredits - usedCredits);
+
+    // Check if we should trigger auto-reload
+    return remainingCredits <= (subscription.autoReloadThreshold || 5);
+  }
+
+  async triggerAutoReload(): Promise<boolean> {
+    const subscription = await this.getSubscription();
+    if (!subscription || !subscription.autoReloadEnabled) {
+      return false;
+    }
+
+    try {
+      // In real implementation, this would trigger Stripe payment
+      // For demo purposes, we'll simulate adding credits
+      console.log(`Auto-reload triggered: Adding ${subscription.autoReloadAmount} credits for $${subscription.autoReloadPrice! / 100}`);
+      
+      // Update subscription with auto-reload timestamp
+      await this.updateSubscription({
+        lastAutoReload: new Date(),
+        // Reset scan count to simulate adding purchased credits
+        scanCount: Math.max(0, (subscription.scanCount || 0) - (subscription.autoReloadAmount || 250))
+      });
+
+      return true;
+    } catch (error) {
+      console.error('Auto-reload failed:', error);
+      return false;
+    }
   }
 }
 

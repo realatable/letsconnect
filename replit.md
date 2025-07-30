@@ -193,6 +193,17 @@ Preferred communication style: Simple, everyday language.
 ✓ Removed old subscription-based pricing model in favor of flexible pay-per-use system
 ✓ Added route /billing for credit pack management and purchases
 
+### Credit Restriction & Auto-Reload System (July 30, 2025)
+✓ Implemented comprehensive credit gating - scanning disabled when credits = 0
+✓ Added low credit warning system (1-3 credits) with orange banners and promotional messaging
+✓ Created floating action button that changes to credit card icon when no credits remain
+✓ Email functionality disabled at 0 credits with "Buy Credit Packs to Email" prompts
+✓ Contact viewing and CSV export still available at 0 credits (core data access preserved)
+✓ **Auto-Reload Feature**: Users can set automatic credit purchases when reaching 5 credits or fewer
+✓ Auto-reload supports Micro/Growth/Power pack selection with smart default recommendations
+✓ Promotional credit pack cards prominently feature Growth Pack ($17.97/250 scans) as recommended option
+✓ Auto-reload prevents scanning interruptions for frequent users with configurable threshold
+
 ### OCR Architecture Finalized (July 29, 2025)
 ✓ **Tesseract.js Only**: Removed Google Cloud Vision API completely
 ✓ Simplified OCR system using client-side Tesseract.js processing

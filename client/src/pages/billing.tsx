@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +7,8 @@ import { Switch } from "@/components/ui/switch";
 import { ArrowLeft, Check, Zap, Users, Crown, Star } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 
 interface CreditPack {
   name: string;
@@ -68,10 +69,72 @@ export default function Billing() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [autoReload, setAutoReload] = useState(false);
+  const [selectedPackForAutoReload, setSelectedPackForAutoReload] = useState('growth');
 
   const { data: balance, isLoading } = useQuery<CreditsBalance>({
     queryKey: ['/api/subscription/balance'],
   });
+
+  const { data: subscription } = useQuery({
+    queryKey: ['/api/subscription'],
+  });
+
+  const { data: autoReloadStatus } = useQuery({
+    queryKey: ['/api/subscription/auto-reload/status'],
+  });
+
+  // Update local state when auto-reload status loads
+  useEffect(() => {
+    if (autoReloadStatus && typeof autoReloadStatus === 'object') {
+      setAutoReload(autoReloadStatus.enabled || false);
+      setSelectedPackForAutoReload(autoReloadStatus.packId || 'growth');
+    }
+  }, [autoReloadStatus]);
+
+  const autoReloadMutation = useMutation({
+    mutationFn: async (settings: { enabled: boolean; packId: string; threshold: number }) => {
+      const response = await fetch('/api/subscription/auto-reload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+      if (!response.ok) throw new Error('Failed to update auto-reload settings');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/auto-reload/status'] });
+      toast({
+        title: "Auto-reload updated",
+        description: autoReload ? "Auto-reload is now enabled" : "Auto-reload is now disabled"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update auto-reload settings"
+      });
+    }
+  });
+
+  const handleAutoReloadChange = (enabled: boolean) => {
+    setAutoReload(enabled);
+    autoReloadMutation.mutate({
+      enabled,
+      packId: selectedPackForAutoReload,
+      threshold: 5
+    });
+  };
+
+  const handlePackSelectionChange = (packId: string) => {
+    setSelectedPackForAutoReload(packId);
+    if (autoReload) {
+      autoReloadMutation.mutate({
+        enabled: true,
+        packId,
+        threshold: 5
+      });
+    }
+  };
 
   const handlePurchase = (pack: CreditPack) => {
     toast({
@@ -114,6 +177,56 @@ export default function Billing() {
               {balance?.isFreeTrial ? `Free trial: ${balance.freeTrialCredits} scans included` : 
                `Total credits: ${balance?.totalCredits || 0} | Used: ${balance?.usedCredits || 0}`}
             </p>
+          </CardContent>
+        </Card>
+
+        {/* Auto-Reload Settings */}
+        <Card className="bg-blue-50 border-blue-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-blue-900">
+              <Zap className="h-5 w-5" />
+              Auto-Reload
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium text-blue-900">Never run out of credits</p>
+                  <p className="text-sm text-blue-700">Auto-purchase when you have 5 or fewer credits</p>
+                </div>
+                <Switch
+                  checked={autoReload}
+                  onCheckedChange={handleAutoReloadChange}
+                />
+              </div>
+              
+              {autoReload && (
+                <div className="space-y-3 pt-3 border-t border-blue-200">
+                  <div>
+                    <label className="text-sm font-medium text-blue-900 block mb-2">
+                      Auto-purchase credit pack:
+                    </label>
+                    <select 
+                      value={selectedPackForAutoReload}
+                      onChange={(e) => handlePackSelectionChange(e.target.value)}
+                      className="w-full p-2 border border-blue-300 rounded-md bg-white"
+                    >
+                      <option value="micro">Micro Pack - $4.98 (30 scans)</option>
+                      <option value="growth">Growth Pack - $17.97 (250 scans) ⭐ Recommended</option>
+                      <option value="power">Power Pack - $59.98 (950 scans)</option>
+                    </select>
+                  </div>
+                  <div className="bg-blue-100 p-3 rounded-md">
+                    <p className="text-xs text-blue-800">
+                      <Zap className="h-4 w-4 inline mr-1" />
+                      Your default payment method will be charged automatically when you reach 5 credits or fewer. 
+                      Auto-reload can be disabled anytime.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
 

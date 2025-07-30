@@ -154,7 +154,8 @@ export default function Contacts() {
                 </div>
                 <p className="text-sm opacity-90 mb-4">
                   Only {balance.remainingCredits} {balance.remainingCredits === 1 ? 'scan' : 'scans'} left. 
-                  Stock up now with our Growth Pack - 250 scans for just $17.97!
+                  Stock up now with our Growth Pack - 250 scans for just $17.97! 
+                  <span className="font-semibold">💡 Enable auto-reload to never run out again!</span>
                 </p>
                 <div className="flex space-x-3">
                   <Button

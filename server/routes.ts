@@ -274,6 +274,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const contact = await storage.createContact(contactData);
       await storage.incrementScanCount();
+      
+      // Check if auto-reload should trigger after creating contact
+      const shouldAutoReload = await storage.checkAutoReload();
+      if (shouldAutoReload) {
+        const success = await storage.triggerAutoReload();
+        if (success) {
+          console.log('Auto-reload triggered successfully after scan');
+        }
+      }
+      
       res.json(contact);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -639,6 +649,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch credits balance" });
+    }
+  });
+
+  // Auto-reload settings endpoints
+  app.post("/api/subscription/auto-reload", async (req, res) => {
+    try {
+      const { enabled, packId, threshold } = req.body;
+      
+      // Map pack IDs to credit amounts and prices
+      const packSettings = {
+        micro: { amount: 30, price: 498 },
+        growth: { amount: 250, price: 1797 },
+        power: { amount: 950, price: 5998 }
+      };
+      
+      const pack = packSettings[packId as keyof typeof packSettings] || packSettings.growth;
+      
+      const subscription = await storage.updateSubscription({
+        autoReloadEnabled: enabled,
+        autoReloadThreshold: threshold || 5,
+        autoReloadPackId: packId || 'growth',
+        autoReloadAmount: pack.amount,
+        autoReloadPrice: pack.price
+      });
+      
+      res.json({ success: true, subscription });
+    } catch (error) {
+      console.error("Auto-reload settings error:", error);
+      res.status(500).json({ error: "Failed to update auto-reload settings" });
+    }
+  });
+
+  app.get("/api/subscription/auto-reload/status", async (req, res) => {
+    try {
+      const subscription = await storage.getSubscription();
+      res.json({
+        enabled: subscription?.autoReloadEnabled || false,
+        threshold: subscription?.autoReloadThreshold || 5,
+        packId: subscription?.autoReloadPackId || 'growth',
+        amount: subscription?.autoReloadAmount || 250,
+        price: subscription?.autoReloadPrice || 1797,
+        lastReload: subscription?.lastAutoReload
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch auto-reload status" });
     }
   });
 

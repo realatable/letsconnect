@@ -53,6 +53,13 @@ export const subscriptions = pgTable("subscriptions", {
   purchaseDate: timestamp("purchase_date"),
   scanCount: integer("scan_count").default(0),
   exportCount: integer("export_count").default(0),
+  // Auto-reload settings
+  autoReloadEnabled: boolean("auto_reload_enabled").default(false),
+  autoReloadThreshold: integer("auto_reload_threshold").default(5), // Trigger when credits <= this number
+  autoReloadPackId: text("auto_reload_pack_id").default('growth'), // Which pack to auto-purchase
+  autoReloadAmount: integer("auto_reload_amount").default(250), // Credits to add
+  autoReloadPrice: integer("auto_reload_price").default(1797), // Price in cents
+  lastAutoReload: timestamp("last_auto_reload"), // Track last auto-reload
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
