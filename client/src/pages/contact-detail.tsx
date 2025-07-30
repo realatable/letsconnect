@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2, Wifi, WifiOff } from "lucide-react";
+import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2, Wifi, WifiOff, CreditCard, Lock } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -15,6 +15,15 @@ import QRGenerator from "@/lib/qr-generator";
 import { offlineEmailManager } from "@/lib/offline-email";
 import ProfileAvatar from "@/components/profile-avatar";
 import type { Contact } from "@/types/contact";
+
+interface CreditsBalance {
+  remainingCredits: number;
+  totalCredits: number;
+  usedCredits: number;
+  freeTrialCredits: number;
+  purchasedCredits: number;
+  isFreeTrial: boolean;
+}
 
 export default function ContactDetail() {
   const { id } = useParams();
@@ -27,6 +36,10 @@ export default function ContactDetail() {
 
   const { data: contact, isLoading } = useQuery<Contact>({
     queryKey: ['/api/contacts', id],
+  });
+
+  const { data: balance } = useQuery<CreditsBalance>({
+    queryKey: ['/api/subscription/balance'],
   });
 
   const updateContactMutation = useMutation({
@@ -427,27 +440,37 @@ export default function ContactDetail() {
         {/* Actions */}
         {!isEditing && (
           <div className="space-y-3">
-          <Button
-            className="w-full bg-primary hover:bg-primary/80"
-            onClick={contact.email ? handleSendEmail : () => setIsEditing(true)}
-            disabled={!contact.email && !contact.name}
-          >
-            {contact.email ? (
-              <>
-                {offlineEmailManager.isConnected() ? (
-                  <Mail className="mr-2 h-4 w-4" />
-                ) : (
-                  <WifiOff className="mr-2 h-4 w-4" />
-                )}
-                {offlineEmailManager.isConnected() ? "Send Personalized Email" : "Queue Email (Offline)"}
-              </>
-            ) : (
-              <>
-                <Edit className="mr-2 h-4 w-4" />
-                Add Email to Send Personalized Message
-              </>
-            )}
-          </Button>
+          {balance && balance.remainingCredits <= 0 ? (
+            <Button
+              className="w-full bg-gray-400 hover:bg-gray-500 text-white"
+              onClick={() => setLocation("/billing")}
+            >
+              <Lock className="mr-2 h-4 w-4" />
+              No Credits - Buy Credit Packs to Email
+            </Button>
+          ) : (
+            <Button
+              className="w-full bg-primary hover:bg-primary/80"
+              onClick={contact.email ? handleSendEmail : () => setIsEditing(true)}
+              disabled={!contact.email && !contact.name}
+            >
+              {contact.email ? (
+                <>
+                  {offlineEmailManager.isConnected() ? (
+                    <Mail className="mr-2 h-4 w-4" />
+                  ) : (
+                    <WifiOff className="mr-2 h-4 w-4" />
+                  )}
+                  {offlineEmailManager.isConnected() ? "Send Personalized Email" : "Queue Email (Offline)"}
+                </>
+              ) : (
+                <>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Add Email to Send Personalized Message
+                </>
+              )}
+            </Button>
+          )}
           
           <div className="grid grid-cols-2 gap-3">
             <Button

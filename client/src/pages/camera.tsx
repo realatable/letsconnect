@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { X, Camera as CameraIcon, Upload, Image, FlashlightOff as Flash } from "lucide-react";
+import { X, Camera as CameraIcon, Upload, Image, FlashlightOff as Flash, AlertTriangle, CreditCard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/hooks/use-trial";
+import { useQuery } from "@tanstack/react-query";
 import CameraInterface from "@/components/camera-interface";
 import { processOCR } from "@/lib/ocr";
 import { queryClient } from "@/lib/queryClient";
@@ -11,26 +12,50 @@ import type { OCRResult } from "@/types/contact";
 import { qrDataToContact } from "@/lib/qr-parser";
 import QrScanner from 'qr-scanner';
 
+interface CreditsBalance {
+  remainingCredits: number;
+  totalCredits: number;
+  usedCredits: number;
+  freeTrialCredits: number;
+  purchasedCredits: number;
+  isFreeTrial: boolean;
+}
+
 export default function Camera() {
   const [, setLocation] = useLocation();
   const [isProcessing, setIsProcessing] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const { toast } = useToast();
   const { hasFullAccess, scansRemaining } = useTrial();
+  
+  const { data: balance } = useQuery<CreditsBalance>({
+    queryKey: ['/api/subscription/balance'],
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!hasFullAccess && scansRemaining <= 0) {
+    if (balance && balance.remainingCredits <= 0) {
       toast({
-        title: "Scan limit reached",
-        description: "Upgrade to Pro for unlimited scans",
+        title: "No credits remaining",
+        description: "Purchase credit packs to continue scanning",
         variant: "destructive"
       });
       setLocation("/contacts");
     }
-  }, [hasFullAccess, scansRemaining, setLocation, toast]);
+  }, [balance, setLocation, toast]);
 
   const handleCapture = async (imageData: string) => {
+    // Check credits before processing
+    if (balance && balance.remainingCredits <= 0) {
+      toast({
+        title: "No credits remaining",
+        description: "Purchase credit packs to continue scanning",
+        variant: "destructive"
+      });
+      setLocation("/billing");
+      return;
+    }
+
     setCapturedImage(imageData);
     setIsProcessing(true);
 
@@ -50,6 +75,17 @@ export default function Camera() {
   };
 
   const handleQRDetected = async (qrData: string) => {
+    // Check credits before processing
+    if (balance && balance.remainingCredits <= 0) {
+      toast({
+        title: "No credits remaining",
+        description: "Purchase credit packs to continue scanning",
+        variant: "destructive"
+      });
+      setLocation("/billing");
+      return;
+    }
+
     setIsProcessing(true);
     
     try {
@@ -228,6 +264,39 @@ export default function Camera() {
     }
   };
 
+  // Show no credits state
+  if (balance && balance.remainingCredits <= 0) {
+    return (
+      <div className="fixed inset-0 bg-black flex flex-col items-center justify-center">
+        <div className="text-center p-8 max-w-sm">
+          <div className="w-20 h-20 mx-auto mb-6 bg-gray-800 rounded-full flex items-center justify-center">
+            <CreditCard className="h-10 w-10 text-gray-400" />
+          </div>
+          <h2 className="text-white text-xl font-bold mb-2">No Credits Remaining</h2>
+          <p className="text-gray-300 text-sm mb-6">
+            Purchase credit packs to continue scanning business cards
+          </p>
+          <div className="space-y-3">
+            <Button
+              onClick={() => setLocation("/billing")}
+              className="w-full bg-primary hover:bg-primary/80"
+            >
+              <CreditCard className="mr-2 h-4 w-4" />
+              Buy Credit Packs
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setLocation("/contacts")}
+              className="w-full bg-white/10 text-white border-white/20 hover:bg-white/20"
+            >
+              View My Contacts
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background relative">
       {/* Processing Overlay */}
@@ -245,11 +314,34 @@ export default function Camera() {
         </div>
       )}
 
+      {/* Low Credit Warning Banner */}
+      {balance && balance.remainingCredits > 0 && balance.remainingCredits <= 3 && (
+        <div className="absolute top-0 left-0 right-0 z-20 bg-orange-500 text-white p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <AlertTriangle className="h-4 w-4" />
+              <span className="text-sm font-medium">
+                Only {balance.remainingCredits} {balance.remainingCredits === 1 ? 'scan' : 'scans'} remaining
+              </span>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => setLocation("/billing")}
+              className="bg-white text-orange-500 hover:bg-gray-100 h-6 px-2 text-xs"
+            >
+              Buy More
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Camera Interface */}
       <CameraInterface onCapture={handleCapture} onQRDetected={handleQRDetected} />
 
       {/* Top Controls */}
-      <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-10">
+      <div className={`absolute left-4 right-4 flex justify-between items-center z-10 ${
+        balance && balance.remainingCredits <= 3 ? 'top-16' : 'top-4'
+      }`}>
         <Button
           variant="ghost"
           size="sm"
@@ -260,7 +352,7 @@ export default function Camera() {
         </Button>
         
         <div className="text-white text-sm bg-black/50 px-3 py-1 rounded-full">
-          {hasFullAccess ? "Unlimited" : `${scansRemaining} scans left`}
+          {balance ? `${balance.remainingCredits} credits left` : `${scansRemaining} scans left`}
         </div>
       </div>
 
