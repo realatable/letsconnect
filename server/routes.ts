@@ -657,6 +657,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { enabled, packId, threshold } = req.body;
       
+      const subscription = await storage.getSubscription();
+      
+      // Check if user has payment method when trying to enable auto-reload
+      if (enabled && !subscription?.hasPaymentMethod) {
+        return res.status(400).json({ 
+          error: "Cannot enable auto-reload without a payment method. Please add a payment method first." 
+        });
+      }
+      
       // Map pack IDs to credit amounts and prices
       const packSettings = {
         micro: { amount: 30, price: 498 },
@@ -666,7 +675,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const pack = packSettings[packId as keyof typeof packSettings] || packSettings.growth;
       
-      const subscription = await storage.updateSubscription({
+      const updatedSubscription = await storage.updateSubscription({
         autoReloadEnabled: enabled,
         autoReloadThreshold: threshold || 5,
         autoReloadPackId: packId || 'growth',
@@ -674,7 +683,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         autoReloadPrice: pack.price
       });
       
-      res.json({ success: true, subscription });
+      res.json({ success: true, subscription: updatedSubscription });
     } catch (error) {
       console.error("Auto-reload settings error:", error);
       res.status(500).json({ error: "Failed to update auto-reload settings" });
@@ -690,7 +699,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         packId: subscription?.autoReloadPackId || 'growth',
         amount: subscription?.autoReloadAmount || 250,
         price: subscription?.autoReloadPrice || 1797,
-        lastReload: subscription?.lastAutoReload
+        lastReload: subscription?.lastAutoReload,
+        hasPaymentMethod: subscription?.hasPaymentMethod || false
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch auto-reload status" });

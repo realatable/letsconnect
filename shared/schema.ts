@@ -53,6 +53,8 @@ export const subscriptions = pgTable("subscriptions", {
   purchaseDate: timestamp("purchase_date"),
   scanCount: integer("scan_count").default(0),
   exportCount: integer("export_count").default(0),
+  // Payment method tracking
+  hasPaymentMethod: boolean("has_payment_method").default(false),
   // Auto-reload settings
   autoReloadEnabled: boolean("auto_reload_enabled").default(false),
   autoReloadThreshold: integer("auto_reload_threshold").default(5), // Trigger when credits <= this number

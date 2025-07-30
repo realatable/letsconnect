@@ -117,6 +117,16 @@ export default function Billing() {
   });
 
   const handleAutoReloadChange = (enabled: boolean) => {
+    // Check if user has payment method when trying to enable
+    if (enabled && autoReloadStatus && !autoReloadStatus.hasPaymentMethod) {
+      toast({
+        title: "Payment method required",
+        description: "Please add a payment method before enabling auto-reload",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setAutoReload(enabled);
     autoReloadMutation.mutate({
       enabled,
@@ -194,10 +204,16 @@ export default function Billing() {
                 <div>
                   <p className="font-medium text-blue-900">Never run out of credits</p>
                   <p className="text-sm text-blue-700">Auto-purchase when you have 5 or fewer credits</p>
+                  {autoReloadStatus && !autoReloadStatus.hasPaymentMethod && (
+                    <p className="text-xs text-orange-600 mt-1">
+                      ⚠️ Requires payment method setup
+                    </p>
+                  )}
                 </div>
                 <Switch
                   checked={autoReload}
                   onCheckedChange={handleAutoReloadChange}
+                  disabled={autoReloadStatus && !autoReloadStatus.hasPaymentMethod}
                 />
               </div>
               
@@ -217,13 +233,32 @@ export default function Billing() {
                       <option value="power">Power Pack - $59.98 (950 scans)</option>
                     </select>
                   </div>
-                  <div className="bg-blue-100 p-3 rounded-md">
-                    <p className="text-xs text-blue-800">
-                      <Zap className="h-4 w-4 inline mr-1" />
-                      Your default payment method will be charged automatically when you reach 5 credits or fewer. 
-                      Auto-reload can be disabled anytime.
-                    </p>
-                  </div>
+                  {autoReloadStatus && autoReloadStatus.hasPaymentMethod ? (
+                    <div className="bg-blue-100 p-3 rounded-md">
+                      <p className="text-xs text-blue-800">
+                        <Zap className="h-4 w-4 inline mr-1" />
+                        Your default payment method will be charged automatically when you reach 5 credits or fewer. 
+                        Auto-reload can be disabled anytime.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="bg-orange-100 p-3 rounded-md border border-orange-200">
+                      <p className="text-xs text-orange-800">
+                        ⚠️ <strong>Payment method required:</strong> Auto-reload is only available after adding a payment method. 
+                        Free trial users need to manually purchase credit packs.
+                      </p>
+                      <Button 
+                        size="sm" 
+                        className="mt-2 bg-orange-600 hover:bg-orange-700"
+                        onClick={() => toast({
+                          title: "Coming soon",
+                          description: "Payment method setup will be available in the next update"
+                        })}
+                      >
+                        Add Payment Method
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
