@@ -164,6 +164,13 @@ Preferred communication style: Simple, everyday language.
 ✓ Email system now uses OAuth (Gmail) and mailto fallback exclusively
 ✓ Cleaned up server routes to eliminate SendGrid dependencies
 
+### Pricing Updates (July 31, 2025)
+✓ **Updated Credit Pack Pricing**: Micro $4.99, Growth $17.99, Power $59.99 (1000 scans), Enterprise $129.99 (3250 scans)
+✓ **Auto-Reload Pricing Adjusted**: Micro $4.49, Growth $16.19, Power $53.99 with 10% discount maintained
+✓ **Server-Side Pricing Updated**: Updated all pack settings in routes.ts and auto-reload status endpoint
+✓ **TypeScript Interface Added**: Created AutoReloadStatus interface to fix type safety issues
+✓ **Documentation Updated**: All pricing references in replit.md reflect new pricing structure
+
 ### OpenAI API Integration (July 29, 2025)
 ✓ Integrated OpenAI API for AI-generated inspirational quotes (core feature implemented)
 ✓ Added openai package dependency for GPT-4o model integration
@@ -186,7 +193,7 @@ Preferred communication style: Simple, everyday language.
 
 ### New Pricing Model Implementation (July 29, 2025)
 ✓ Created comprehensive Billing page with pay-as-you-go credit packs
-✓ Implemented 5 credit pack tiers: Micro ($4.98/30 scans), Growth ($17.97/250 scans), Power ($59.98/950 scans), Enterprise ($129.97/3500 scans), Custom (10k+ scans)
+✓ Implemented 5 credit pack tiers: Micro ($4.99/30 scans), Growth ($17.99/250 scans), Power ($59.99/1000 scans), Enterprise ($129.99/3250 scans), Custom (10k+ scans)
 ✓ Added auto-reload feature for convenience (optional, not a subscription)
 ✓ Updated Settings page Account section to show credit balance instead of Pro subscription
 ✓ Updated My Card page to promote credit packs instead of Pro subscription
@@ -201,12 +208,12 @@ Preferred communication style: Simple, everyday language.
 ✓ Contact viewing and CSV export still available at 0 credits (core data access preserved)
 ✓ **Auto-Reload Feature**: Users can set automatic credit purchases when reaching 5 credits or fewer
 ✓ Auto-reload supports Micro/Growth/Power pack selection with smart default recommendations
-✓ Promotional credit pack cards prominently feature Growth Pack ($17.97/250 scans) as recommended option
+✓ Promotional credit pack cards prominently feature Growth Pack ($17.99/250 scans) as recommended option
 ✓ Auto-reload prevents scanning interruptions for frequent users with configurable threshold
 ✓ **10% Auto-Reload Discount**: Auto-reload purchases receive 10% discount to encourage adoption
 ✓ Payment method validation - only users with billing info can enable auto-reload
 ✓ Clear savings display showing auto-reload vs manual purchase pricing comparison
-✓ Auto-reload pricing: Micro $4.48 (save $0.50), Growth $16.17 (save $1.80), Power $53.98 (save $6.00)
+✓ Auto-reload pricing: Micro $4.49 (save $0.50), Growth $16.19 (save $1.80), Power $53.99 (save $6.00)
 ✓ **FAQ System Updated**: "Billing & Credits" section reflects new credit model with auto-reload promotion
 ✓ **Complete Credit System**: Balance tracking, cache invalidation, and proper credit counting fully implemented
 

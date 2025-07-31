@@ -23,7 +23,7 @@ interface CreditPack {
 const creditPacks: CreditPack[] = [
   {
     name: "Micro Pack",
-    price: 4.98,
+    price: 4.99,
     scans: 30,
     perScanPrice: 0.17,
     notes: "Entry pack for light/casual users",
@@ -31,7 +31,7 @@ const creditPacks: CreditPack[] = [
   },
   {
     name: "Growth Pack", 
-    price: 17.97,
+    price: 17.99,
     scans: 250,
     perScanPrice: 0.07,
     notes: "Great value jump from Micro, ideal for moderate users",
@@ -40,16 +40,16 @@ const creditPacks: CreditPack[] = [
   },
   {
     name: "Power Pack",
-    price: 59.98,
-    scans: 950,
+    price: 59.99,
+    scans: 1000,
     perScanPrice: 0.06,
     notes: "Slightly better than Growth per scan, great for frequent users",
     icon: <Crown className="h-5 w-5" />
   },
   {
     name: "Enterprise Pack",
-    price: 129.97,
-    scans: 3500,
+    price: 129.99,
+    scans: 3250,
     perScanPrice: 0.04,
     notes: "Excellent bulk discount for teams and orgs",
     icon: <Users className="h-5 w-5" />
@@ -63,6 +63,21 @@ interface CreditsBalance {
   freeTrialCredits: number;
   purchasedCredits: number;
   isFreeTrial: boolean;
+}
+
+interface AutoReloadStatus {
+  enabled: boolean;
+  packId: string;
+  threshold: number;
+  amount: number;
+  price: number;
+  lastReload?: Date;
+  hasPaymentMethod: boolean;
+  pricing: {
+    micro: { regular: number; autoReload: number; savings: number };
+    growth: { regular: number; autoReload: number; savings: number };
+    power: { regular: number; autoReload: number; savings: number };
+  };
 }
 
 export default function Billing() {
@@ -79,13 +94,13 @@ export default function Billing() {
     queryKey: ['/api/subscription'],
   });
 
-  const { data: autoReloadStatus } = useQuery({
+  const { data: autoReloadStatus } = useQuery<AutoReloadStatus>({
     queryKey: ['/api/subscription/auto-reload/status'],
   });
 
   // Update local state when auto-reload status loads
   useEffect(() => {
-    if (autoReloadStatus && typeof autoReloadStatus === 'object') {
+    if (autoReloadStatus) {
       setAutoReload(autoReloadStatus.enabled || false);
       setSelectedPackForAutoReload(autoReloadStatus.packId || 'growth');
     }
@@ -228,9 +243,9 @@ export default function Billing() {
                       onChange={(e) => handlePackSelectionChange(e.target.value)}
                       className="w-full p-2 border border-blue-300 rounded-md bg-white"
                     >
-                      <option value="micro">Micro Pack - $4.48 (30 scans) - 10% OFF!</option>
-                      <option value="growth">Growth Pack - $16.17 (250 scans) - 10% OFF! ⭐ Recommended</option>
-                      <option value="power">Power Pack - $53.98 (950 scans) - 10% OFF!</option>
+                      <option value="micro">Micro Pack - $4.49 (30 scans) - 10% OFF!</option>
+                      <option value="growth">Growth Pack - $16.19 (250 scans) - 10% OFF! ⭐ Recommended</option>
+                      <option value="power">Power Pack - $53.99 (1000 scans) - 10% OFF!</option>
                     </select>
                   </div>
                   {autoReloadStatus && autoReloadStatus.hasPaymentMethod ? (
