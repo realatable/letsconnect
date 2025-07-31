@@ -149,6 +149,7 @@ export default function ContactDetail() {
         phone: contact.phone,
         website: contact.website,
         address: contact.address,
+        meetingLocation: contact.meetingLocation,
       });
     }
   }, [contact, isEditing]);
@@ -172,6 +173,7 @@ export default function ContactDetail() {
       phone: contact?.phone,
       website: contact?.website,
       address: contact?.address,
+      meetingLocation: contact?.meetingLocation,
     });
   };
 
@@ -410,7 +412,7 @@ export default function ContactDetail() {
                     rows={2}
                   />
                 ) : (
-                  <p className="text-secondary-foreground font-medium whitespace-pre-line">
+                  <p className="text-gray-900 font-medium whitespace-pre-line">
                     {contact.address}
                   </p>
                 )}
