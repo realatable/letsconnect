@@ -210,6 +210,14 @@ Preferred communication style: Simple, everyday language.
 ✓ **FAQ System Updated**: "Billing & Credits" section reflects new credit model with auto-reload promotion
 ✓ **Complete Credit System**: Balance tracking, cache invalidation, and proper credit counting fully implemented
 
+### Zero-Credit User Experience (July 31, 2025)
+✓ **Contact Editing Disabled**: Edit button shows lock icon with "No Credits Remaining" error message
+✓ **Settings Page Locked**: All form inputs, file uploads, Gmail connection, and save button disabled with orange warning banner
+✓ **QR Code Hidden**: My Card page shows locked placeholder with "Purchase credit packs to enable QR code sharing" message
+✓ **Preserved Core Access**: Zero-credit users can still view contacts, download CSV exports, read Help content, and access Billing page
+✓ **Comprehensive Restrictions**: Business card scanning, contact editing, profile modifications, QR generation, and email sending all gated behind credit requirements
+✓ **User-Friendly Design**: All restrictions include clear messaging and prominent credit purchase prompts
+
 ### OCR Architecture Finalized (July 29, 2025)
 ✓ **Tesseract.js Only**: Removed Google Cloud Vision API completely
 ✓ Simplified OCR system using client-side Tesseract.js processing
