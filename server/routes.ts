@@ -1212,15 +1212,15 @@ async function generateAIQuote(): Promise<string> {
       messages: [
         {
           role: "system",
-          content: "You are an inspirational quote generator. Create a single, completely original, uplifting quote that's professional and motivating. The quote should be 15-25 words long, suitable for business networking emails. Focus on themes like growth, potential, success, perseverance, or positive mindset. Draw inspiration from the overarching philosophical themes from 'The Alchemist' by Paulo Coelho and 'Into the Magic Shop' by James Doty, but ensure your quotes are entirely original and do not use or paraphrase any specific text or language from these books. Return only the quote without quotation marks."
+          content: "You are an inspirational quote generator. Create a single, completely original, uplifting quote that's professional and motivating. The quote should be 15-25 words long, suitable for business networking emails. Generate highly diverse quotes across different themes: innovation & creativity, relationships & connection, courage & risk-taking, wisdom & learning, purpose & passion, resilience & adaptation, leadership & influence, mindfulness & presence, abundance & opportunity, or authenticity & self-discovery. Vary your language patterns, sentence structures, and metaphors significantly. Avoid repetitive phrases like 'embrace the journey' or 'unlock potential'. Return only the quote without quotation marks."
         },
         {
           role: "user",
-          content: "Generate an inspirational quote for a business networking follow-up email."
+          content: `Generate an inspirational quote for a business networking follow-up email. Context: ${Date.now()} - Make this unique and avoid common business clichés.`
         }
       ],
       max_tokens: 50,
-      temperature: 0.8,
+      temperature: 1.0,
     });
 
     const aiQuote = response.choices[0].message.content?.trim();
