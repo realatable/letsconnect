@@ -53,7 +53,7 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];
-        const capabilities = track.getCapabilities();
+        const capabilities = track.getCapabilities() as any;
         setHasFlash(capabilities.torch === true);
       }
     } catch (error) {
@@ -123,7 +123,7 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
       const stream = videoRef.current.srcObject as MediaStream;
       const track = stream.getVideoTracks()[0];
       await track.applyConstraints({
-        advanced: [{ torch: !flashEnabled }]
+        advanced: [{ torch: !flashEnabled } as any]
       });
       setFlashEnabled(!flashEnabled);
     } catch (error) {
