@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Check, Zap, Users, Crown, Star } from "lucide-react";
+import { ArrowLeft, Check, Zap, Users, Crown, Star, CreditCard } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -205,6 +205,64 @@ export default function Billing() {
           </CardContent>
         </Card>
 
+        {/* Payment Method Setup */}
+        {autoReloadStatus && !autoReloadStatus.hasPaymentMethod && (
+          <Card className="bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-amber-900">
+                <CreditCard className="h-5 w-5" />
+                Payment Method Required
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="bg-white p-4 rounded-lg border border-amber-200">
+                  <h4 className="font-medium text-amber-900 mb-2">Benefits of Adding Payment Method:</h4>
+                  <ul className="space-y-1 text-sm text-amber-800">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-600" />
+                      Save 10% on all credit pack purchases with auto-reload
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-600" />
+                      Never run out of credits - automatic recharge at 5 credits
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-600" />
+                      Choose your preferred credit pack size
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-600" />
+                      Disable auto-reload anytime in settings
+                    </li>
+                  </ul>
+                </div>
+                <div className="flex gap-3">
+                  <Button 
+                    className="flex-1 bg-amber-600 hover:bg-amber-700"
+                    onClick={() => toast({
+                      title: "Payment setup coming soon",
+                      description: "Secure payment integration with Stripe will be available in the next update. You can still purchase credit packs manually for now."
+                    })}
+                  >
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    Set Up Payment Method
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      const element = document.querySelector('[data-credit-packs]');
+                      element?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Buy Credits Manually
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Auto-Reload Settings */}
         <Card className="bg-blue-50 border-blue-200">
           <CardHeader>
@@ -315,7 +373,7 @@ export default function Billing() {
         )}
 
         {/* Credit Packs */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-credit-packs>
           <h2 className="font-oswald text-xl font-semibold text-[#ffffff]">
             Pay-as-you-go Credit Packs
           </h2>
