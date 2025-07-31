@@ -237,27 +237,16 @@ export default function Billing() {
                     </li>
                   </ul>
                 </div>
-                <div className="flex gap-3">
-                  <Button 
-                    className="flex-1 bg-amber-600 hover:bg-amber-700"
-                    onClick={() => toast({
-                      title: "Payment setup coming soon",
-                      description: "Secure payment integration with Stripe will be available in the next update. You can still purchase credit packs manually for now."
-                    })}
-                  >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Set Up Payment Method
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      const element = document.querySelector('[data-credit-packs]');
-                      element?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                  >
-                    Buy Credits Manually
-                  </Button>
-                </div>
+                <Button 
+                  className="w-full bg-amber-600 hover:bg-amber-700"
+                  onClick={() => toast({
+                    title: "Payment setup coming soon",
+                    description: "Secure payment integration with Stripe will be available in the next update. You can still purchase credit packs manually for now."
+                  })}
+                >
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Set Up Payment Method
+                </Button>
               </div>
             </CardContent>
           </Card>
