@@ -170,6 +170,7 @@ Preferred communication style: Simple, everyday language.
 ✓ **Server-Side Pricing Updated**: Updated all pack settings in routes.ts and auto-reload status endpoint
 ✓ **TypeScript Interface Added**: Created AutoReloadStatus interface to fix type safety issues
 ✓ **Documentation Updated**: All pricing references in replit.md reflect new pricing structure
+✓ **Help Page Updated**: FAQ section now shows correct pricing and auto-reload savings information
 
 ### OpenAI API Integration (July 29, 2025)
 ✓ Integrated OpenAI API for AI-generated inspirational quotes (core feature implemented)

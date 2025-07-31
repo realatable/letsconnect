@@ -75,12 +75,12 @@ const faqData = [
     questions: [
       {
         question: "💰 How does the credit system work?",
-        answer: "You start with 10 free trial credits. Each business card scan uses 1 credit. When you run low, purchase credit packs that never expire: Micro (30 scans), Growth (250 scans), Power (950 scans), or Enterprise (3500+ scans).",
+        answer: "You start with 10 free trial credits. Each business card scan uses 1 credit. When you run low, purchase credit packs that never expire: Micro ($4.99/30 scans), Growth ($17.99/250 scans), Power ($59.99/1000 scans), or Enterprise ($129.99/3250 scans).",
         actionButton: { text: "Buy Credit Packs", link: "/billing" }
       },
       {
         question: "🔄 What is auto-reload and how do I save 10%?",
-        answer: "Auto-reload automatically purchases more credits when you reach 5 or fewer remaining. You save 10% on all credit packs with auto-reload! Set up a payment method in Settings to enable this money-saving feature.",
+        answer: "Auto-reload automatically purchases more credits when you reach 5 or fewer remaining. You save 10% on all credit packs with auto-reload: Micro $4.49 (save $0.50), Growth $16.19 (save $1.80), Power $53.99 (save $6.00). Set up a payment method in Settings to enable this money-saving feature.",
         actionButton: { text: "Enable Auto-Reload", link: "/billing" }
       },
       {
