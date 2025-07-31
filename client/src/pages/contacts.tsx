@@ -113,7 +113,7 @@ export default function Contacts() {
           <div className="relative">
             <Input
               type="text"
-              placeholder="Search by name, title, company, email, phone, address..."
+              placeholder="Search contacts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
