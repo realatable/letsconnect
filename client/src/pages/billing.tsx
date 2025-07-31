@@ -273,13 +273,13 @@ export default function Billing() {
                   )}
                 </div>
                 <Switch
-                  checked={true} // Temporarily show as ON for UI preview
+                  checked={autoReload}
                   onCheckedChange={handleAutoReloadChange}
                   disabled={autoReloadStatus && !autoReloadStatus.hasPaymentMethod}
                 />
               </div>
               
-              {true && ( // Temporarily show expanded view for UI preview
+              {autoReload && (
                 <div className="space-y-3 pt-3 border-t border-blue-200">
                   <div>
                     <label className="text-sm font-medium text-blue-900 block mb-2">
