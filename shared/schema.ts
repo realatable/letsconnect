@@ -37,6 +37,7 @@ export const contacts = pgTable("contacts", {
   address: text("address"),
   website: text("website"),
   notes: text("notes"),
+  meetingLocation: text("meeting_location"), // Where/when the user met this contact
   scanDate: timestamp("scan_date").defaultNow().notNull(),
   isVerified: boolean("is_verified").default(false),
   rawOcrData: json("raw_ocr_data"),

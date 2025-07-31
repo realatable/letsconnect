@@ -498,8 +498,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hasOAuthAccount = !!(await storage.getActiveEmailAccount());
 
       
-      // Generate email content
-      const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote, hasOAuthAccount);
+      // Generate email content with meeting location context
+      const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote, hasOAuthAccount, contact.meetingLocation || undefined);
       
       // Prepare attachments - include both file and URL resources
       const attachments = [];
@@ -1243,7 +1243,7 @@ async function generateAIQuote(): Promise<string> {
   }
 }
 
-function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, hasOAuthAccount: boolean = false) {
+function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, hasOAuthAccount: boolean = false, meetingLocation?: string) {
   const firstName = contact.name?.split(' ')[0] || 'there';
   
   // Build footer components for both HTML and plain text
@@ -1298,11 +1298,23 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   const footer = footerLines.join('<br>');
   const plainFooter = plainTextFooterLines.join('\n');
   
+  // Dynamic subject line based on meeting location
+  const subject = meetingLocation && meetingLocation.trim() 
+    ? `Great meeting you at ${meetingLocation}!`
+    : "Great connecting with you!";
+  
+  // Dynamic opening line based on meeting location
+  const openingLine = meetingLocation && meetingLocation.trim()
+    ? `Great meeting you at ${meetingLocation}! I'd love to stay in touch and explore ways we can continue learning and supporting each other.`
+    : "It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.";
+  
+  const plainOpeningLine = openingLine; // Same text for both HTML and plain text
+  
   return {
-    subject: "Great connecting with you!",
+    subject,
     body: `<html><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
       <p>Hi ${firstName},</p>
-      <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.</p>
+      <p>${openingLine}</p>
       <p>I have attached additional information about the work I do that I felt would be helpful to you.</p>
       <p>Looking forward to staying in touch!</p>
       <p>Warm regards,<br>${footer}${attachmentNote}</p>
@@ -1310,7 +1322,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
     </body></html>`,
     plainTextBody: `Hi ${firstName},
 
-It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.
+${plainOpeningLine}
 
 I have attached additional information about the work I do that I felt would be helpful to you.
 

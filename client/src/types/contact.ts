@@ -8,6 +8,7 @@ export interface Contact {
   address?: string;
   website?: string;
   notes?: string;
+  meetingLocation?: string;
   scanDate: string;
   isVerified?: boolean;
   rawOcrData?: any;

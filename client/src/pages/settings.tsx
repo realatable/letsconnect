@@ -444,43 +444,60 @@ export default function Settings() {
             
             <div>
               <Label>Email Template Preview</Label>
-              <div className="bg-gray-50 p-4 rounded-lg text-sm space-y-2">
-                <p className="font-medium">Subject: Great connecting with you!</p>
-                <p>Hi {"{{firstName}}"},</p>
-                <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.</p>
-                <p>I have attached additional information about the work I do that I felt would be helpful to you.</p>
-                <p>Looking forward to staying in touch!</p>
-                <p>Warm regards,</p>
-                <div className="space-y-1">
-                  {/* First line: Name | LinkedIn */}
-                  <p>
-                    {formData.fullName || "{{yourFullName}}"}
-                    {formData.linkedin && (
-                      <span> | <a href={formData.linkedin} className="text-primary underline">LinkedIn</a></span>
-                    )}
-                  </p>
-                  
-                  {/* Second line: Company | Job Title */}
-                  {(formData.company || formData.title) && (
-                    <p>
-                      {[formData.company, formData.title].filter(Boolean).join(' | ')}
-                    </p>
-                  )}
-                  
-                  {/* Third line: Website */}
-                  {formData.website && <p>{formData.website}</p>}
-                  
-                  {/* Fourth line: Resource */}
-                  {formData.leadMagnetUrl && (
-                    <p><a href={formData.leadMagnetUrl} className="text-primary underline">Resource</a></p>
-                  )}
-                  {!formData.leadMagnetUrl && formData.leadMagnetFile && (
-                    <p>📎 Resource file will be attached to email</p>
-                  )}
+              <div className="bg-gray-50 p-4 rounded-lg text-sm space-y-4">
+                {/* Default Template */}
+                <div className="border-b border-gray-200 pb-3">
+                  <p className="font-medium text-gray-800 mb-2">Default (no meeting location):</p>
+                  <p className="font-medium">Subject: Great connecting with you!</p>
+                  <p>Hi {"{{firstName}}"},</p>
+                  <p>It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.</p>
                 </div>
-                <p className="font-bold mt-2">In case you needed to hear this today:<br /><span className="italic font-normal">"Your potential is limitless when you align your actions with your deepest values."</span></p>
+                
+                {/* Meeting Location Template */}
+                <div className="border-b border-gray-200 pb-3">
+                  <p className="font-medium text-gray-800 mb-2">With meeting location:</p>
+                  <p className="font-medium">Subject: Great meeting you at {"{{location}}"}!</p>
+                  <p>Hi {"{{firstName}}"},</p>
+                  <p>Great meeting you at {"{{location}}"}! I'd love to stay in touch and explore ways we can continue learning and supporting each other.</p>
+                </div>
+                
+                {/* Common Content */}
+                <div>
+                  <p className="font-medium text-gray-800 mb-2">Email body continues with:</p>
+                  <p>I have attached additional information about the work I do that I felt would be helpful to you.</p>
+                  <p>Looking forward to staying in touch!</p>
+                  <p>Warm regards,</p>
+                  <div className="space-y-1 ml-4">
+                    {/* First line: Name | LinkedIn */}
+                    <p>
+                      {formData.fullName || "{{yourFullName}}"}
+                      {formData.linkedin && (
+                        <span> | <a href={formData.linkedin} className="text-primary underline">LinkedIn</a></span>
+                      )}
+                    </p>
+                    
+                    {/* Second line: Company | Job Title */}
+                    {(formData.company || formData.title) && (
+                      <p>
+                        {[formData.company, formData.title].filter(Boolean).join(' | ')}
+                      </p>
+                    )}
+                    
+                    {/* Third line: Website */}
+                    {formData.website && <p>{formData.website}</p>}
+                    
+                    {/* Fourth line: Resource */}
+                    {formData.leadMagnetUrl && (
+                      <p><a href={formData.leadMagnetUrl} className="text-primary underline">Resource</a></p>
+                    )}
+                    {!formData.leadMagnetUrl && formData.leadMagnetFile && (
+                      <p>📎 Resource file will be attached to email</p>
+                    )}
+                  </div>
+                  <p className="font-bold mt-2">In case you needed to hear this today:<br /><span className="italic font-normal">"Your potential is limitless when you align your actions with your deepest values."</span></p>
+                </div>
               </div>
-              <p className="text-xs text-amber-600 mt-2">Note: The message and quotes are not customizable with Gmail integration. Use the mailto to customize emails manually.</p>
+              <p className="text-xs text-amber-600 mt-2">Meeting location is captured during scanning and personalizes the subject line and opening message. Quotes and templates are AI-generated and not customizable.</p>
             </div>
           </div>
         </div>

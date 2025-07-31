@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2, Wifi, WifiOff, CreditCard, Lock } from "lucide-react";
+import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Trash2, Wifi, WifiOff, CreditCard, Lock, Calendar } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -420,6 +420,38 @@ export default function ContactDetail() {
                   variant="ghost"
                   size="sm"
                   onClick={() => copyToClipboard(contact.address!, "Address")}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
+
+          {(isEditing || contact.meetingLocation) && (
+            <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
+              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
+                <Calendar className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm text-gray-600 font-medium">Meeting Location</p>
+                {isEditing ? (
+                  <Input
+                    value={editData.meetingLocation || ''}
+                    onChange={(e) => setEditData({ ...editData, meetingLocation: e.target.value })}
+                    placeholder="Conference, Coffee Meeting, etc."
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="text-gray-900 font-medium">
+                    {contact.meetingLocation}
+                  </p>
+                )}
+              </div>
+              {!isEditing && contact.meetingLocation && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => copyToClipboard(contact.meetingLocation!, "Meeting Location")}
                 >
                   <Copy className="h-4 w-4" />
                 </Button>

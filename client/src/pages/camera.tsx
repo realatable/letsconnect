@@ -11,6 +11,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { OCRResult } from "@/types/contact";
 import { qrDataToContact } from "@/lib/qr-parser";
 import QrScanner from 'qr-scanner';
+import MeetingLocationDialog from "@/components/meeting-location-dialog";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -25,6 +26,8 @@ export default function Camera() {
   const [, setLocation] = useLocation();
   const [isProcessing, setIsProcessing] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [showMeetingDialog, setShowMeetingDialog] = useState(false);
+  const [pendingContact, setPendingContact] = useState<any>(null);
   const { toast } = useToast();
   const { hasFullAccess, scansRemaining } = useTrial();
   
@@ -61,7 +64,14 @@ export default function Camera() {
 
     try {
       const ocrResult = await processOCR(imageData);
-      await saveContact(ocrResult);
+      
+      // Show meeting location dialog before saving
+      setPendingContact({
+        type: 'ocr',
+        data: ocrResult
+      });
+      setShowMeetingDialog(true);
+      setIsProcessing(false);
     } catch (error) {
       console.error("OCR processing failed:", error);
       toast({
@@ -102,21 +112,14 @@ export default function Camera() {
 
           if (response.ok) {
             const { extractedData, debug } = await response.json();
-            await saveContactDirect(extractedData);
             
-            // Check if we got meaningful contact data or just basic info
-            const hasFullData = extractedData.email || extractedData.phone || extractedData.company;
-            
-            toast({
-              title: "QR Contact imported!",
-              description: hasFullData 
-                ? `${extractedData.name} added with contact details`
-                : `${extractedData.name} added - you can edit to add more details`,
+            // Show meeting location dialog before saving
+            setPendingContact({
+              type: 'qr_url',
+              data: extractedData
             });
-            
-            setTimeout(() => {
-              setLocation("/contacts");
-            }, 1500);
+            setShowMeetingDialog(true);
+            setIsProcessing(false);
             return;
           }
         } catch (fetchError) {
@@ -126,16 +129,15 @@ export default function Camera() {
 
       // Fallback to basic QR parsing if URL fetch fails
       const contactData = qrDataToContact(qrData);
-      await saveContactDirect(contactData);
       
-      toast({
-        title: "QR Code processed!",
-        description: `Contact "${contactData.name}" added successfully`,
+      // Show meeting location dialog before saving
+      setPendingContact({
+        type: 'qr',
+        data: contactData
       });
-      
-      setTimeout(() => {
-        setLocation("/contacts");
-      }, 1500);
+      setShowMeetingDialog(true);
+      setIsProcessing(false);
+      return;
       
     } catch (error) {
       console.error("QR processing failed:", error);
@@ -198,7 +200,7 @@ export default function Camera() {
     }
   };
 
-  const saveContact = async (ocrResult: OCRResult) => {
+  const saveContact = async (ocrResult: OCRResult, meetingLocation?: string) => {
     try {
       const response = await fetch('/api/contacts', {
         method: 'POST',
@@ -207,6 +209,7 @@ export default function Camera() {
         },
         body: JSON.stringify({
           ...ocrResult.extractedData,
+          meetingLocation: meetingLocation || undefined,
           rawOcrData: { text: ocrResult.rawText },
           ocrConfidence: ocrResult.confidence
         }),
@@ -238,14 +241,17 @@ export default function Camera() {
     }
   };
 
-  const saveContactDirect = async (contactData: any) => {
+  const saveContactDirect = async (contactData: any, meetingLocation?: string) => {
     try {
       const response = await fetch('/api/contacts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(contactData),
+        body: JSON.stringify({
+          ...contactData,
+          meetingLocation: meetingLocation || undefined
+        }),
       });
 
       if (!response.ok) {
@@ -263,6 +269,45 @@ export default function Camera() {
     } catch (error) {
       console.error("Failed to save contact:", error);
       throw error;
+    }
+  };
+
+  const handleMeetingLocationSubmit = async (meetingLocation: string) => {
+    if (!pendingContact) return;
+
+    setIsProcessing(true);
+    
+    try {
+      if (pendingContact.type === 'ocr') {
+        await saveContact(pendingContact.data, meetingLocation);
+      } else if (pendingContact.type === 'qr' || pendingContact.type === 'qr_url') {
+        await saveContactDirect(pendingContact.data, meetingLocation);
+        
+        const contactData = pendingContact.data;
+        const hasFullData = contactData.email || contactData.phone || contactData.company;
+        
+        toast({
+          title: "Contact saved!",
+          description: hasFullData 
+            ? `${contactData.name} added with contact details`
+            : `${contactData.name} added - you can edit to add more details`,
+        });
+        
+        // Navigate to contacts page
+        setTimeout(() => {
+          setLocation("/contacts");
+        }, 1500);
+      }
+    } catch (error) {
+      console.error("Failed to save contact:", error);
+      toast({
+        title: "Save failed",
+        description: "Unable to save contact. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+      setPendingContact(null);
     }
   };
 
@@ -406,6 +451,14 @@ export default function Camera() {
         capture="environment"
         onChange={handleFileUpload}
         className="hidden"
+      />
+
+      {/* Meeting Location Dialog */}
+      <MeetingLocationDialog
+        open={showMeetingDialog}
+        onOpenChange={setShowMeetingDialog}
+        onSubmit={handleMeetingLocationSubmit}
+        contactName={pendingContact?.data?.extractedData?.name || pendingContact?.data?.name || "this contact"}
       />
     </div>
   );
