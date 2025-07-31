@@ -485,10 +485,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Contact or profile not found" });
       }
 
-      // Check Pro subscription for email sending
+      // Check credit balance for email sending
       const subscription = await storage.getSubscription();
-      if (!subscription?.isPro) {
-        return res.status(403).json({ error: "Pro subscription required for email sending" });
+      const remainingCredits = subscription ? (10 - (subscription.scanCount || 0)) + (subscription.purchasedCredits || 0) : 0;
+      
+      if (remainingCredits <= 0) {
+        return res.status(403).json({ error: "No credits remaining. Purchase credit packs to send emails." });
       }
 
       // Generate AI quote (placeholder for now)
