@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Features and Implementations
 - **Camera & OCR System**: Real-time camera interface with client-side Tesseract.js OCR for text and QR code extraction. Includes intelligent text parsing for enhanced field recognition, flash control, and file upload fallback.
-- **Contact Management**: Full CRUD operations, search, inline editing, verification, and confidence scoring. Supports CSV export and QR code generation for contact sharing. Automatically saves contacts after scanning.
+- **Contact Management**: Full CRUD operations, comprehensive search across all metadata fields, inline editing, verification, and confidence scoring. Supports CSV export and QR code generation for contact sharing. Automatically saves contacts after scanning.
 - **User Profile & Settings**: Management of personal profiles, email templates, and lead magnets. Settings interface has been simplified, with auto-save and high-quality OCR always enabled.
 - **Credit & Billing System**: Pay-as-you-go model with credit packs (Micro, Growth, Power, Enterprise, Custom). Includes an optional auto-reload feature with a 10% discount for convenience. Scanning, contact editing, profile modifications, QR generation, and email sending are gated by credit availability, with clear user guidance and prompts for credit purchases.
 - **Email System**: OAuth-based integration with Gmail API for direct email sending, supplemented by a mailto fallback. Features AI-generated inspirational quotes for personalization and dynamic email templates that incorporate meeting location context.

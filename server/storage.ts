@@ -19,7 +19,7 @@ import {
   type InsertEmailAccount
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, ilike, and } from "drizzle-orm";
+import { eq, desc, ilike, and, or } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -109,9 +109,20 @@ export class DatabaseStorage implements IStorage {
 
   async getContacts(searchQuery?: string): Promise<Contact[]> {
     if (searchQuery) {
+      const searchPattern = `%${searchQuery}%`;
       return await db.select()
         .from(contacts)
-        .where(ilike(contacts.name, `%${searchQuery}%`))
+        .where(
+          or(
+            ilike(contacts.name, searchPattern),
+            ilike(contacts.title, searchPattern),
+            ilike(contacts.company, searchPattern),
+            ilike(contacts.email, searchPattern),
+            ilike(contacts.phone, searchPattern),
+            ilike(contacts.address, searchPattern),
+            ilike(contacts.meetingLocation, searchPattern)
+          )
+        )
         .orderBy(desc(contacts.scanDate));
     }
     
