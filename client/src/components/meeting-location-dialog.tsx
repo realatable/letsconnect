@@ -93,9 +93,7 @@ export default function MeetingLocationDialog({
 
           {/* Custom Location */}
           <div>
-            <Label htmlFor="customLocation" className="text-sm font-medium text-gray-900">
-              Or specify a custom location
-            </Label>
+            <Label htmlFor="customLocation" className="text-sm font-medium text-gray-900">Or specify a custom location and/or date</Label>
             <Input
               id="customLocation"
               value={customLocation}
