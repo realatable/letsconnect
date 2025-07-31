@@ -1307,7 +1307,7 @@ function generateEmailFromTemplate(contact: any, profile: any, aiQuote: string, 
   
   // Dynamic opening line based on meeting location
   const openingLine = meetingLocation && meetingLocation.trim()
-    ? `Great meeting you at ${meetingLocation}! I'd love to stay in touch and explore ways we can continue learning and supporting each other.`
+    ? `It was a pleasure connecting with you at ${meetingLocation}. I'd love to stay in touch and explore ways we can continue learning and supporting each other.`
     : "It was a pleasure connecting with you. I'd love to stay in touch and explore ways we can continue learning and supporting each other.";
   
   const plainOpeningLine = openingLine; // Same text for both HTML and plain text

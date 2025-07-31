@@ -161,6 +161,17 @@ function toast({ ...props }: Toast) {
     },
   })
 
+  // Auto-dismiss the toast after 3 seconds
+  setTimeout(() => {
+    dismiss()
+  }, TOAST_REMOVE_DELAY)
+
+  return {
+    id: id,
+    dismiss,
+    update,
+  }
+
   return {
     id: id,
     dismiss,
