@@ -219,9 +219,20 @@ export default function ContactDetail() {
               variant="ghost"
               size="sm"
               className="text-primary-foreground hover:bg-white/10 p-2 rounded-full"
-              onClick={() => setIsEditing(!isEditing)}
+              onClick={() => {
+                if (balance?.remainingCredits === 0) {
+                  toast({ 
+                    title: "No Credits Remaining", 
+                    description: "Purchase credit packs to edit contacts",
+                    variant: "destructive" 
+                  });
+                  return;
+                }
+                setIsEditing(!isEditing);
+              }}
+              disabled={balance?.remainingCredits === 0}
             >
-              <Edit className="h-5 w-5" />
+              {balance?.remainingCredits === 0 ? <Lock className="h-5 w-5" /> : <Edit className="h-5 w-5" />}
             </Button>
             <Button
               variant="ghost"

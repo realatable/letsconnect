@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save, Check, Mail, Trash2, Plus, X } from "lucide-react";
+import { ArrowLeft, Save, Check, Mail, Trash2, Plus, X, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
@@ -235,6 +235,18 @@ export default function Settings() {
             Profile Information
           </h3>
           
+          {balance?.remainingCredits === 0 && (
+            <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
+              <div className="flex items-center">
+                <Lock className="h-5 w-5 text-orange-600 mr-2" />
+                <div>
+                  <p className="text-orange-800 font-medium">Settings Locked</p>
+                  <p className="text-orange-700 text-sm">Purchase credit packs to modify your profile settings</p>
+                </div>
+              </div>
+            </div>
+          )}
+          
           <div className="space-y-4">
             <div>
               <Label htmlFor="fullName">Full Name</Label>
@@ -243,6 +255,7 @@ export default function Settings() {
                 value={formData.fullName || ''}
                 onChange={(e) => handleInputChange('fullName', e.target.value)}
                 placeholder="Enter your full name"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
             
@@ -254,6 +267,7 @@ export default function Settings() {
                 value={formData.email || ''}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 placeholder="your.email@company.com"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
             
@@ -264,6 +278,7 @@ export default function Settings() {
                 value={formData.title || ''}
                 onChange={(e) => handleInputChange('title', e.target.value)}
                 placeholder="Your job title"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
             
@@ -274,6 +289,7 @@ export default function Settings() {
                 value={formData.company || ''}
                 onChange={(e) => handleInputChange('company', e.target.value)}
                 placeholder="Your company name"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
 
@@ -285,6 +301,7 @@ export default function Settings() {
                 value={formData.phone || ''}
                 onChange={(e) => handleInputChange('phone', e.target.value)}
                 placeholder="+1 (555) 123-4567"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
             
@@ -296,6 +313,7 @@ export default function Settings() {
                 value={formData.website || ''}
                 onChange={(e) => handleInputChange('website', e.target.value)}
                 placeholder="https://yourwebsite.com"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
             
@@ -307,6 +325,7 @@ export default function Settings() {
                 value={formData.linkedin || ''}
                 onChange={(e) => handleInputChange('linkedin', e.target.value)}
                 placeholder="https://linkedin.com/in/yourprofile"
+                disabled={balance?.remainingCredits === 0}
               />
             </div>
             
@@ -318,6 +337,7 @@ export default function Settings() {
                 value={formData.bookMeetingUrl || ''}
                 onChange={(e) => handleInputChange('bookMeetingUrl', e.target.value)}
                 placeholder="https://calendly.com/yourname or https://cal.com/yourname"
+                disabled={balance?.remainingCredits === 0}
               />
               <p className="text-xs text-muted-foreground mt-1">
                 Link to your calendar booking page (Calendly, Cal.com, etc.)
@@ -342,6 +362,7 @@ export default function Settings() {
                 value={formData.leadMagnetUrl || ''}
                 onChange={(e) => handleInputChange('leadMagnetUrl', e.target.value)}
                 placeholder="https://yoursite.com/free-resource"
+                disabled={balance?.remainingCredits === 0}
               />
               <p className="text-xs text-muted-foreground mt-1">
                 Link to your free resource for email signatures
@@ -354,6 +375,7 @@ export default function Settings() {
                 id="leadMagnetFile"
                 type="file"
                 accept=".pdf,.doc,.docx,.zip,.jpg,.png"
+                disabled={balance?.remainingCredits === 0}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (file) {
@@ -386,7 +408,7 @@ export default function Settings() {
                     }
                   }
                 }}
-                className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/80"
+                className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 Upload PDF, Word doc, images, or ZIP files (Max 10MB)
@@ -412,6 +434,7 @@ export default function Settings() {
                       });
                     }}
                     className="text-red-500 hover:text-red-700 p-1 h-auto"
+                    disabled={balance?.remainingCredits === 0}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -520,7 +543,7 @@ export default function Settings() {
                     variant="outline"
                     size="sm"
                     onClick={() => deleteEmailAccountMutation.mutate(account.id)}
-                    disabled={deleteEmailAccountMutation.isPending}
+                    disabled={deleteEmailAccountMutation.isPending || balance?.remainingCredits === 0}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -537,8 +560,9 @@ export default function Settings() {
                 variant="outline"
                 onClick={connectGoogleAccount}
                 className="flex items-center space-x-2"
+                disabled={balance?.remainingCredits === 0}
               >
-                <Plus className="h-4 w-4" />
+                {balance?.remainingCredits === 0 ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                 <span>Connect Gmail</span>
               </Button>
             </div>
@@ -556,10 +580,15 @@ export default function Settings() {
           <Button
             onClick={handleSubmit}
             className="w-full bg-primary hover:bg-primary/80"
-            disabled={saveProfileMutation.isPending}
+            disabled={saveProfileMutation.isPending || balance?.remainingCredits === 0}
           >
             {saveProfileMutation.isPending ? (
               <>Saving...</>
+            ) : balance?.remainingCredits === 0 ? (
+              <>
+                <Lock className="mr-2 h-4 w-4" />
+                Purchase Credits to Save Settings
+              </>
             ) : (
               <>
                 <Save className="mr-2 h-4 w-4" />

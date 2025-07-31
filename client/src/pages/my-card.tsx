@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Share, CreditCard, QrCode, Copy } from "lucide-react";
+import { Share, CreditCard, QrCode, Copy, Lock } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
@@ -13,6 +13,15 @@ import { queryClient } from "@/lib/queryClient";
 import ProfileAvatar from "@/components/profile-avatar";
 import type { UserProfile } from "@/types/contact";
 
+interface CreditsBalance {
+  remainingCredits: number;
+  totalCredits: number;
+  usedCredits: number;
+  freeTrialCredits: number;
+  purchasedCredits: number;
+  isFreeTrial: boolean;
+}
+
 export default function MyCard() {
   const { toast } = useToast();
   const { isPro, isTrialActive } = useTrial();
@@ -21,6 +30,10 @@ export default function MyCard() {
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
+  });
+
+  const { data: balance } = useQuery<CreditsBalance>({
+    queryKey: ['/api/subscription/balance'],
   });
 
   const handleShare = async () => {
@@ -116,74 +129,103 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
           </div>
         </div>
 
-        {/* QR Code */}
-        <div className="bg-white rounded-2xl p-6 text-center mb-6 shadow-md">
-          <h3 className="font-oswald text-lg font-semibold text-gray-900 mb-4">
-            Share Your Contact
-          </h3>
-          <div className="flex justify-center mb-4">
-            <QRGenerator value={vcard} size={200} />
-          </div>
-          <p className="text-gray-600 text-sm mb-4">
-            Others can scan this code to add your contact information
-          </p>
-          
-          <div className="space-y-3">
-            <Dialog open={showQRDialog} onOpenChange={setShowQRDialog}>
-              <DialogTrigger asChild>
-                <Button className="w-full bg-primary hover:bg-primary/80">
-                  <QrCode className="mr-2 h-4 w-4" />
-                  Share QR Code
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>Share Your Contact</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4">
-                  {/* QR Code Display */}
-                  <div className="flex justify-center">
-                    <QRGenerator 
-                      value={vcard} 
-                      size={200}
-                      className="border border-gray-200 rounded-lg p-4"
-                    />
-                  </div>
-                  
-                  {/* Contact Preview */}
-                  <div className="bg-gray-50 p-4 rounded-lg text-sm">
-                    <h4 className="font-medium mb-2">Contact Information:</h4>
-                    <div className="space-y-1">
-                      <p><strong>{profile?.fullName || 'Name'}</strong></p>
-                      {profile?.title && <p>{profile.title}</p>}
-                      {profile?.company && <p>{profile.company}</p>}
-                      {profile?.email && <p>📧 {profile.email}</p>}
-                      {profile?.phone && <p>📱 {profile.phone}</p>}
-                      {profile?.website && <p>🌐 {profile.website}</p>}
+        {/* QR Code - Hidden when no credits */}
+        {balance?.remainingCredits !== 0 && (
+          <div className="bg-white rounded-2xl p-6 text-center mb-6 shadow-md">
+            <h3 className="font-oswald text-lg font-semibold text-gray-900 mb-4">
+              Share Your Contact
+            </h3>
+            <div className="flex justify-center mb-4">
+              <QRGenerator value={vcard} size={200} />
+            </div>
+            <p className="text-gray-600 text-sm mb-4">
+              Others can scan this code to add your contact information
+            </p>
+            
+            <div className="space-y-3">
+              <Dialog open={showQRDialog} onOpenChange={setShowQRDialog}>
+                <DialogTrigger asChild>
+                  <Button className="w-full bg-primary hover:bg-primary/80">
+                    <QrCode className="mr-2 h-4 w-4" />
+                    Share QR Code
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Share Your Contact</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    {/* QR Code Display */}
+                    <div className="flex justify-center">
+                      <QRGenerator 
+                        value={vcard} 
+                        size={200}
+                        className="border border-gray-200 rounded-lg p-4"
+                      />
                     </div>
-                  </div>
+                    
+                    {/* Contact Preview */}
+                    <div className="bg-gray-50 p-4 rounded-lg text-sm">
+                      <h4 className="font-medium mb-2">Contact Information:</h4>
+                      <div className="space-y-1">
+                        <p><strong>{profile?.fullName || 'Name'}</strong></p>
+                        {profile?.title && <p>{profile.title}</p>}
+                        {profile?.company && <p>{profile.company}</p>}
+                        {profile?.email && <p>📧 {profile.email}</p>}
+                        {profile?.phone && <p>📱 {profile.phone}</p>}
+                        {profile?.website && <p>🌐 {profile.website}</p>}
+                      </div>
+                    </div>
 
-                  {/* Action Buttons */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button onClick={handleShare} variant="outline" size="sm">
-                      <Share className="mr-2 h-4 w-4" />
-                      Share Text
-                    </Button>
-                    <Button onClick={handleCopyVCard} variant="outline" size="sm">
-                      <Copy className="mr-2 h-4 w-4" />
-                      Copy vCard
-                    </Button>
+                    {/* Action Buttons */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button onClick={handleShare} variant="outline" size="sm">
+                        <Share className="mr-2 h-4 w-4" />
+                        Share Text
+                      </Button>
+                      <Button onClick={handleCopyVCard} variant="outline" size="sm">
+                        <Copy className="mr-2 h-4 w-4" />
+                        Copy vCard
+                      </Button>
+                    </div>
+                    
+                    <p className="text-xs text-gray-500 text-center">
+                      Others can scan this QR code to add your contact information to their phone
+                    </p>
                   </div>
-                  
-                  <p className="text-xs text-gray-500 text-center">
-                    Others can scan this QR code to add your contact information to their phone
-                  </p>
-                </div>
-              </DialogContent>
-            </Dialog>
+                </DialogContent>
+              </Dialog>
 
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Zero Credits QR Code Blocked */}
+        {balance?.remainingCredits === 0 && (
+          <div className="bg-white rounded-2xl p-6 text-center mb-6 shadow-md">
+            <div className="flex justify-center mb-4">
+              <div className="w-[200px] h-[200px] bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300">
+                <div className="text-center">
+                  <Lock className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                  <p className="text-gray-500 text-sm font-medium">QR Code Disabled</p>
+                </div>
+              </div>
+            </div>
+            <h3 className="font-oswald text-lg font-semibold text-gray-900 mb-2">
+              No Credits Remaining
+            </h3>
+            <p className="text-gray-600 text-sm mb-4">
+              Purchase credit packs to enable QR code sharing
+            </p>
+            <Button 
+              className="w-full bg-orange-600 hover:bg-orange-700"
+              onClick={() => setLocation("/billing")}
+            >
+              <CreditCard className="mr-2 h-4 w-4" />
+              Buy Credit Packs
+            </Button>
+          </div>
+        )}
 
         {/* Credits Banner */}
         <div className="bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-6 text-primary-foreground">
