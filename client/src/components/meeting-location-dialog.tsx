@@ -113,7 +113,7 @@ export default function MeetingLocationDialog({
             <div className="bg-gray-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600 mb-1">Email preview:</p>
               <p className="text-sm font-medium">
-                "Great meeting you at {selectedPreset || customLocation}!"
+                "It was a pleasure connecting with you at {selectedPreset || customLocation}!"
               </p>
             </div>
           )}
