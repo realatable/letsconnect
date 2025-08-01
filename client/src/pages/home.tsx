@@ -1,12 +1,24 @@
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
-import { useTrial } from "@/hooks/use-trial";
+
+interface CreditsBalance {
+  remainingCredits: number;
+  totalCredits: number;
+  usedCredits: number;
+  freeTrialCredits: number;
+  purchasedCredits: number;
+  isFreeTrial: boolean;
+}
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  const { hasFullAccess, scansRemaining } = useTrial();
+  
+  const { data: balance } = useQuery<CreditsBalance>({
+    queryKey: ['/api/subscription/balance'],
+  });
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -47,7 +59,7 @@ export default function Home() {
         <Button
           onClick={() => setLocation("/camera")}
           className="w-full h-20 bg-accent hover:bg-accent/90 text-accent-foreground text-xl font-oswald font-bold rounded-xl shadow-xl mb-8"
-          disabled={!hasFullAccess && scansRemaining <= 0}
+          disabled={balance ? balance.remainingCredits <= 0 : false}
         >
           <Camera className="h-8 w-8 mr-3" />
           Start Scanning
