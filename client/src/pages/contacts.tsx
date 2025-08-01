@@ -24,24 +24,21 @@ export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
 
-  // Initialize search query from URL parameters on mount
+  // Initialize search query from sessionStorage on mount
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const searchParam = urlParams.get('search');
-    if (searchParam) {
-      setSearchQuery(searchParam);
+    const savedSearch = sessionStorage.getItem('contactsSearchQuery');
+    if (savedSearch) {
+      setSearchQuery(savedSearch);
     }
   }, []);
 
-  // Update URL when search query changes
+  // Save search query to sessionStorage when it changes
   useEffect(() => {
-    const url = new URL(window.location.href);
     if (searchQuery) {
-      url.searchParams.set('search', searchQuery);
+      sessionStorage.setItem('contactsSearchQuery', searchQuery);
     } else {
-      url.searchParams.delete('search');
+      sessionStorage.removeItem('contactsSearchQuery');
     }
-    window.history.replaceState({}, '', url.toString());
   }, [searchQuery]);
 
   const clearSearch = () => {
