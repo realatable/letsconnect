@@ -17,9 +17,7 @@ import fs from 'fs';
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
-});
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Configure multer for file uploads
@@ -768,6 +766,26 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
+  // Stripe setup intent for adding payment methods
+  app.post("/api/create-setup-intent", async (req, res) => {
+    try {
+      const setupIntent = await stripe.setupIntents.create({
+        payment_method_types: ['card'],
+        usage: 'off_session'
+      });
+      
+      res.json({ 
+        clientSecret: setupIntent.client_secret
+      });
+    } catch (error: any) {
+      console.error('Setup intent creation error:', error);
+      res.status(500).json({ 
+        error: "Error creating setup intent", 
+        details: error.message 
+      });
+    }
+  });
+
   // Stripe payment route for one-time payments
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
@@ -819,7 +837,7 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  // Stripe webhook for successful payments
+  // Stripe webhook for successful payments and setup intents
   app.post("/api/stripe/webhook", async (req, res) => {
     try {
       const event = req.body;
@@ -840,6 +858,18 @@ Submitted at: ${new Date().toISOString()}
           });
           
           console.log(`Payment successful: Added ${creditAmount} credits to user account`);
+        }
+      }
+      
+      if (event.type === 'setup_intent.succeeded') {
+        // Mark that user has a payment method set up
+        const subscription = await storage.getSubscription();
+        if (subscription) {
+          await storage.updateSubscription({
+            hasPaymentMethod: true
+          });
+          
+          console.log('Payment method setup successful');
         }
       }
       

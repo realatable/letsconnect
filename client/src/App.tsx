@@ -14,6 +14,7 @@ import Help from "@/pages/help";
 import Settings from "@/pages/settings";
 import Billing from "@/pages/billing";
 import Checkout from "@/pages/checkout";
+import SetupPayment from "@/pages/setup-payment";
 import AdminDashboard from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/settings" component={Settings} />
       <Route path="/billing" component={Billing} />
       <Route path="/checkout" component={Checkout} />
+      <Route path="/setup-payment" component={SetupPayment} />
       <Route path="/admin" component={AdminDashboard} />
       <Route component={NotFound} />
     </Switch>

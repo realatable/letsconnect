@@ -237,10 +237,7 @@ export default function Billing() {
                 </div>
                 <Button 
                   className="w-full bg-amber-600 hover:bg-amber-700"
-                  onClick={() => toast({
-                    title: "Payment setup coming soon",
-                    description: "Secure payment integration with Stripe will be available in the next update. You can still purchase credit packs manually for now."
-                  })}
+                  onClick={() => setLocation("/setup-payment")}
                 >
                   <CreditCard className="h-4 w-4 mr-2" />
                   Set Up Payment Method
