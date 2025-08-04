@@ -23,34 +23,34 @@ interface CreditPack {
 const creditPacks: CreditPack[] = [
   {
     name: "Micro Pack",
-    price: 4.99,
+    price: 4.98,
     scans: 30,
-    perScanPrice: 0.17,
+    perScanPrice: 0.166,
     notes: "Entry pack for light/casual users",
     icon: <Zap className="h-5 w-5" />
   },
   {
     name: "Growth Pack", 
-    price: 17.99,
+    price: 17.97,
     scans: 250,
-    perScanPrice: 0.07,
+    perScanPrice: 0.072,
     notes: "Great value jump from Micro, ideal for moderate users",
     icon: <Star className="h-5 w-5" />,
     popular: true
   },
   {
     name: "Power Pack",
-    price: 59.99,
+    price: 39.97,
     scans: 1000,
-    perScanPrice: 0.06,
-    notes: "Slightly better than Growth per scan, great for frequent users",
+    perScanPrice: 0.040,
+    notes: "Best value per scan, great for frequent users",
     icon: <Crown className="h-5 w-5" />
   },
   {
     name: "Enterprise Pack",
-    price: 129.99,
+    price: 79.97,
     scans: 3250,
-    perScanPrice: 0.04,
+    perScanPrice: 0.025,
     notes: "Excellent bulk discount for teams and orgs",
     icon: <Users className="h-5 w-5" />
   }

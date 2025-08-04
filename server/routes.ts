@@ -670,9 +670,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Map pack IDs to credit amounts and prices with 10% auto-reload discount
       const packSettings = {
-        micro: { amount: 30, price: 499, autoReloadPrice: 449 }, // 10% off: $4.49
-        growth: { amount: 250, price: 1799, autoReloadPrice: 1619 }, // 10% off: $16.19
-        power: { amount: 1000, price: 5999, autoReloadPrice: 5399 } // 10% off: $53.99
+        micro: { amount: 30, price: 498, autoReloadPrice: 448 }, // 10% off: $4.48 
+        growth: { amount: 250, price: 1797, autoReloadPrice: 1617 }, // 10% off: $16.17
+        power: { amount: 1000, price: 3997, autoReloadPrice: 3597 }, // 10% off: $35.97
+        enterprise: { amount: 3250, price: 7997, autoReloadPrice: 7197 } // 10% off: $71.97
       };
       
       const pack = packSettings[packId as keyof typeof packSettings] || packSettings.growth;
@@ -698,9 +699,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Include discount pricing information
       const packPricing = {
-        micro: { regular: 499, autoReload: 449, savings: 50 },
-        growth: { regular: 1799, autoReload: 1619, savings: 180 },
-        power: { regular: 5999, autoReload: 5399, savings: 600 }
+        micro: { regular: 498, autoReload: 448, savings: 50 },
+        growth: { regular: 1797, autoReload: 1617, savings: 180 },
+        power: { regular: 3997, autoReload: 3597, savings: 400 },
+        enterprise: { regular: 7997, autoReload: 7197, savings: 800 }
       };
       
       res.json({
