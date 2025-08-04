@@ -132,17 +132,22 @@ export default function Billing() {
   });
 
   const handleAutoReloadChange = (enabled: boolean) => {
-    // Temporarily bypass payment method check for testing
-    setAutoReload(enabled);
-    
-    // Only call the mutation if auto-reload status is loaded (for production use)
-    if (autoReloadStatus) {
-      autoReloadMutation.mutate({
-        enabled,
-        packId: selectedPackForAutoReload,
-        threshold: 5
+    // Check if user has payment method when trying to enable
+    if (enabled && autoReloadStatus && !autoReloadStatus.hasPaymentMethod) {
+      toast({
+        title: "Payment method required",
+        description: "Please add a payment method before enabling auto-reload",
+        variant: "destructive"
       });
+      return;
     }
+    
+    setAutoReload(enabled);
+    autoReloadMutation.mutate({
+      enabled,
+      packId: selectedPackForAutoReload,
+      threshold: 5
+    });
   };
 
   const handlePackSelectionChange = (packId: string) => {
@@ -265,7 +270,7 @@ export default function Billing() {
                 <Switch
                   checked={autoReload}
                   onCheckedChange={handleAutoReloadChange}
-                  disabled={false}
+                  disabled={autoReloadStatus && !autoReloadStatus.hasPaymentMethod}
                 />
               </div>
               
@@ -283,7 +288,6 @@ export default function Billing() {
                       <option value="micro">Micro Pack - $4.49 (30 scans) - 10% OFF!</option>
                       <option value="growth">Growth Pack - $16.19 (250 scans) - 10% OFF! ⭐ Recommended</option>
                       <option value="power">Power Pack - $53.99 (1000 scans) - 10% OFF!</option>
-                      <option value="enterprise">Enterprise Pack - $116.99 (3250 scans) - 10% OFF!</option>
                     </select>
                   </div>
                   {autoReloadStatus && autoReloadStatus.hasPaymentMethod ? (
@@ -306,26 +310,13 @@ export default function Billing() {
                       <p className="text-xs text-green-700 mt-1 font-medium">
                         💰 <strong>Auto-reload benefit:</strong> Save 10% on all credit packs with automatic purchases!
                       </p>
-                      <div className="mt-2 space-y-2">
-                        <Button 
-                          size="sm" 
-                          className="w-full bg-orange-600 hover:bg-orange-700"
-                          onClick={() => setLocation("/setup-payment")}
-                        >
-                          Add Payment Method & Save 10%
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          className="w-full"
-                          onClick={() => {
-                            const packId = selectedPackForAutoReload;
-                            setLocation(`/checkout?pack=${packId}&autoReload=true`);
-                          }}
-                        >
-                          Test Auto-Reload Purchase (10% Off)
-                        </Button>
-                      </div>
+                      <Button 
+                        size="sm" 
+                        className="mt-2 w-full bg-orange-600 hover:bg-orange-700"
+                        onClick={() => setLocation("/setup-payment")}
+                      >
+                        Add Payment Method & Save 10%
+                      </Button>
                     </div>
                   )}
                 </div>
