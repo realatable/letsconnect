@@ -5,14 +5,21 @@ import { Camera, Users, CreditCard, Home, HelpCircle, BarChart3 } from "lucide-r
 export default function BottomNavigation() {
   const [location, setLocation] = useLocation();
 
-  const navItems = [
+  // Check if admin access is enabled (only show in development)
+  const showAdminTab = import.meta.env.DEV || import.meta.env.VITE_ADMIN_ACCESS === 'true';
+
+  const baseNavItems = [
     { path: "/", icon: Home, label: "Home" },
     { path: "/contacts", icon: Users, label: "Contacts" },
     { path: "/camera", icon: Camera, label: "Scan" },
     { path: "/my-card", icon: CreditCard, label: "Business Card" },
     { path: "/help", icon: HelpCircle, label: "Help" },
-    { path: "/admin", icon: BarChart3, label: "Admin" },
   ];
+
+  // Only add admin tab in development or when explicitly enabled
+  const navItems = showAdminTab 
+    ? [...baseNavItems, { path: "/admin", icon: BarChart3, label: "Admin" }]
+    : baseNavItems;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40">
