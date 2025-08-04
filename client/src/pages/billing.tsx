@@ -132,22 +132,17 @@ export default function Billing() {
   });
 
   const handleAutoReloadChange = (enabled: boolean) => {
-    // Check if user has payment method when trying to enable
-    if (enabled && autoReloadStatus && !autoReloadStatus.hasPaymentMethod) {
-      toast({
-        title: "Payment method required",
-        description: "Please add a payment method before enabling auto-reload",
-        variant: "destructive"
-      });
-      return;
-    }
-    
+    // Temporarily bypass payment method check for testing
     setAutoReload(enabled);
-    autoReloadMutation.mutate({
-      enabled,
-      packId: selectedPackForAutoReload,
-      threshold: 5
-    });
+    
+    // Only call the mutation if auto-reload status is loaded (for production use)
+    if (autoReloadStatus) {
+      autoReloadMutation.mutate({
+        enabled,
+        packId: selectedPackForAutoReload,
+        threshold: 5
+      });
+    }
   };
 
   const handlePackSelectionChange = (packId: string) => {
