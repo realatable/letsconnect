@@ -270,7 +270,7 @@ export default function Billing() {
                 <Switch
                   checked={autoReload}
                   onCheckedChange={handleAutoReloadChange}
-                  disabled={autoReloadStatus && !autoReloadStatus.hasPaymentMethod}
+                  disabled={false}
                 />
               </div>
               
@@ -288,6 +288,7 @@ export default function Billing() {
                       <option value="micro">Micro Pack - $4.49 (30 scans) - 10% OFF!</option>
                       <option value="growth">Growth Pack - $16.19 (250 scans) - 10% OFF! ⭐ Recommended</option>
                       <option value="power">Power Pack - $53.99 (1000 scans) - 10% OFF!</option>
+                      <option value="enterprise">Enterprise Pack - $116.99 (3250 scans) - 10% OFF!</option>
                     </select>
                   </div>
                   {autoReloadStatus && autoReloadStatus.hasPaymentMethod ? (
@@ -310,16 +311,26 @@ export default function Billing() {
                       <p className="text-xs text-green-700 mt-1 font-medium">
                         💰 <strong>Auto-reload benefit:</strong> Save 10% on all credit packs with automatic purchases!
                       </p>
-                      <Button 
-                        size="sm" 
-                        className="mt-2 bg-orange-600 hover:bg-orange-700"
-                        onClick={() => toast({
-                          title: "Coming soon",
-                          description: "Payment method setup will be available in the next update"
-                        })}
-                      >
-                        Add Payment Method & Save 10%
-                      </Button>
+                      <div className="mt-2 space-y-2">
+                        <Button 
+                          size="sm" 
+                          className="w-full bg-orange-600 hover:bg-orange-700"
+                          onClick={() => setLocation("/setup-payment")}
+                        >
+                          Add Payment Method & Save 10%
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => {
+                            const packId = selectedPackForAutoReload;
+                            setLocation(`/checkout?pack=${packId}&autoReload=true`);
+                          }}
+                        >
+                          Test Auto-Reload Purchase (10% Off)
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>
