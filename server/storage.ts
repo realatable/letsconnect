@@ -59,6 +59,31 @@ export interface IStorage {
   createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount>;
   updateEmailAccount(id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount>;
   deleteEmailAccount(id: number): Promise<void>;
+  
+  // Admin Statistics
+  getAdminStats(): Promise<{
+    totalUsers: number;
+    trialUsers: number;
+    paidUsers: number;
+    totalRevenue: number;
+    totalScans: number;
+    totalExports: number;
+    avgScansPerUser: number;
+    recentSignups: number;
+    autoReloadUsers: number;
+    topUsers: Array<{
+      id: number;
+      username: string;
+      scanCount: number;
+      purchasedCredits: number;
+      createdAt: string;
+    }>;
+    recentActivity: Array<{
+      type: string;
+      count: number;
+      date: string;
+    }>;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -299,6 +324,85 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Auto-reload failed:', error);
       return false;
+    }
+  }
+
+  async getAdminStats() {
+    try {
+      // Get user statistics
+      const usersResult = await db.select().from(users);
+      const subscriptionsResult = await db.select().from(subscriptions);
+      const contactsResult = await db.select().from(contacts);
+      
+      const totalUsers = usersResult.length;
+      const paidUsers = subscriptionsResult.filter(s => (s.purchasedCredits || 0) > 0).length;
+      const trialUsers = totalUsers - paidUsers;
+      
+      // Calculate revenue from purchased credits (estimate based on average pack price)
+      const totalPurchasedCredits = subscriptionsResult.reduce((sum, s) => sum + (s.purchasedCredits || 0), 0);
+      const avgPricePerCredit = 0.07; // Rough estimate based on Growth pack pricing
+      const totalRevenue = Math.round(totalPurchasedCredits * avgPricePerCredit * 100); // in cents
+      
+      // Usage statistics
+      const totalScans = subscriptionsResult.reduce((sum, s) => sum + (s.scanCount || 0), 0);
+      const totalExports = subscriptionsResult.reduce((sum, s) => sum + (s.exportCount || 0), 0);
+      const avgScansPerUser = totalUsers > 0 ? totalScans / totalUsers : 0;
+      
+      // Recent signups (last 7 days)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const recentSignups = subscriptionsResult.filter(s => 
+        s.createdAt && new Date(s.createdAt) >= sevenDaysAgo
+      ).length;
+      
+      // Auto-reload users
+      const autoReloadUsers = subscriptionsResult.filter(s => s.autoReloadEnabled).length;
+      
+      // Top users by activity (join with users table for username)
+      const topUsersData = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          scanCount: subscriptions.scanCount,
+          purchasedCredits: subscriptions.purchasedCredits,
+          createdAt: subscriptions.createdAt
+        })
+        .from(subscriptions)
+        .leftJoin(users, eq(subscriptions.id, users.id))
+        .orderBy(desc(subscriptions.scanCount))
+        .limit(5);
+      
+      const topUsers = topUsersData.map(user => ({
+        id: user.id || 0,
+        username: user.username || 'Unknown',
+        scanCount: user.scanCount || 0,
+        purchasedCredits: user.purchasedCredits || 0,
+        createdAt: user.createdAt?.toISOString() || new Date().toISOString()
+      }));
+      
+      // Recent activity placeholder (could be enhanced with activity logging)
+      const recentActivity = [
+        { type: 'scans', count: totalScans, date: new Date().toISOString() },
+        { type: 'signups', count: recentSignups, date: new Date().toISOString() },
+        { type: 'exports', count: totalExports, date: new Date().toISOString() }
+      ];
+      
+      return {
+        totalUsers,
+        trialUsers,
+        paidUsers,
+        totalRevenue,
+        totalScans,
+        totalExports,
+        avgScansPerUser: Math.round(avgScansPerUser * 10) / 10,
+        recentSignups,
+        autoReloadUsers,
+        topUsers,
+        recentActivity
+      };
+    } catch (error) {
+      console.error('Error getting admin stats:', error);
+      throw error;
     }
   }
 }

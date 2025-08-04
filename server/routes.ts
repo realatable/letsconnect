@@ -759,6 +759,32 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
+  // Admin Authentication endpoint
+  app.post("/api/admin/login", (req, res) => {
+    const { username, password } = req.body;
+    
+    // Simple admin credentials (you should change these!)
+    const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
+    const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+    
+    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+      res.json({ success: true });
+    } else {
+      res.status(401).json({ error: "Invalid credentials" });
+    }
+  });
+
+  // Admin Statistics endpoint
+  app.get("/api/admin/stats", async (req, res) => {
+    try {
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error: any) {
+      console.error('Admin stats error:', error);
+      res.status(500).json({ error: "Failed to load admin statistics" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
