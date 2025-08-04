@@ -6,7 +6,7 @@ export default function BottomNavigation() {
   const [location, setLocation] = useLocation();
 
   // Check if admin access is enabled (only show in development)
-  const showAdminTab = false; // Temporarily disabled to test production layout
+  const showAdminTab = import.meta.env.DEV || import.meta.env.VITE_ADMIN_ACCESS === 'true';
 
   const baseNavItems = [
     { path: "/", icon: Home, label: "Home" },
