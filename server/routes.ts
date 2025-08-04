@@ -7,10 +7,19 @@ import { z } from "zod";
 import { emailService } from "./email-service";
 
 import OpenAI from "openai";
+import Stripe from "stripe";
 
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2023-10-16",
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Configure multer for file uploads
@@ -756,6 +765,88 @@ Submitted at: ${new Date().toISOString()}
     } catch (error) {
       console.error('Support request error:', error);
       res.status(500).json({ error: "Failed to submit support request" });
+    }
+  });
+
+  // Stripe payment route for one-time payments
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      const { packId, autoReload } = req.body;
+      
+      // Map pack IDs to credit amounts and prices
+      const packSettings = {
+        micro: { amount: 30, price: 499, name: "Micro Pack" },
+        growth: { amount: 250, price: 1799, name: "Growth Pack" },
+        power: { amount: 1000, price: 5999, name: "Power Pack" },
+        enterprise: { amount: 3250, price: 12999, name: "Enterprise Pack" }
+      };
+      
+      const pack = packSettings[packId as keyof typeof packSettings];
+      if (!pack) {
+        return res.status(400).json({ error: "Invalid pack ID" });
+      }
+      
+      // Apply 10% discount for auto-reload
+      const finalPrice = autoReload ? Math.round(pack.price * 0.9) : pack.price;
+      
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: finalPrice,
+        currency: "usd",
+        metadata: {
+          packId,
+          packName: pack.name,
+          creditAmount: pack.amount.toString(),
+          autoReload: autoReload ? 'true' : 'false'
+        }
+      });
+      
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        packInfo: {
+          name: pack.name,
+          scans: pack.amount,
+          price: finalPrice / 100,
+          originalPrice: pack.price / 100,
+          discount: autoReload ? 10 : 0
+        }
+      });
+    } catch (error: any) {
+      console.error('Payment intent creation error:', error);
+      res.status(500).json({ 
+        error: "Error creating payment intent", 
+        details: error.message 
+      });
+    }
+  });
+
+  // Stripe webhook for successful payments
+  app.post("/api/stripe/webhook", async (req, res) => {
+    try {
+      const event = req.body;
+      
+      if (event.type === 'payment_intent.succeeded') {
+        const paymentIntent = event.data.object;
+        const { packId, creditAmount, autoReload } = paymentIntent.metadata;
+        
+        // Add credits to user's account
+        const subscription = await storage.getSubscription();
+        if (subscription) {
+          const newCredits = (subscription.purchasedCredits || 0) + parseInt(creditAmount);
+          await storage.updateSubscription({
+            purchasedCredits: newCredits,
+            purchaseDate: new Date(),
+            hasPaymentMethod: true,
+            autoReloadEnabled: autoReload === 'true' ? true : subscription.autoReloadEnabled
+          });
+          
+          console.log(`Payment successful: Added ${creditAmount} credits to user account`);
+        }
+      }
+      
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: "Webhook processing failed" });
     }
   });
 

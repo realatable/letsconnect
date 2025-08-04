@@ -162,10 +162,8 @@ export default function Billing() {
   };
 
   const handlePurchase = (pack: CreditPack) => {
-    toast({
-      title: "Feature coming soon",
-      description: `${pack.name} purchase will be available in the next update`
-    });
+    const packId = pack.name.toLowerCase().replace(' pack', '');
+    setLocation(`/checkout?pack=${packId}&autoReload=false`);
   };
 
 
