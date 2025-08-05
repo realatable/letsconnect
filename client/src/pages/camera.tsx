@@ -64,8 +64,12 @@ export default function Camera() {
     setIsProcessing(true);
 
     try {
-      // If online, use full OCR processing
-      if (navigator.onLine) {
+      // Check if we're in offline simulation mode using our offline simulator
+      const isSimulatingOffline = window.fetch !== (window as any).originalFetch;
+      
+      // If online and not simulating offline, use full OCR processing
+      if (navigator.onLine && !isSimulatingOffline) {
+        console.log("Processing online with full OCR");
         const ocrResult = await processOCR(imageData);
         
         // Show meeting location dialog before saving

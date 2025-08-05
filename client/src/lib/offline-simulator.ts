@@ -5,6 +5,8 @@ export class OfflineSimulator {
 
   constructor() {
     this.originalFetch = window.fetch;
+    // Store original fetch on window for reference
+    (window as any).originalFetch = window.fetch;
   }
 
   startOfflineSimulation() {
