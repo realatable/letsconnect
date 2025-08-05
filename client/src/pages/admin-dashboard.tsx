@@ -8,6 +8,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { 
   ArrowLeft, 
   Users, 
@@ -20,7 +30,8 @@ import {
   Download,
   Eye,
   Trash2,
-  Shield
+  Shield,
+  AlertTriangle
 } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 
@@ -123,6 +134,7 @@ const mockTeamData = {
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [newMemberEmail, setNewMemberEmail] = useState("");
+  const [memberToRemove, setMemberToRemove] = useState<{ id: number; name: string } | null>(null);
   const { toast } = useToast();
 
   // Fetch team members from API
@@ -231,8 +243,13 @@ export default function AdminDashboard() {
   };
 
   const handleRemoveMember = (memberId: number, memberName: string) => {
-    if (confirm(`Are you sure you want to remove ${memberName} from the team?`)) {
-      removeMemberMutation.mutate(memberId);
+    setMemberToRemove({ id: memberId, name: memberName });
+  };
+
+  const confirmRemoveMember = () => {
+    if (memberToRemove) {
+      removeMemberMutation.mutate(memberToRemove.id);
+      setMemberToRemove(null);
     }
   };
 
@@ -535,6 +552,42 @@ export default function AdminDashboard() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={!!memberToRemove} onOpenChange={() => setMemberToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Remove Team Member
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-left">
+              Are you sure you want to remove <strong>{memberToRemove?.name}</strong> from the team?
+              <br /><br />
+              This action will:
+              <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
+                <li>Revoke their access to the team dashboard</li>
+                <li>Remove them from the shared credit pool</li>
+                <li>Delete their team activity history</li>
+              </ul>
+              <br />
+              <span className="text-destructive font-medium">This action cannot be undone.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setMemberToRemove(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRemoveMember}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={removeMemberMutation.isPending}
+            >
+              {removeMemberMutation.isPending ? "Removing..." : "Remove Member"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <BottomNavigation />
     </div>
