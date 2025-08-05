@@ -194,7 +194,8 @@ export default function Camera() {
       reader.onload = async (e) => {
         const imageData = e.target?.result as string;
         
-        // Check for QR codes first
+        // Check for QR codes first (but don't let it block OCR processing)
+        let qrProcessed = false;
         try {
           const qrResult = await QrScanner.scanImage(file);
           if (qrResult) {
@@ -202,9 +203,8 @@ export default function Camera() {
             
             // If QR code contains meaningful contact data (vCard format or contact URL), use it
             if (qrResult.startsWith('BEGIN:VCARD') || qrResult.includes('contact') || qrResult.includes('mailto:')) {
-              setIsProcessing(false);
               handleQRDetected(qrResult);
-              return;
+              qrProcessed = true;
             } else {
               // QR code is present but not contact-related (like a meeting link)
               // Continue with OCR to extract the actual business card text
@@ -215,8 +215,12 @@ export default function Camera() {
           console.log("No QR code found in uploaded file, proceeding with OCR:", qrError);
         }
 
-        // Always run OCR for business card text extraction
-        handleCapture(imageData);
+        // If QR didn't handle the processing, run OCR for business card text extraction
+        if (!qrProcessed) {
+          handleCapture(imageData);
+        } else {
+          setIsProcessing(false);
+        }
       };
       reader.readAsDataURL(file);
       
