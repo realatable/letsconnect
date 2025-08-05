@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users, WifiOff, Wifi } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import { offlineSimulator } from "@/lib/offline-simulator";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -22,6 +22,20 @@ export default function Home() {
   const { data: balance } = useQuery<CreditsBalance>({
     queryKey: ['/api/subscription/balance'],
   });
+
+  // Check if offline simulation is currently active
+  useEffect(() => {
+    const checkOfflineStatus = () => {
+      const isSimulating = window.fetch !== (window as any).originalFetch;
+      setIsOfflineMode(isSimulating);
+    };
+    
+    checkOfflineStatus();
+    
+    // Check periodically in case simulation state changes
+    const interval = setInterval(checkOfflineStatus, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const toggleOfflineMode = () => {
     offlineSimulator.toggle();
