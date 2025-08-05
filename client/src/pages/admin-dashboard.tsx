@@ -126,7 +126,7 @@ export default function AdminDashboard() {
   const { toast } = useToast();
 
   // Fetch team members from API
-  const { data: teamMembers = [], isLoading: membersLoading, refetch: refetchMembers } = useQuery({
+  const { data: teamMembers = [], isLoading: membersLoading, refetch: refetchMembers } = useQuery<any[]>({
     queryKey: ['/api/team/members'],
   });
 
@@ -135,10 +135,13 @@ export default function AdminDashboard() {
   // Invite member mutation
   const inviteMutation = useMutation({
     mutationFn: async (inviteData: { email: string; role: string }) => {
-      return apiRequest('/api/team/invite', {
+      const response = await fetch('/api/team/invite', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inviteData),
       });
+      if (!response.ok) throw new Error('Failed to send invitation');
+      return response.json();
     },
     onSuccess: (data) => {
       setNewMemberEmail("");
@@ -160,10 +163,13 @@ export default function AdminDashboard() {
   // Role change mutation
   const roleChangeMutation = useMutation({
     mutationFn: async ({ id, role }: { id: number; role: string }) => {
-      return apiRequest(`/api/team/members/${id}/role`, {
+      const response = await fetch(`/api/team/members/${id}/role`, {
         method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role }),
       });
+      if (!response.ok) throw new Error('Failed to update role');
+      return response.json();
     },
     onSuccess: (data) => {
       refetchMembers();
@@ -184,9 +190,12 @@ export default function AdminDashboard() {
   // Remove member mutation
   const removeMemberMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/team/members/${id}`, {
+      const response = await fetch(`/api/team/members/${id}`, {
         method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
       });
+      if (!response.ok) throw new Error('Failed to remove member');
+      return response.json();
     },
     onSuccess: (data) => {
       refetchMembers();
@@ -353,7 +362,7 @@ export default function AdminDashboard() {
 
                 {/* Members List */}
                 <div className="space-y-3">
-                  {teamMembers.map((member) => (
+                  {teamMembers.map((member: any) => (
                     <div key={member.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex-1">
                         <div className="flex items-center space-x-3">
