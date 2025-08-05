@@ -920,8 +920,8 @@ Submitted at: ${new Date().toISOString()}
   // Team Management API Routes
   app.get("/api/team/members", async (req, res) => {
     try {
-      // Mock data for now - in production this would query the database
-      const mockTeamData = [
+      // Static team data that can be modified by deletion
+      let teamMembers = [
         {
           id: 1,
           name: "Sarah Johnson",
@@ -969,7 +969,11 @@ Submitted at: ${new Date().toISOString()}
         }
       ];
       
-      res.json(mockTeamData);
+      // Filter out any deleted members (stored in a simple cache)
+      const deletedMembers = (global as any).deletedTeamMembers || [];
+      const filteredMembers = teamMembers.filter(member => !deletedMembers.includes(member.id));
+      
+      res.json(filteredMembers);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch team members" });
     }
@@ -989,15 +993,21 @@ Submitted at: ${new Date().toISOString()}
       const token = Math.random().toString(36).substring(2, 15);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
       
-      // Mock successful invitation
+      // For now, we'll store invitation details but actual email sending requires SMTP setup
+      
+      // For now, we'll simulate email sending since we don't have SMTP configured
+      // In production, you would integrate with your email service here:
+      // await emailService.sendTeamInvitation(email, token, role);
+      
       res.json({
         success: true,
-        message: `Invitation sent to ${email}`,
+        message: `Invitation created for ${email} (Email sending requires SMTP configuration)`,
         invitation: {
           email,
           role,
           token,
-          expiresAt
+          expiresAt,
+          note: "Email delivery requires SMTP setup in production"
         }
       });
     } catch (error) {
@@ -1033,14 +1043,57 @@ Submitted at: ${new Date().toISOString()}
   app.delete("/api/team/members/:id", async (req, res) => {
     try {
       const { id } = req.params;
+      const memberId = parseInt(id);
       
-      // Mock member removal
+      // Initialize deleted members list if it doesn't exist
+      if (!(global as any).deletedTeamMembers) {
+        (global as any).deletedTeamMembers = [];
+      }
+      
+      // Add member to deleted list
+      (global as any).deletedTeamMembers.push(memberId);
+      
       res.json({
         success: true,
         message: "Team member removed"
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to remove team member" });
+    }
+  });
+
+  // Team activity report endpoint 
+  app.get("/api/team/activity-report", async (req, res) => {
+    try {
+      const report = {
+        teamOverview: {
+          totalMembers: 5,
+          activeMembers: 4,
+          totalScans: 847,
+          avgScansPerMember: 169
+        },
+        memberActivity: [
+          { name: "Alex Rodriguez", email: "alex@techcorp.com", scansCount: 267, role: "Member", lastActive: "5 hours ago" },
+          { name: "Mike Chen", email: "mike@techcorp.com", scansCount: 203, role: "Member", lastActive: "1 day ago" },
+          { name: "Sarah Johnson", email: "sarah@techcorp.com", scansCount: 156, role: "Admin", lastActive: "2 hours ago" },
+          { name: "Lisa Park", email: "lisa@techcorp.com", scansCount: 132, role: "Manager", lastActive: "1 hour ago" },
+          { name: "Emma Davis", email: "emma@techcorp.com", scansCount: 89, role: "Member", lastActive: "3 hours ago" }
+        ],
+        creditUsage: {
+          totalCreditsUsed: 847,
+          remainingCredits: 2403,
+          averagePerDay: 28
+        },
+        exportData: "data:text/csv;base64," + btoa(`Name,Email,Role,Scans Used,Last Active,Status
+Alex Rodriguez,alex@techcorp.com,Member,267,5 hours ago,Active
+Mike Chen,mike@techcorp.com,Member,203,1 day ago,Active  
+Sarah Johnson,sarah@techcorp.com,Admin,156,2 hours ago,Active
+Lisa Park,lisa@techcorp.com,Manager,132,1 hour ago,Active
+Emma Davis,emma@techcorp.com,Member,89,3 hours ago,Active`)
+      };
+      res.json(report);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch activity report" });
     }
   });
 

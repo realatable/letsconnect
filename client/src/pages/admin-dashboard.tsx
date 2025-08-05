@@ -253,6 +253,40 @@ export default function AdminDashboard() {
     }
   };
 
+  // Export Activity Report mutation
+  const exportMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/team/activity-report');
+      if (!response.ok) throw new Error('Failed to fetch activity report');
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Create and download CSV file
+      const link = document.createElement('a');
+      link.href = data.exportData;
+      link.download = `team-activity-report-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      toast({
+        title: "Export Complete",
+        description: "Team activity report has been downloaded"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Export Failed",
+        description: "Could not generate activity report",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleExportActivityReport = () => {
+    exportMutation.mutate();
+  };
+
   const creditsUsagePercentage = (organization.usedCredits / organization.totalCredits) * 100;
 
   return (
@@ -454,9 +488,14 @@ export default function AdminDashboard() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
+                <Button 
+                  variant="outline" 
+                  className="w-full mt-4"
+                  onClick={handleExportActivityReport}
+                  disabled={exportMutation.isPending}
+                >
                   <Download className="h-4 w-4 mr-2" />
-                  Export Activity Report
+                  {exportMutation.isPending ? "Generating..." : "Export Activity Report"}
                 </Button>
               </CardContent>
             </Card>
