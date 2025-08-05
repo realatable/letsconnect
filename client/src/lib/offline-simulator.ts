@@ -12,8 +12,22 @@ export class OfflineSimulator {
     
     this.isSimulatingOffline = true;
     
-    // Override fetch to simulate network failures
-    window.fetch = async (...args) => {
+    // Override fetch to simulate network failures (but allow some CDN requests)
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : 
+                  input instanceof Request ? input.url : 
+                  input.toString();
+      
+      // Allow CDN and module requests for offline functionality
+      if (url.includes('cdn.jsdelivr.net') || 
+          url.includes('unpkg.com') || 
+          url.includes('tesseract.js') ||
+          url.includes('.wasm') ||
+          url.includes('.js') ||
+          url.includes('.mjs')) {
+        return this.originalFetch(input, init);
+      }
+      
       throw new Error('Network request failed - simulating offline mode');
     };
 

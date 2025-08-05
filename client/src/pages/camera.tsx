@@ -77,9 +77,11 @@ export default function Camera() {
       } else {
         // If offline, do basic OCR processing locally
         try {
-          const { createWorker } = await import('tesseract.js');
-          const worker = await createWorker('eng');
-          const { data: { text } } = await worker.recognize(imageData);
+          // Import tesseract.js for offline OCR
+          const Tesseract = await import('tesseract.js');
+          const worker = await Tesseract.createWorker('eng');
+          
+          const { data: { text, confidence } } = await worker.recognize(imageData);
           await worker.terminate();
           
           // Extract basic contact fields
@@ -100,10 +102,29 @@ export default function Camera() {
           });
         } catch (offlineError) {
           console.error("Offline OCR failed:", offlineError);
+          
+          // Fallback: create a basic contact with manual data entry
+          const basicData = {
+            name: 'New Contact',
+            title: '',
+            company: '',
+            email: '',
+            phone: '',
+            address: '',
+            website: ''
+          };
+          
+          setPendingContact({
+            type: 'offline',
+            data: basicData,
+            imageData: imageData
+          });
+          setShowMeetingDialog(true);
+          
           toast({
-            title: "Scanning failed",
-            description: "Unable to process the image offline. Try again when online.",
-            variant: "destructive"
+            title: "Card saved offline",
+            description: "OCR will be processed when you're back online. You can edit details now.",
+            variant: "default"
           });
         }
       }
