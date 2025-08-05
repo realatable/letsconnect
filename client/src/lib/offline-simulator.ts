@@ -1,0 +1,56 @@
+// Temporary offline simulator for demonstration
+export class OfflineSimulator {
+  private originalFetch: typeof fetch;
+  private isSimulatingOffline = false;
+
+  constructor() {
+    this.originalFetch = window.fetch;
+  }
+
+  startOfflineSimulation() {
+    if (this.isSimulatingOffline) return;
+    
+    this.isSimulatingOffline = true;
+    
+    // Override fetch to simulate network failures
+    window.fetch = async (...args) => {
+      throw new Error('Network request failed - simulating offline mode');
+    };
+
+    // Dispatch offline event
+    window.dispatchEvent(new Event('offline'));
+    
+    console.log('🔴 Offline simulation started');
+  }
+
+  stopOfflineSimulation() {
+    if (!this.isSimulatingOffline) return;
+    
+    this.isSimulatingOffline = false;
+    
+    // Restore original fetch
+    window.fetch = this.originalFetch;
+    
+    // Dispatch online event
+    window.dispatchEvent(new Event('online'));
+    
+    console.log('🟢 Offline simulation stopped');
+  }
+
+  toggle() {
+    if (this.isSimulatingOffline) {
+      this.stopOfflineSimulation();
+    } else {
+      this.startOfflineSimulation();
+    }
+  }
+
+  isOffline() {
+    return this.isSimulatingOffline;
+  }
+}
+
+export const offlineSimulator = new OfflineSimulator();
+
+// Add to window for easy testing
+(window as any).offlineSimulator = offlineSimulator;

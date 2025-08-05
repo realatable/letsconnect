@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import OfflineBanner from "@/components/offline-banner";
 import { useEffect } from "react";
+import { offlineSimulator } from "@/lib/offline-simulator";
 import Home from "@/pages/home";
 import Camera from "@/pages/camera";
 import Contacts from "@/pages/contacts";
@@ -41,6 +42,9 @@ function App() {
   useEffect(() => {
     // Initialize subscription on first load
     fetch('/api/subscription').catch(console.error);
+    
+    // Initialize offline simulator for demo purposes
+    (window as any).offlineSimulator = offlineSimulator;
   }, []);
 
   return (
