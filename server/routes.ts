@@ -273,10 +273,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const contactData = insertContactSchema.parse(req.body);
       
-      // Check subscription limits
+      // Check credit balance instead of scan count
       const subscription = await storage.getSubscription();
-      if (!subscription?.isPro && (subscription?.scanCount || 0) >= 5) {
-        return res.status(403).json({ error: "Scan limit reached. Upgrade to Pro for unlimited scans." });
+      if (!subscription) {
+        return res.status(403).json({ error: "Subscription not found." });
+      }
+      
+      // Calculate remaining credits (free trial: 10, purchased credits from purchasedCredits field)
+      const freeTrialCredits = 10;
+      const totalCredits = freeTrialCredits + (subscription.purchasedCredits || 0);
+      const remainingCredits = totalCredits - (subscription.scanCount || 0);
+      
+      if (remainingCredits <= 0) {
+        return res.status(403).json({ error: "No credits remaining. Purchase more credits to continue scanning." });
       }
       
       const contact = await storage.createContact(contactData);
