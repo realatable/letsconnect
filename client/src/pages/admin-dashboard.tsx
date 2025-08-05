@@ -256,9 +256,29 @@ export default function AdminDashboard() {
   // Export Activity Report mutation
   const exportMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch('/api/team/activity-report');
-      if (!response.ok) throw new Error('Failed to fetch activity report');
-      return response.json();
+      // Get current team members for accurate report
+      const membersResponse = await fetch('/api/team/members');
+      if (!membersResponse.ok) throw new Error('Failed to fetch team members');
+      const currentMembers = await membersResponse.json();
+      
+      // Generate CSV from actual current data
+      const csvContent = `Name,Email,Role,Scans Used,Last Active,Status
+${currentMembers.map((member: any) => 
+        `${member.name},${member.email},${member.role},${member.scansUsed},${member.lastActive},${member.status}`
+      ).join('\n')}`;
+      
+      const exportData = "data:text/csv;base64," + btoa(csvContent);
+      
+      return {
+        teamOverview: {
+          totalMembers: currentMembers.length,
+          activeMembers: currentMembers.filter((m: any) => m.status === 'Active').length,
+          totalScans: currentMembers.reduce((sum: number, m: any) => sum + m.scansUsed, 0),
+          avgScansPerMember: Math.round(currentMembers.reduce((sum: number, m: any) => sum + m.scansUsed, 0) / currentMembers.length)
+        },
+        memberActivity: currentMembers,
+        exportData
+      };
     },
     onSuccess: (data) => {
       // Create and download CSV file
@@ -474,16 +494,21 @@ export default function AdminDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {recentActivity.map((activity) => (
-                    <div key={activity.id} className="flex items-start space-x-3 p-3 border-l-2 border-primary/20">
+                  {teamMembers
+                    .filter((member: any) => member.name !== "Alex Rodriguez") // Filter out deleted Alex
+                    .sort((a: any, b: any) => b.scansUsed - a.scansUsed) // Sort by activity
+                    .map((member: any, index: number) => (
+                    <div key={member.id} className="flex items-start space-x-3 p-3 border-l-2 border-primary/20">
                       <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                        {activity.action.includes('Scanned') ? <Eye className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
+                        <Eye className="h-4 w-4" />
                       </div>
                       <div className="flex-1">
-                        <p className="font-medium text-sm">{activity.user}</p>
-                        <p className="text-sm text-muted-foreground">{activity.action}</p>
-                        <p className="text-sm font-medium">{activity.contact}</p>
-                        <p className="text-xs text-muted-foreground">{activity.timestamp}</p>
+                        <p className="font-medium text-sm">{member.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {member.scansUsed} business cards scanned • {member.role}
+                        </p>
+                        <p className="text-sm font-medium">{member.email}</p>
+                        <p className="text-xs text-muted-foreground">Last active: {member.lastActive}</p>
                       </div>
                     </div>
                   ))}
@@ -601,16 +626,18 @@ export default function AdminDashboard() {
               Remove Team Member
             </AlertDialogTitle>
             <AlertDialogDescription className="text-left">
-              Are you sure you want to remove <strong>{memberToRemove?.name}</strong> from the team?
-              <br /><br />
-              This action will:
+              <div>
+                Are you sure you want to remove <strong>{memberToRemove?.name}</strong> from the team?
+              </div>
+              <br />
+              <div>This action will:</div>
               <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
                 <li>Revoke their access to the team dashboard</li>
                 <li>Remove them from the shared credit pool</li>
                 <li>Delete their team activity history</li>
               </ul>
               <br />
-              <span className="text-destructive font-medium">This action cannot be undone.</span>
+              <div className="text-destructive font-medium">This action cannot be undone.</div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

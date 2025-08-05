@@ -969,9 +969,19 @@ Submitted at: ${new Date().toISOString()}
         }
       ];
       
-      // Filter out any deleted members (stored in a simple cache)
+      // Filter out deleted members and apply role changes
       const deletedMembers = (global as any).deletedTeamMembers || [];
-      const filteredMembers = teamMembers.filter(member => !deletedMembers.includes(member.id));
+      const roleChanges = (global as any).roleChanges || {};
+      
+      const filteredMembers = teamMembers
+        .filter(member => !deletedMembers.includes(member.id))
+        .map(member => {
+          // Apply any role changes
+          if (roleChanges[member.id]) {
+            member.role = roleChanges[member.id];
+          }
+          return member;
+        });
       
       res.json(filteredMembers);
     } catch (error) {
@@ -1026,7 +1036,12 @@ Submitted at: ${new Date().toISOString()}
         return res.status(400).json({ error: "Invalid role" });
       }
       
-      // Mock role update
+      // Store role changes in global state
+      if (!(global as any).roleChanges) {
+        (global as any).roleChanges = {};
+      }
+      (global as any).roleChanges[parseInt(id)] = role;
+      
       res.json({
         success: true,
         message: `Role updated to ${role}`,
@@ -1065,31 +1080,87 @@ Submitted at: ${new Date().toISOString()}
   // Team activity report endpoint 
   app.get("/api/team/activity-report", async (req, res) => {
     try {
+      // Get current team members (filtered by deletions)
+      const deletedMembers = (global as any).deletedTeamMembers || [];
+      let teamMembers = [
+        {
+          id: 1,
+          name: "Sarah Johnson",
+          email: "sarah@techcorp.com",
+          role: "Admin",
+          scansUsed: 156,
+          lastActive: "2 hours ago",
+          status: "Active"
+        },
+        {
+          id: 2,
+          name: "Mike Chen",
+          email: "mike@techcorp.com", 
+          role: "Member",
+          scansUsed: 203,
+          lastActive: "1 day ago",
+          status: "Active"
+        },
+        {
+          id: 3,
+          name: "Emma Davis",
+          email: "emma@techcorp.com",
+          role: "Member", 
+          scansUsed: 89,
+          lastActive: "3 hours ago",
+          status: "Active"
+        },
+        {
+          id: 4,
+          name: "Alex Rodriguez",
+          email: "alex@techcorp.com",
+          role: "Member",
+          scansUsed: 267,
+          lastActive: "5 hours ago", 
+          status: "Active"
+        },
+        {
+          id: 5,
+          name: "Lisa Park",
+          email: "lisa@techcorp.com",
+          role: "Manager",
+          scansUsed: 132,
+          lastActive: "1 hour ago",
+          status: "Active"
+        }
+      ];
+      
+      // Filter out deleted members and apply role changes
+      const currentMembers = teamMembers
+        .filter(member => !deletedMembers.includes(member.id))
+        .map(member => {
+          // Apply any role changes stored in global state
+          const roleChanges = (global as any).roleChanges || {};
+          if (roleChanges[member.id]) {
+            member.role = roleChanges[member.id];
+          }
+          return member;
+        });
+      
+      const totalScans = currentMembers.reduce((sum, m) => sum + m.scansUsed, 0);
+      
       const report = {
         teamOverview: {
-          totalMembers: 5,
-          activeMembers: 4,
-          totalScans: 847,
-          avgScansPerMember: 169
+          totalMembers: currentMembers.length,
+          activeMembers: currentMembers.filter(m => m.status === 'Active').length,
+          totalScans,
+          avgScansPerMember: Math.round(totalScans / (currentMembers.length || 1))
         },
-        memberActivity: [
-          { name: "Alex Rodriguez", email: "alex@techcorp.com", scansCount: 267, role: "Member", lastActive: "5 hours ago" },
-          { name: "Mike Chen", email: "mike@techcorp.com", scansCount: 203, role: "Member", lastActive: "1 day ago" },
-          { name: "Sarah Johnson", email: "sarah@techcorp.com", scansCount: 156, role: "Admin", lastActive: "2 hours ago" },
-          { name: "Lisa Park", email: "lisa@techcorp.com", scansCount: 132, role: "Manager", lastActive: "1 hour ago" },
-          { name: "Emma Davis", email: "emma@techcorp.com", scansCount: 89, role: "Member", lastActive: "3 hours ago" }
-        ],
+        memberActivity: currentMembers.sort((a, b) => b.scansUsed - a.scansUsed),
         creditUsage: {
-          totalCreditsUsed: 847,
-          remainingCredits: 2403,
-          averagePerDay: 28
+          totalCreditsUsed: totalScans,
+          remainingCredits: 3250 - totalScans,
+          averagePerDay: Math.round(totalScans / 30)
         },
         exportData: "data:text/csv;base64," + btoa(`Name,Email,Role,Scans Used,Last Active,Status
-Alex Rodriguez,alex@techcorp.com,Member,267,5 hours ago,Active
-Mike Chen,mike@techcorp.com,Member,203,1 day ago,Active  
-Sarah Johnson,sarah@techcorp.com,Admin,156,2 hours ago,Active
-Lisa Park,lisa@techcorp.com,Manager,132,1 hour ago,Active
-Emma Davis,emma@techcorp.com,Member,89,3 hours ago,Active`)
+${currentMembers.map(m => 
+          `${m.name},${m.email},${m.role},${m.scansUsed},${m.lastActive},${m.status}`
+        ).join('\n')}`)
       };
       res.json(report);
     } catch (error) {
