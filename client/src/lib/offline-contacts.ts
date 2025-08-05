@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/queryClient';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import { processOCR } from '@/lib/ocr';
 
 export interface OfflineContact {
@@ -180,6 +180,11 @@ class OfflineContactManager {
     // Remove successfully saved contacts from offline storage
     this.contacts = this.contacts.filter(contact => contact.status !== 'saved');
     this.saveContacts();
+    
+    // Invalidate contacts cache to refresh the UI
+    queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
+    
     this.syncInProgress = false;
   }
 
