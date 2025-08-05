@@ -256,15 +256,41 @@ export default function AdminDashboard() {
                           <div>
                             <p className="font-medium">{member.name}</p>
                             <p className="text-sm text-muted-foreground">{member.email}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Last active: {member.lastActive}
+                            </p>
                           </div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <Badge variant={member.role === 'Admin' ? 'default' : 'secondary'}>
-                          {member.role}
-                        </Badge>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {member.scansUsed} scans
+                      <div className="text-right space-y-2">
+                        <div className="flex items-center space-x-2">
+                          <select 
+                            defaultValue={member.role}
+                            className="text-xs border rounded px-2 py-1"
+                            onChange={(e) => {
+                              // Handle role change
+                              console.log(`Changing ${member.name} to ${e.target.value}`);
+                            }}
+                          >
+                            <option value="Member">Member</option>
+                            <option value="Manager">Manager</option>
+                            <option value="Admin">Admin</option>
+                          </select>
+                          {member.role !== 'Admin' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-1 h-6 w-6"
+                              onClick={() => {
+                                console.log(`Remove ${member.name}`);
+                              }}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {member.scansUsed} scans used
                         </p>
                       </div>
                     </div>
@@ -332,32 +358,60 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="pt-4 border-t">
-                  <h4 className="font-medium mb-3">Team Permissions</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium">Allow members to invite others</p>
-                        <p className="text-xs text-muted-foreground">Members can send team invitations</p>
-                      </div>
-                      <input type="checkbox" className="rounded" />
+                  <h4 className="font-medium mb-3">Role Permissions</h4>
+                  <div className="space-y-4">
+                    <div className="bg-accent/10 p-4 rounded-lg">
+                      <h5 className="font-medium text-sm mb-2 flex items-center">
+                        <Shield className="h-4 w-4 mr-2" />
+                        Admin Role
+                      </h5>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li>• Full access to team management</li>
+                        <li>• Can assign/change all roles</li>
+                        <li>• Billing and subscription control</li>
+                        <li>• Export all team data</li>
+                        <li>• Remove team members</li>
+                      </ul>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium">Export permissions</p>
-                        <p className="text-xs text-muted-foreground">Who can export contact data</p>
-                      </div>
-                      <select className="text-sm border rounded px-2 py-1">
-                        <option>Admins only</option>
-                        <option>Managers & Admins</option>
-                        <option>All members</option>
-                      </select>
+                    
+                    <div className="bg-secondary/10 p-4 rounded-lg">
+                      <h5 className="font-medium text-sm mb-2">Manager Role</h5>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li>• Can invite new team members</li>
+                        <li>• View team usage analytics</li>
+                        <li>• Export contact data</li>
+                        <li>• Cannot change roles or billing</li>
+                      </ul>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium">Credit usage alerts</p>
-                        <p className="text-xs text-muted-foreground">Notify when credits are running low</p>
+                    
+                    <div className="bg-muted/20 p-4 rounded-lg">
+                      <h5 className="font-medium text-sm mb-2">Member Role</h5>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li>• Scan business cards from shared pool</li>
+                        <li>• Access personal contact list</li>
+                        <li>• Send follow-up emails</li>
+                        <li>• View own usage statistics</li>
+                      </ul>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-4 border-t mt-4">
+                    <h4 className="font-medium mb-3">Team Settings</h4>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium">Manager invite permissions</p>
+                          <p className="text-xs text-muted-foreground">Allow managers to invite new members</p>
+                        </div>
+                        <input type="checkbox" className="rounded" defaultChecked />
                       </div>
-                      <input type="checkbox" className="rounded" defaultChecked />
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium">Credit usage alerts</p>
+                          <p className="text-xs text-muted-foreground">Notify team when credits are running low</p>
+                        </div>
+                        <input type="checkbox" className="rounded" defaultChecked />
+                      </div>
                     </div>
                   </div>
                 </div>
