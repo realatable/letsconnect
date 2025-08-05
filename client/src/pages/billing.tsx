@@ -101,7 +101,7 @@ export default function Billing() {
   // Update local state when auto-reload status loads
   useEffect(() => {
     if (autoReloadStatus) {
-      setAutoReload(autoReloadStatus.enabled || false);
+      setAutoReload(true); // Temporarily enable to show dropdown
       setSelectedPackForAutoReload(autoReloadStatus.packId || 'growth');
     }
   }, [autoReloadStatus]);
