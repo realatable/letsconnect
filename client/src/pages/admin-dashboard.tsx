@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -121,8 +123,109 @@ const mockTeamData = {
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [newMemberEmail, setNewMemberEmail] = useState("");
+  const { toast } = useToast();
 
-  const { organization, teamMembers, recentActivity, usageStats } = mockTeamData;
+  // Fetch team members from API
+  const { data: teamMembers = [], isLoading: membersLoading, refetch: refetchMembers } = useQuery({
+    queryKey: ['/api/team/members'],
+  });
+
+  const { organization, recentActivity, usageStats } = mockTeamData;
+
+  // Invite member mutation
+  const inviteMutation = useMutation({
+    mutationFn: async (inviteData: { email: string; role: string }) => {
+      return apiRequest('/api/team/invite', {
+        method: 'POST',
+        body: JSON.stringify(inviteData),
+      });
+    },
+    onSuccess: (data) => {
+      setNewMemberEmail("");
+      refetchMembers();
+      toast({
+        title: "Invitation sent",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to send invitation",
+        description: error.message || "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Role change mutation
+  const roleChangeMutation = useMutation({
+    mutationFn: async ({ id, role }: { id: number; role: string }) => {
+      return apiRequest(`/api/team/members/${id}/role`, {
+        method: 'PUT',
+        body: JSON.stringify({ role }),
+      });
+    },
+    onSuccess: (data) => {
+      refetchMembers();
+      toast({
+        title: "Role updated",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update role",
+        description: error.message || "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Remove member mutation
+  const removeMemberMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/team/members/${id}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: (data) => {
+      refetchMembers();
+      toast({
+        title: "Member removed",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to remove member",
+        description: error.message || "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleInvite = () => {
+    if (!newMemberEmail.trim()) {
+      toast({
+        title: "Email required",
+        description: "Please enter an email address",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    inviteMutation.mutate({ email: newMemberEmail.trim(), role: "Member" });
+  };
+
+  const handleRoleChange = (memberId: number, newRole: string) => {
+    roleChangeMutation.mutate({ id: memberId, role: newRole });
+  };
+
+  const handleRemoveMember = (memberId: number, memberName: string) => {
+    if (confirm(`Are you sure you want to remove ${memberName} from the team?`)) {
+      removeMemberMutation.mutate(memberId);
+    }
+  };
 
   const creditsUsagePercentage = (organization.usedCredits / organization.totalCredits) * 100;
 
@@ -238,9 +341,13 @@ export default function AdminDashboard() {
                     onChange={(e) => setNewMemberEmail(e.target.value)}
                     className="flex-1"
                   />
-                  <Button size="sm">
+                  <Button 
+                    size="sm" 
+                    onClick={handleInvite}
+                    disabled={inviteMutation.isPending}
+                  >
                     <UserPlus className="h-4 w-4 mr-1" />
-                    Invite
+                    {inviteMutation.isPending ? "Sending..." : "Invite"}
                   </Button>
                 </div>
 
@@ -268,9 +375,9 @@ export default function AdminDashboard() {
                             defaultValue={member.role}
                             className="text-xs border rounded px-2 py-1"
                             onChange={(e) => {
-                              // Handle role change
-                              console.log(`Changing ${member.name} to ${e.target.value}`);
+                              handleRoleChange(member.id, e.target.value);
                             }}
+                            disabled={roleChangeMutation.isPending}
                           >
                             <option value="Member">Member</option>
                             <option value="Manager">Manager</option>
@@ -281,9 +388,8 @@ export default function AdminDashboard() {
                               variant="ghost"
                               size="sm"
                               className="p-1 h-6 w-6"
-                              onClick={() => {
-                                console.log(`Remove ${member.name}`);
-                              }}
+                              onClick={() => handleRemoveMember(member.id, member.name)}
+                              disabled={removeMemberMutation.isPending}
                             >
                               <Trash2 className="h-3 w-3" />
                             </Button>

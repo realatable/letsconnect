@@ -917,6 +917,133 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
+  // Team Management API Routes
+  app.get("/api/team/members", async (req, res) => {
+    try {
+      // Mock data for now - in production this would query the database
+      const mockTeamData = [
+        {
+          id: 1,
+          name: "Sarah Johnson",
+          email: "sarah@techcorp.com",
+          role: "Admin",
+          scansUsed: 156,
+          lastActive: "2 hours ago",
+          status: "Active"
+        },
+        {
+          id: 2,
+          name: "Mike Chen",
+          email: "mike@techcorp.com", 
+          role: "Member",
+          scansUsed: 203,
+          lastActive: "1 day ago",
+          status: "Active"
+        },
+        {
+          id: 3,
+          name: "Emma Davis",
+          email: "emma@techcorp.com",
+          role: "Member", 
+          scansUsed: 89,
+          lastActive: "3 hours ago",
+          status: "Active"
+        },
+        {
+          id: 4,
+          name: "Alex Rodriguez",
+          email: "alex@techcorp.com",
+          role: "Member",
+          scansUsed: 267,
+          lastActive: "5 hours ago", 
+          status: "Active"
+        },
+        {
+          id: 5,
+          name: "Lisa Park",
+          email: "lisa@techcorp.com",
+          role: "Manager",
+          scansUsed: 132,
+          lastActive: "1 hour ago",
+          status: "Active"
+        }
+      ];
+      
+      res.json(mockTeamData);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch team members" });
+    }
+  });
+
+  app.post("/api/team/invite", async (req, res) => {
+    try {
+      const { email, role = "Member" } = req.body;
+      
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({ error: "Invalid email format" });
+      }
+      
+      // Generate invitation token
+      const token = Math.random().toString(36).substring(2, 15);
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+      
+      // Mock successful invitation
+      res.json({
+        success: true,
+        message: `Invitation sent to ${email}`,
+        invitation: {
+          email,
+          role,
+          token,
+          expiresAt
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send invitation" });
+    }
+  });
+
+  app.put("/api/team/members/:id/role", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { role } = req.body;
+      
+      // Validate role
+      const validRoles = ["Admin", "Manager", "Member"];
+      if (!validRoles.includes(role)) {
+        return res.status(400).json({ error: "Invalid role" });
+      }
+      
+      // Mock role update
+      res.json({
+        success: true,
+        message: `Role updated to ${role}`,
+        member: {
+          id: parseInt(id),
+          role
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update role" });
+    }
+  });
+
+  app.delete("/api/team/members/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Mock member removal
+      res.json({
+        success: true,
+        message: "Team member removed"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove team member" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
