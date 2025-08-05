@@ -1,17 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Wifi, WifiOff, Send, X, RotateCcw } from 'lucide-react';
+import { Wifi, WifiOff, Send, X, RotateCcw, Loader2, Cloud } from 'lucide-react';
 import { offlineEmailManager, type QueuedEmail } from '@/lib/offline-email';
+import { offlineContactManager, type OfflineContact } from '@/lib/offline-contacts';
+import { cn } from '@/lib/utils';
 
 export default function OfflineBanner() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [queue, setQueue] = useState<QueuedEmail[]>([]);
+  const [emailQueue, setEmailQueue] = useState<QueuedEmail[]>([]);
+  const [offlineContacts, setOfflineContacts] = useState<OfflineContact[]>([]);
   const [showQueue, setShowQueue] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = offlineEmailManager.subscribe((newQueue, online) => {
-      setQueue(newQueue);
+    // Subscribe to offline email manager
+    const unsubscribeEmails = offlineEmailManager.subscribe((newQueue, online) => {
+      setEmailQueue(newQueue);
       setIsOnline(online);
       
       // Auto-show queue when there are pending/failed emails
@@ -20,53 +24,104 @@ export default function OfflineBanner() {
       }
     });
 
-    return unsubscribe;
+    // Subscribe to offline contact manager
+    const unsubscribeContacts = offlineContactManager.subscribe((contacts, online) => {
+      setOfflineContacts(contacts);
+      setIsOnline(online);
+    });
+
+    return () => {
+      unsubscribeEmails();
+      unsubscribeContacts();
+    };
   }, []);
 
-  const pendingEmails = queue.filter(email => 
+  const pendingEmails = emailQueue.filter(email => 
     email.status === 'pending' || email.status === 'failed'
   );
-  const sendingEmails = queue.filter(email => email.status === 'sending');
+  const sendingEmails = emailQueue.filter(email => email.status === 'sending');
 
-  // Only show banner when offline or when there's email activity
+  const pendingContacts = offlineContacts.filter(c => 
+    c.status === 'offline' || c.status === 'enhancing' || c.status === 'enhanced'
+  );
+  const syncingContacts = offlineContacts.filter(c => 
+    c.status === 'enhancing' || c.status === 'enhanced'
+  );
+
+  // Only show banner when offline or when there's activity
   const hasEmailActivity = pendingEmails.length > 0 || sendingEmails.length > 0;
+  const hasContactActivity = pendingContacts.length > 0;
   
-  if (isOnline && !hasEmailActivity) {
+  if (isOnline && !hasEmailActivity && !hasContactActivity) {
     return null;
   }
+
+  const getStatusMessage = () => {
+    if (!isOnline) {
+      const totalPending = pendingContacts.length + pendingEmails.length;
+      if (totalPending === 0) {
+        return "You're offline. Scanned cards will be saved when connection returns.";
+      }
+      return `You're offline. ${totalPending} item${totalPending !== 1 ? 's' : ''} waiting to sync.`;
+    }
+
+    if (syncingContacts.length > 0) {
+      return `Enhancing ${syncingContacts.length} scanned card${syncingContacts.length !== 1 ? 's' : ''} with improved data...`;
+    }
+
+    if (pendingContacts.length > 0 || pendingEmails.length > 0) {
+      const total = pendingContacts.length + pendingEmails.length;
+      return `Syncing ${total} item${total !== 1 ? 's' : ''}...`;
+    }
+
+    return "Online";
+  };
+
+  const getIcon = () => {
+    if (!isOnline) {
+      return <WifiOff className="h-4 w-4 text-yellow-600" />;
+    }
+    if (syncingContacts.length > 0 || pendingContacts.length > 0 || pendingEmails.length > 0) {
+      return <Loader2 className="h-4 w-4 animate-spin text-blue-600" />;
+    }
+    return <Wifi className="h-4 w-4 text-green-600" />;
+  };
+
+  const getBannerClass = () => {
+    if (!isOnline) {
+      return "border-yellow-200 bg-yellow-50";
+    }
+    if (syncingContacts.length > 0 || pendingContacts.length > 0 || pendingEmails.length > 0) {
+      return "border-blue-200 bg-blue-50";
+    }
+    return "border-green-200 bg-green-50";
+  };
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       {/* Connectivity Status */}
-      <Alert className={`rounded-none border-0 ${!isOnline ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50'}`}>
+      <Alert className={cn("rounded-none border-0", getBannerClass())}>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            {isOnline ? (
-              <>
-                <Wifi className="h-4 w-4 text-green-600" />
-                <AlertDescription className="text-green-800">
-                  Online
-                  {sendingEmails.length > 0 && ` • Sending ${sendingEmails.length} email(s)...`}
-                </AlertDescription>
-              </>
-            ) : (
-              <>
-                <WifiOff className="h-4 w-4 text-yellow-600" />
-                <AlertDescription className="text-yellow-800">
-                  Offline • Emails will send when you're back online
-                </AlertDescription>
-              </>
-            )}
+            {getIcon()}
+            <AlertDescription className={!isOnline ? "text-yellow-800" : syncingContacts.length > 0 || hasContactActivity || hasEmailActivity ? "text-blue-800" : "text-green-800"}>
+              {getStatusMessage()}
+              {(hasContactActivity || hasEmailActivity) && (
+                <span className="ml-2 text-xs opacity-75">
+                  ({pendingContacts.length} contacts, {pendingEmails.length} emails)
+                </span>
+              )}
+            </AlertDescription>
           </div>
           
-          {hasEmailActivity && (
+          {(hasEmailActivity || hasContactActivity) && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setShowQueue(!showQueue)}
               className="text-xs"
             >
-              {showQueue ? 'Hide' : 'Show'} Queue ({pendingEmails.length + sendingEmails.length})
+              {showQueue ? 'Hide' : 'Show'} Queue ({pendingContacts.length + pendingEmails.length + sendingEmails.length})
             </Button>
           )}
         </div>

@@ -6,12 +6,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/hooks/use-trial";
 import { useQuery } from "@tanstack/react-query";
 import CameraInterface from "@/components/camera-interface";
-import { processOCR } from "@/lib/ocr";
+import { processOCR, extractContactFields } from "@/lib/ocr";
 import { queryClient } from "@/lib/queryClient";
 import type { OCRResult } from "@/types/contact";
 import { qrDataToContact } from "@/lib/qr-parser";
 import QrScanner from 'qr-scanner';
 import MeetingLocationDialog from "@/components/meeting-location-dialog";
+import { offlineContactManager } from "@/lib/offline-contacts";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -63,15 +64,49 @@ export default function Camera() {
     setIsProcessing(true);
 
     try {
-      const ocrResult = await processOCR(imageData);
-      
-      // Show meeting location dialog before saving
-      setPendingContact({
-        type: 'ocr',
-        data: ocrResult
-      });
-      setShowMeetingDialog(true);
-      setIsProcessing(false);
+      // If online, use full OCR processing
+      if (navigator.onLine) {
+        const ocrResult = await processOCR(imageData);
+        
+        // Show meeting location dialog before saving
+        setPendingContact({
+          type: 'ocr',
+          data: ocrResult
+        });
+        setShowMeetingDialog(true);
+      } else {
+        // If offline, do basic OCR processing locally
+        try {
+          const { createWorker } = await import('tesseract.js');
+          const worker = await createWorker('eng');
+          const { data: { text } } = await worker.recognize(imageData);
+          await worker.terminate();
+          
+          // Extract basic contact fields
+          const basicData = extractContactFields(text);
+          
+          // Store offline and show meeting dialog
+          setPendingContact({
+            type: 'offline',
+            data: basicData,
+            imageData: imageData
+          });
+          setShowMeetingDialog(true);
+          
+          toast({
+            title: "Card scanned offline",
+            description: "Enhanced data will be processed when you're back online",
+            variant: "default"
+          });
+        } catch (offlineError) {
+          console.error("Offline OCR failed:", offlineError);
+          toast({
+            title: "Scanning failed",
+            description: "Unable to process the image offline. Try again when online.",
+            variant: "destructive"
+          });
+        }
+      }
     } catch (error) {
       console.error("OCR processing failed:", error);
       toast({
@@ -278,7 +313,24 @@ export default function Camera() {
     setIsProcessing(true);
     
     try {
-      if (pendingContact.type === 'ocr') {
+      if (pendingContact.type === 'offline') {
+        // Store offline contact
+        const offlineId = offlineContactManager.storeOfflineContact(
+          pendingContact.data,
+          pendingContact.imageData,
+          meetingLocation
+        );
+        
+        toast({
+          title: "Contact saved offline",
+          description: "Your card will sync and get enhanced data when you're back online.",
+        });
+
+        // Navigate to contacts page
+        setTimeout(() => {
+          setLocation("/contacts");
+        }, 1500);
+      } else if (pendingContact.type === 'ocr') {
         await saveContact(pendingContact.data, meetingLocation);
       } else if (pendingContact.type === 'qr' || pendingContact.type === 'qr_url') {
         await saveContactDirect(pendingContact.data, meetingLocation);
@@ -308,6 +360,7 @@ export default function Camera() {
     } finally {
       setIsProcessing(false);
       setPendingContact(null);
+      setShowMeetingDialog(false);
     }
   };
 
