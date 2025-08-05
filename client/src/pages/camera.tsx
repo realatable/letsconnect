@@ -75,58 +75,33 @@ export default function Camera() {
         });
         setShowMeetingDialog(true);
       } else {
-        // If offline, do basic OCR processing locally
-        try {
-          // Import tesseract.js for offline OCR
-          const Tesseract = await import('tesseract.js');
-          const worker = await Tesseract.createWorker('eng');
-          
-          const { data: { text, confidence } } = await worker.recognize(imageData);
-          await worker.terminate();
-          
-          // Extract basic contact fields
-          const basicData = extractContactFields(text);
-          
-          // Store offline and show meeting dialog
-          setPendingContact({
-            type: 'offline',
-            data: basicData,
-            imageData: imageData
-          });
-          setShowMeetingDialog(true);
-          
-          toast({
-            title: "Card scanned offline",
-            description: "Enhanced data will be processed when you're back online",
-            variant: "default"
-          });
-        } catch (offlineError) {
-          console.error("Offline OCR failed:", offlineError);
-          
-          // Fallback: create a basic contact with manual data entry
-          const basicData = {
-            name: 'New Contact',
-            title: '',
-            company: '',
-            email: '',
-            phone: '',
-            address: '',
-            website: ''
-          };
-          
-          setPendingContact({
-            type: 'offline',
-            data: basicData,
-            imageData: imageData
-          });
-          setShowMeetingDialog(true);
-          
-          toast({
-            title: "Card saved offline",
-            description: "OCR will be processed when you're back online. You can edit details now.",
-            variant: "default"
-          });
-        }
+        // Offline mode: Store image for later processing with basic contact info
+        console.log("Processing in offline mode - storing image for later OCR");
+        
+        // Create a basic contact placeholder for offline scanning
+        const basicData = {
+          name: 'Business Card Contact',
+          title: 'Scanned Offline',
+          company: 'Will be extracted when online',
+          email: '',
+          phone: '',
+          address: '',
+          website: ''
+        };
+        
+        // Store offline and show meeting dialog
+        setPendingContact({
+          type: 'offline',
+          data: basicData,
+          imageData: imageData
+        });
+        setShowMeetingDialog(true);
+        
+        toast({
+          title: "Card saved offline",
+          description: "Text extraction will happen automatically when you're back online",
+          variant: "default"
+        });
       }
     } catch (error) {
       console.error("OCR processing failed:", error);

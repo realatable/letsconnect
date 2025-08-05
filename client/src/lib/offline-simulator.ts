@@ -18,13 +18,10 @@ export class OfflineSimulator {
                   input instanceof Request ? input.url : 
                   input.toString();
       
-      // Allow CDN and module requests for offline functionality
-      if (url.includes('cdn.jsdelivr.net') || 
-          url.includes('unpkg.com') || 
-          url.includes('tesseract.js') ||
-          url.includes('.wasm') ||
-          url.includes('.js') ||
-          url.includes('.mjs')) {
+      // Allow only specific CDN requests that are absolutely necessary
+      if (url.includes('cdn.jsdelivr.net/npm/tesseract.js') || 
+          url.includes('tesseract-core.wasm.js') ||
+          url.includes('tesseract-core.wasm')) {
         return this.originalFetch(input, init);
       }
       
