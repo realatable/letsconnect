@@ -49,6 +49,8 @@ export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
   stripeCustomerId: text("stripe_customer_id"),
   isPro: boolean("is_pro").default(false),
+  plan: text("plan"), // 'Micro Pack', 'Growth Pack', 'Power Pack', 'Enterprise Pack'
+  isEnterprise: boolean("is_enterprise").default(false),
   trialStartDate: timestamp("trial_start_date"),
   trialEndDate: timestamp("trial_end_date"),
   purchaseDate: timestamp("purchase_date"),

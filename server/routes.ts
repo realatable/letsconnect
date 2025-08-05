@@ -607,7 +607,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           trialStartDate: trialStart,
           trialEndDate: trialEnd,
           scanCount: 0,
-          exportCount: 0
+          exportCount: 0,
+          plan: null,
+          isEnterprise: false
         });
         
         return res.json(newSubscription);

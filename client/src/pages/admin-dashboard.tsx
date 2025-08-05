@@ -313,7 +313,7 @@ export default function AdminDashboard() {
               <CardContent className="space-y-4">
                 <div>
                   <label className="text-sm font-medium">Organization Name</label>
-                  <Input value={organization.name} className="mt-1" />
+                  <Input defaultValue={organization.name} className="mt-1" />
                 </div>
                 
                 <div>

@@ -1,12 +1,19 @@
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Camera, Users, CreditCard, Home, HelpCircle, BarChart3 } from "lucide-react";
 
 export default function BottomNavigation() {
   const [location, setLocation] = useLocation();
 
-  // Check if admin access is enabled (temporarily enabled for demo)
-  const showAdminTab = true; // Admin tab enabled for Enterprise demo
+  // Check subscription status to determine if admin tab should show
+  const { data: subscription } = useQuery({
+    queryKey: ['/api/subscription'],
+  });
+
+  // Show admin tab only for Enterprise Pack customers
+  const showAdminTab = subscription?.plan === 'Enterprise Pack' || 
+                      subscription?.isEnterprise;
 
   const baseNavItems = [
     { path: "/", icon: Home, label: "Home" },
