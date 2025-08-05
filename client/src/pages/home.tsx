@@ -1,10 +1,8 @@
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users, WifiOff, Wifi } from "lucide-react";
+import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
-import { offlineSimulator } from "@/lib/offline-simulator";
-import { useState, useEffect } from "react";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -17,30 +15,10 @@ interface CreditsBalance {
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  const [isOfflineMode, setIsOfflineMode] = useState(false);
   
   const { data: balance } = useQuery<CreditsBalance>({
     queryKey: ['/api/subscription/balance'],
   });
-
-  // Check if offline simulation is currently active
-  useEffect(() => {
-    const checkOfflineStatus = () => {
-      const isSimulating = window.fetch !== (window as any).originalFetch;
-      setIsOfflineMode(isSimulating);
-    };
-    
-    checkOfflineStatus();
-    
-    // Check periodically in case simulation state changes
-    const interval = setInterval(checkOfflineStatus, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const toggleOfflineMode = () => {
-    offlineSimulator.toggle();
-    setIsOfflineMode(!isOfflineMode);
-  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -85,25 +63,6 @@ export default function Home() {
         >
           <Camera className="h-8 w-8 mr-3" />
           Start Scanning
-        </Button>
-
-        {/* Offline Demo Button */}
-        <Button
-          onClick={toggleOfflineMode}
-          variant="outline"
-          className="w-full mb-8 border-2 border-dashed"
-        >
-          {isOfflineMode ? (
-            <>
-              <Wifi className="h-4 w-4 mr-2" />
-              Go Back Online (Demo)
-            </>
-          ) : (
-            <>
-              <WifiOff className="h-4 w-4 mr-2" />
-              Demo Offline Mode
-            </>
-          )}
         </Button>
 
         {/* Feature Cards */}

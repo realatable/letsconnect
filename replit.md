@@ -3,6 +3,11 @@
 ## Overview
 Let's Connect is a full-stack, mobile-friendly web application designed to scan and manage business card information. Built with React and Express.js, it leverages OCR technology to extract contact details from captured or uploaded business card images. The application stores this data in a PostgreSQL database, enabling comprehensive contact management, personalized email follow-ups with AI-generated quotes, and business card generation. Its core purpose is to streamline networking by digitizing contact information and facilitating seamless connection building. The project aims to provide a flexible, pay-as-you-go credit model, catering to various user needs from individual professionals to large enterprises, enhancing post-meeting engagement and organization.
 
+## Recent Changes (August 2025)
+- **Offline Scanning Functionality**: Implemented complete offline-to-online workflow allowing users to scan business cards without internet connection. Cards are stored locally with basic placeholders and automatically enhanced with full OCR processing when connectivity returns.
+- **Improved OCR Processing**: Fixed QR code/OCR processing conflicts and enhanced text extraction reliability for both online and offline modes.
+- **Cache Management**: Added proper React Query cache invalidation after offline sync to ensure contacts appear immediately in the UI.
+
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
