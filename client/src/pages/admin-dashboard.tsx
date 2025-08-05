@@ -1,0 +1,373 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { 
+  ArrowLeft, 
+  Users, 
+  CreditCard, 
+  BarChart3, 
+  Settings, 
+  UserPlus, 
+  Mail,
+  Calendar,
+  Download,
+  Eye,
+  Trash2,
+  Shield
+} from "lucide-react";
+import BottomNavigation from "@/components/bottom-navigation";
+
+// Mock data for demonstration
+const mockTeamData = {
+  organization: {
+    name: "TechCorp Solutions",
+    plan: "Enterprise Pack",
+    totalCredits: 3250,
+    usedCredits: 847,
+    remainingCredits: 2403,
+    members: 8,
+    maxMembers: 15
+  },
+  teamMembers: [
+    {
+      id: 1,
+      name: "Sarah Johnson",
+      email: "sarah@techcorp.com",
+      role: "Admin",
+      scansUsed: 156,
+      lastActive: "2 hours ago",
+      status: "Active"
+    },
+    {
+      id: 2,
+      name: "Mike Chen",
+      email: "mike@techcorp.com", 
+      role: "Member",
+      scansUsed: 203,
+      lastActive: "1 day ago",
+      status: "Active"
+    },
+    {
+      id: 3,
+      name: "Emma Davis",
+      email: "emma@techcorp.com",
+      role: "Member", 
+      scansUsed: 89,
+      lastActive: "3 hours ago",
+      status: "Active"
+    },
+    {
+      id: 4,
+      name: "Alex Rodriguez",
+      email: "alex@techcorp.com",
+      role: "Member",
+      scansUsed: 267,
+      lastActive: "5 hours ago", 
+      status: "Active"
+    },
+    {
+      id: 5,
+      name: "Lisa Park",
+      email: "lisa@techcorp.com",
+      role: "Manager",
+      scansUsed: 132,
+      lastActive: "1 hour ago",
+      status: "Active"
+    }
+  ],
+  recentActivity: [
+    {
+      id: 1,
+      user: "Mike Chen",
+      action: "Scanned business card",
+      contact: "John Smith (ABC Corp)",
+      timestamp: "2 hours ago"
+    },
+    {
+      id: 2,
+      user: "Emma Davis", 
+      action: "Sent follow-up email",
+      contact: "Maria Garcia (XYZ Inc)",
+      timestamp: "3 hours ago"
+    },
+    {
+      id: 3,
+      user: "Alex Rodriguez",
+      action: "Scanned business card",
+      contact: "David Wilson (Tech Solutions)",
+      timestamp: "4 hours ago"
+    },
+    {
+      id: 4,
+      user: "Sarah Johnson",
+      action: "Added team member",
+      contact: "Lisa Park",
+      timestamp: "1 day ago"
+    }
+  ],
+  usageStats: {
+    thisMonth: 247,
+    lastMonth: 198,
+    avgPerMember: 31,
+    topScanner: "Alex Rodriguez (267 scans)"
+  }
+};
+
+export default function AdminDashboard() {
+  const [, setLocation] = useLocation();
+  const [newMemberEmail, setNewMemberEmail] = useState("");
+
+  const { organization, teamMembers, recentActivity, usageStats } = mockTeamData;
+
+  const creditsUsagePercentage = (organization.usedCredits / organization.totalCredits) * 100;
+
+  return (
+    <div className="min-h-screen bg-secondary pb-20">
+      {/* Header */}
+      <header className="bg-primary text-primary-foreground shadow-lg">
+        <div className="flex items-center justify-between p-4">
+          <Button
+            variant="ghost"
+            onClick={() => setLocation("/")}
+            className="flex items-center space-x-3 p-0 h-auto text-primary-foreground hover:bg-primary/80"
+          >
+            <ArrowLeft className="h-6 w-6" />
+            <div className="text-left">
+              <h1 className="font-oswald text-xl font-bold">Admin Dashboard</h1>
+              <p className="text-sm opacity-90">{organization.name}</p>
+            </div>
+          </Button>
+          <Badge variant="secondary" className="bg-white/20 text-white">
+            {organization.plan}
+          </Badge>
+        </div>
+      </header>
+
+      <div className="p-6 space-y-6">
+        {/* Overview Cards */}
+        <div className="grid grid-cols-2 gap-4">
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <CreditCard className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Credits Left</p>
+                  <p className="text-2xl font-bold">{organization.remainingCredits.toLocaleString()}</p>
+                </div>
+              </div>
+              <div className="mt-3 bg-gray-200 rounded-full h-2">
+                <div 
+                  className="bg-primary h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${100 - creditsUsagePercentage}%` }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-secondary/20 rounded-lg flex items-center justify-center">
+                  <Users className="h-5 w-5 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Team Members</p>
+                  <p className="text-2xl font-bold">{organization.members}/{organization.maxMembers}</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                {organization.maxMembers - organization.members} slots available
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Usage Stats */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center space-x-2">
+              <BarChart3 className="h-5 w-5" />
+              <span>Usage Overview</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">This Month</p>
+                <p className="text-xl font-semibold">{usageStats.thisMonth} scans</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Avg per Member</p>
+                <p className="text-xl font-semibold">{usageStats.avgPerMember}</p>
+              </div>
+            </div>
+            <div className="mt-4 p-3 bg-accent/10 rounded-lg">
+              <p className="text-sm font-medium">Top Scanner</p>
+              <p className="text-sm text-muted-foreground">{usageStats.topScanner}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Main Tabs */}
+        <Tabs defaultValue="members" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="members">Team</TabsTrigger>
+            <TabsTrigger value="activity">Activity</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+
+          {/* Team Members Tab */}
+          <TabsContent value="members" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Team Members</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {/* Add Member Section */}
+                <div className="flex space-x-2 mb-4">
+                  <Input
+                    placeholder="Enter email address"
+                    value={newMemberEmail}
+                    onChange={(e) => setNewMemberEmail(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button size="sm">
+                    <UserPlus className="h-4 w-4 mr-1" />
+                    Invite
+                  </Button>
+                </div>
+
+                {/* Members List */}
+                <div className="space-y-3">
+                  {teamMembers.map((member) => (
+                    <div key={member.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                            {member.name.charAt(0)}
+                          </div>
+                          <div>
+                            <p className="font-medium">{member.name}</p>
+                            <p className="text-sm text-muted-foreground">{member.email}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <Badge variant={member.role === 'Admin' ? 'default' : 'secondary'}>
+                          {member.role}
+                        </Badge>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {member.scansUsed} scans
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Activity Tab */}
+          <TabsContent value="activity" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Recent Activity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {recentActivity.map((activity) => (
+                    <div key={activity.id} className="flex items-start space-x-3 p-3 border-l-2 border-primary/20">
+                      <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                        {activity.action.includes('Scanned') ? <Eye className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{activity.user}</p>
+                        <p className="text-sm text-muted-foreground">{activity.action}</p>
+                        <p className="text-sm font-medium">{activity.contact}</p>
+                        <p className="text-xs text-muted-foreground">{activity.timestamp}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" className="w-full mt-4">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export Activity Report
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Settings Tab */}
+          <TabsContent value="settings" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Organization Settings</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium">Organization Name</label>
+                  <Input value={organization.name} className="mt-1" />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium">Billing Plan</label>
+                  <div className="flex items-center justify-between mt-1 p-3 border rounded-lg">
+                    <div>
+                      <p className="font-medium">{organization.plan}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {organization.totalCredits.toLocaleString()} scans • Up to {organization.maxMembers} members
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm">
+                      Upgrade
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t">
+                  <h4 className="font-medium mb-3">Team Permissions</h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium">Allow members to invite others</p>
+                        <p className="text-xs text-muted-foreground">Members can send team invitations</p>
+                      </div>
+                      <input type="checkbox" className="rounded" />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium">Export permissions</p>
+                        <p className="text-xs text-muted-foreground">Who can export contact data</p>
+                      </div>
+                      <select className="text-sm border rounded px-2 py-1">
+                        <option>Admins only</option>
+                        <option>Managers & Admins</option>
+                        <option>All members</option>
+                      </select>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium">Credit usage alerts</p>
+                        <p className="text-xs text-muted-foreground">Notify when credits are running low</p>
+                      </div>
+                      <input type="checkbox" className="rounded" defaultChecked />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <BottomNavigation />
+    </div>
+  );
+}

@@ -16,7 +16,7 @@ import Settings from "@/pages/settings";
 import Billing from "@/pages/billing";
 import Checkout from "@/pages/checkout";
 import SetupPayment from "@/pages/setup-payment";
-import AdminDashboard from "@/pages/admin";
+import AdminDashboard from "@/pages/admin-dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
