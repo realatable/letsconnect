@@ -960,14 +960,35 @@ Submitted at: ${new Date().toISOString()}
 
   // Middleware to check manager or admin access
   const requireManagerOrAdminRole = (req: any, res: any, next: any) => {
-    // Check if user has manager or admin permissions
-    // In production, this would verify from session/database
-    // For demo, check the manager invite permissions setting
-    const managerInviteEnabled = (global as any).managerInvitePermissions !== false;
-    if (managerInviteEnabled) {
+    // In production, this would check actual user role from session/database
+    // For demo, we'll get the role from the request or default to Admin
+    const demoRole = req.query.demo as string;
+    
+    // Since we don't have session management yet, we'll assume admin access
+    // unless specifically testing with demo=manager or demo=member
+    const userRole = demoRole === 'manager' ? 'Manager' : 
+                     demoRole === 'member' ? 'Member' : 'Admin';
+    
+    // Admins can always invite, regardless of manager permissions setting
+    if (userRole === 'Admin') {
       next();
+      return;
+    }
+    
+    // For managers, check if manager invite permissions are enabled
+    if (userRole === 'Manager') {
+      const managerInviteEnabled = (global as any).managerInvitePermissions !== false;
+      if (managerInviteEnabled) {
+        console.log('Manager with permissions - allowing invitation');
+        next();
+      } else {
+        console.log('Manager without permissions - blocking invitation');
+        res.status(403).json({ error: "Manager invite permissions are disabled" });
+      }
     } else {
-      res.status(403).json({ error: "Manager invite permissions are disabled" });
+      // Members cannot invite
+      console.log('Member user - blocking invitation');
+      res.status(403).json({ error: "Insufficient permissions to invite team members" });
     }
   };
 
@@ -1220,6 +1241,14 @@ ${currentMembers.map(m =>
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch activity report" });
     }
+  });
+
+  // Debug endpoint to check current settings
+  app.get("/api/team/debug-settings", async (req, res) => {
+    res.json({
+      managerInvitePermissions: (global as any).managerInvitePermissions,
+      globalState: Object.keys(global as any)
+    });
   });
 
   // Team settings endpoint
