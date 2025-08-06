@@ -108,6 +108,7 @@ export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({
 export const insertContactSchema = createInsertSchema(contacts).omit({
   id: true,
   scanDate: true,
+  userId: true,
 });
 
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
