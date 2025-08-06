@@ -781,7 +781,9 @@ Submitted at: ${new Date().toISOString()}
   app.post("/api/create-setup-intent", async (req, res) => {
     try {
       const setupIntent = await stripe.setupIntents.create({
-        payment_method_types: ['card', 'apple_pay', 'google_pay'],
+        automatic_payment_methods: {
+          enabled: true,
+        },
         usage: 'off_session'
       });
       
@@ -821,7 +823,9 @@ Submitted at: ${new Date().toISOString()}
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
         currency: "usd",
-        payment_method_types: ['card', 'apple_pay', 'google_pay'],
+        automatic_payment_methods: {
+          enabled: true,
+        },
         metadata: {
           packId,
           packName: pack.name,

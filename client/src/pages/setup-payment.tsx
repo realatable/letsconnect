@@ -127,8 +127,7 @@ export default function SetupPayment() {
     clientSecret,
     appearance: {
       theme: 'stripe' as const,
-    },
-    paymentMethodOrder: ['card', 'apple_pay', 'google_pay']
+    }
   };
 
   return (
