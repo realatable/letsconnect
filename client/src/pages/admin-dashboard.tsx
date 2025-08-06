@@ -139,9 +139,15 @@ export default function AdminDashboard() {
   const [creditUsageAlerts, setCreditUsageAlerts] = useState(true);
   const { toast } = useToast();
 
+  // Check user role/permissions
+  const { data: userRole, isLoading: roleLoading } = useQuery<any>({
+    queryKey: ['/api/user/role'],
+  });
+
   // Fetch team members from API
   const { data: teamMembers = [], isLoading: membersLoading, refetch: refetchMembers } = useQuery<any[]>({
     queryKey: ['/api/team/members'],
+    enabled: userRole?.role === 'Admin' // Only fetch if user is admin
   });
 
   const { organization, recentActivity } = mockTeamData;
@@ -326,6 +332,27 @@ ${currentMembers.map((member: any) =>
       description: "Upgrade your plan to get more scans and features"
     });
   };
+
+  // Redirect non-admin users (after all hooks are defined)
+  if (!roleLoading && userRole?.role !== 'Admin') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="max-w-md mx-auto text-center p-6">
+          <Shield className="h-12 w-12 text-destructive mx-auto mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Access Restricted</h1>
+          <p className="text-muted-foreground mb-4">
+            This admin dashboard is only accessible to team administrators.
+          </p>
+          <p className="text-sm text-muted-foreground mb-6">
+            Current role: <Badge variant="secondary">{userRole?.role || 'Member'}</Badge>
+          </p>
+          <Button onClick={() => setLocation('/')} variant="outline">
+            Return to Dashboard
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const creditsUsagePercentage = (organization.usedCredits / organization.totalCredits) * 100;
 

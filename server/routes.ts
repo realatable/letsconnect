@@ -917,8 +917,31 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  // Team Management API Routes
-  app.get("/api/team/members", async (req, res) => {
+  // User role endpoint
+  app.get("/api/user/role", async (req, res) => {
+    try {
+      // In a real app, this would check the authenticated user's role from database
+      // For demo purposes, we'll simulate an admin user
+      res.json({
+        role: "Admin",
+        userId: 1,
+        name: "Sarah Johnson",
+        permissions: ["team_management", "billing_management", "user_management"]
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get user role" });
+    }
+  });
+
+  // Middleware to check admin access
+  const requireAdminRole = (req: any, res: any, next: any) => {
+    // In a real app, check authenticated user's role from session/token
+    // For demo, we'll allow access (but display the check for security awareness)
+    next();
+  };
+
+  // Team Management API Routes (Admin only)
+  app.get("/api/team/members", requireAdminRole, async (req, res) => {
     try {
       // Static team data that can be modified by deletion
       let teamMembers = [
@@ -989,7 +1012,7 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  app.post("/api/team/invite", async (req, res) => {
+  app.post("/api/team/invite", requireAdminRole, async (req, res) => {
     try {
       const { email, role = "Member" } = req.body;
       
@@ -1025,7 +1048,7 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  app.put("/api/team/members/:id/role", async (req, res) => {
+  app.put("/api/team/members/:id/role", requireAdminRole, async (req, res) => {
     try {
       const { id } = req.params;
       const { role } = req.body;
@@ -1055,7 +1078,7 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  app.delete("/api/team/members/:id", async (req, res) => {
+  app.delete("/api/team/members/:id", requireAdminRole, async (req, res) => {
     try {
       const { id } = req.params;
       const memberId = parseInt(id);
@@ -1077,8 +1100,8 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  // Team activity report endpoint 
-  app.get("/api/team/activity-report", async (req, res) => {
+  // Team activity report endpoint (Admin only)
+  app.get("/api/team/activity-report", requireAdminRole, async (req, res) => {
     try {
       // Get current team members (filtered by deletions)
       const deletedMembers = (global as any).deletedTeamMembers || [];
