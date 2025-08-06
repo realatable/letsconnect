@@ -12,8 +12,8 @@ export default function BottomNavigation() {
   });
 
   // Show admin tab only for Enterprise Pack customers
-  const showAdminTab = subscription?.plan === 'Enterprise Pack' || 
-                      subscription?.isEnterprise;
+  const showAdminTab = (subscription as any)?.plan === 'Enterprise Pack' || 
+                      (subscription as any)?.isEnterprise;
 
   const baseNavItems = [
     { path: "/", icon: Home, label: "Home" },
@@ -23,9 +23,9 @@ export default function BottomNavigation() {
     { path: "/help", icon: HelpCircle, label: "Help" },
   ];
 
-  // Only add admin tab in development or when explicitly enabled
+  // Only add admin tab for Enterprise Pack users in production
   const navItems = showAdminTab 
-    ? [...baseNavItems, { path: "/admin", icon: BarChart3, label: "Admin" }]
+    ? [...baseNavItems, { path: "/admin-dashboard", icon: BarChart3, label: "Admin" }]
     : baseNavItems;
 
   return (
