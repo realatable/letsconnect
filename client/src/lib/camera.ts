@@ -60,15 +60,15 @@ export class CameraManager {
 
     try {
       const track = this.stream.getVideoTracks()[0];
-      const capabilities = track.getCapabilities();
+      const capabilities = track.getCapabilities() as any;
       
       if (!capabilities.torch) return false;
 
-      const constraints = track.getConstraints();
+      const constraints = track.getConstraints() as any;
       const currentTorch = constraints.torch || false;
       
       await track.applyConstraints({
-        advanced: [{ torch: !currentTorch }]
+        advanced: [{ torch: !currentTorch } as any]
       });
       
       return !currentTorch;

@@ -3,7 +3,7 @@ import type { Contact, UserProfile } from '@/types/contact';
 export function generateVCard(contact: Contact | UserProfile): string {
   const isUserProfile = 'fullName' in contact;
   
-  const name = isUserProfile ? contact.fullName || '' : contact.name || '';
+  const name = isUserProfile ? contact.fullName || '' : (contact as Contact).name || '';
   const company = contact.company || '';
   const title = contact.title || '';
   const email = contact.email || '';
@@ -134,6 +134,6 @@ export function downloadAllContactsVCard(contacts: Contact[]): void {
 }
 
 function getContactName(contact: Contact | UserProfile): string {
-  const name = 'fullName' in contact ? contact.fullName : contact.name;
+  const name = 'fullName' in contact ? contact.fullName : (contact as Contact).name;
   return name || 'contact';
 }
