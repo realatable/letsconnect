@@ -5,6 +5,9 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
+import session from "express-session";
+import ConnectPgSimple from "connect-pg-simple";
+import { pool } from "./db";
 
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -19,7 +22,85 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
+// Extend session data interface
+declare module 'express-session' {
+  interface SessionData {
+    userId?: number;
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Configure session management
+  const PgSession = ConnectPgSimple(session);
+  
+  app.use(session({
+    store: new PgSession({
+      pool,
+      tableName: 'session'
+    }),
+    secret: process.env.SESSION_SECRET || 'dev-secret-change-in-production',
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+    }
+  }));
+
+  // Middleware to ensure user session
+  const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!req.session.userId) {
+      try {
+        // Create a new anonymous user
+        const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const user = await storage.createUser({
+          username,
+          password: 'anonymous' // For anonymous users
+        });
+        req.session.userId = user.id;
+        
+        // Initialize user profile
+        await storage.createUserProfile({
+          userId: user.id,
+          fullName: '',
+          email: '',
+          jobTitle: '',
+          company: '',
+          phoneNumber: '',
+          websiteUrl: '',
+          linkedinUrl: '',
+          emailTemplate: 'Hi {name},\n\nIt was great meeting you at {meetingLocation}! I wanted to follow up on our conversation.\n\n{quote}\n\nI look forward to staying in touch.\n\nBest regards,\n{senderName}',
+          leadMagnetFile: null,
+          profileImage: null
+        });
+        
+        // Create default subscription with 10 free credits
+        const trialStart = new Date();
+        const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+        
+        await storage.createSubscription({
+          userId: user.id,
+          isPro: true, // 7-day trial with full access
+          trialStartDate: trialStart,
+          trialEndDate: trialEnd,
+          scanCount: 0,
+          exportCount: 0,
+          plan: null,
+          isEnterprise: false
+        });
+        
+        console.log(`Created new user: ${username} (ID: ${user.id})`);
+      } catch (error) {
+        console.error('Error creating user:', error);
+        return res.status(500).json({ error: 'Failed to initialize user session' });
+      }
+    }
+    next();
+  };
+
+  // Apply user middleware to all API routes
+  app.use('/api', ensureUser);
+
   // Configure multer for file uploads
   const uploadDir = path.join(process.cwd(), 'uploads');
   if (!fs.existsSync(uploadDir)) {
@@ -55,7 +136,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User Profile routes
   app.get("/api/profile", async (req, res) => {
     try {
-      const profile = await storage.getUserProfile();
+      const userId = req.session.userId!;
+      const profile = await storage.getUserProfile(userId);
       res.json(profile || {});
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch profile" });
@@ -64,8 +146,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/profile", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const profileData = insertUserProfileSchema.parse(req.body);
-      const profile = await storage.updateUserProfile(profileData);
+      const profile = await storage.updateUserProfile(userId, profileData);
       res.json(profile);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -84,7 +167,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Update profile with the uploaded filename
-      const profile = await storage.updateUserProfile({
+      const userId = req.session.userId!;
+      const profile = await storage.updateUserProfile(userId, {
         leadMagnetFile: req.file.filename
       });
       
@@ -113,7 +197,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update profile with the uploaded image filename
-      await storage.updateUserProfile({
+      const userId = req.session.userId!;
+      await storage.updateUserProfile(userId, {
         profileImage: req.file.filename
       });
 
@@ -145,7 +230,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update contact with profile image
-      await storage.updateContact(contactId, { profileImage: req.file.filename });
+      const userId = req.session.userId!;
+      await storage.updateContact(userId, contactId, { profileImage: req.file.filename });
       
       console.log('Contact profile image uploaded successfully:', req.file.filename);
       
@@ -248,8 +334,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Contacts routes
   app.get("/api/contacts", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const searchQuery = req.query.search as string;
-      const contacts = await storage.getContacts(searchQuery);
+      const contacts = await storage.getContacts(userId, searchQuery);
       res.json(contacts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch contacts" });
@@ -258,8 +345,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/contacts/:id", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const id = parseInt(req.params.id);
-      const contact = await storage.getContact(id);
+      const contact = await storage.getContact(userId, id);
       if (!contact) {
         return res.status(404).json({ error: "Contact not found" });
       }
@@ -271,10 +359,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/contacts", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const contactData = insertContactSchema.parse(req.body);
       
       // Check credit balance instead of scan count
-      const subscription = await storage.getSubscription();
+      const subscription = await storage.getSubscription(userId);
       if (!subscription) {
         return res.status(403).json({ error: "Subscription not found." });
       }
@@ -288,13 +377,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "No credits remaining. Purchase more credits to continue scanning." });
       }
       
-      const contact = await storage.createContact(contactData);
-      await storage.incrementScanCount();
+      const contact = await storage.createContact({ ...contactData, userId });
+      await storage.incrementScanCount(userId);
       
       // Check if auto-reload should trigger after creating contact
-      const shouldAutoReload = await storage.checkAutoReload();
+      const shouldAutoReload = await storage.checkAutoReload(userId);
       if (shouldAutoReload) {
-        const success = await storage.triggerAutoReload();
+        const success = await storage.triggerAutoReload(userId);
         if (success) {
           console.log('Auto-reload triggered successfully after scan');
         }
@@ -312,9 +401,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/contacts/:id", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const id = parseInt(req.params.id);
       const contactData = insertContactSchema.partial().parse(req.body);
-      const contact = await storage.updateContact(id, contactData);
+      const contact = await storage.updateContact(userId, id, contactData);
       res.json(contact);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -327,8 +417,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/contacts/:id", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const id = parseInt(req.params.id);
-      await storage.deleteContact(id);
+      await storage.deleteContact(userId, id);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete contact" });
@@ -365,14 +456,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/contacts/:id/vcard", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const contact = await storage.getContact(id);
+      const userId = req.session.userId!;
+      const contact = await storage.getContact(userId, id);
       
       if (!contact) {
         return res.status(404).json({ error: "Contact not found" });
       }
 
       // Check export limits for non-Pro users
-      const subscription = await storage.getSubscription();
+      const subscription = await storage.getSubscription(userId);
       if (!subscription?.isPro && (subscription?.exportCount || 0) >= 1) {
         return res.status(403).json({ error: "Export limit reached. Upgrade to Pro for unlimited exports." });
       }
@@ -381,7 +473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Only increment export count for non-Pro users
       if (!subscription?.isPro) {
-        await storage.incrementExportCount();
+        await storage.incrementExportCount(userId);
       }
       
       res.set({
@@ -465,7 +557,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email Accounts Management
   app.get("/api/email-accounts", async (req, res) => {
     try {
-      const accounts = await storage.getEmailAccounts();
+      const userId = req.session.userId!;
+      const accounts = await storage.getEmailAccounts(userId);
       // Don't send sensitive tokens to frontend
       const safeAccounts = accounts.map(account => ({
         id: account.id,
@@ -482,8 +575,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/email-accounts/:id", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const id = parseInt(req.params.id);
-      await storage.deleteEmailAccount(id);
+      await storage.deleteEmailAccount(userId, id);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete email account" });
@@ -493,16 +587,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email sending with OAuth
   app.post("/api/contacts/:id/email", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const id = parseInt(req.params.id);
-      const contact = await storage.getContact(id);
-      const profile = await storage.getUserProfile();
+      const contact = await storage.getContact(userId, id);
+      const profile = await storage.getUserProfile(userId);
       
       if (!contact || !profile) {
         return res.status(404).json({ error: "Contact or profile not found" });
       }
 
       // Check credit balance for email sending
-      const subscription = await storage.getSubscription();
+      const subscription = await storage.getSubscription(userId);
       const remainingCredits = subscription ? (10 - (subscription.scanCount || 0)) + (subscription.purchasedCredits || 0) : 0;
       
       if (remainingCredits <= 0) {
@@ -513,7 +608,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const aiQuote = await generateAIQuote();
       
       // Check if user has OAuth account connected
-      const hasOAuthAccount = !!(await storage.getActiveEmailAccount());
+      const hasOAuthAccount = !!(await storage.getActiveEmailAccount(userId));
 
       
       // Generate email content with meeting location context
@@ -596,13 +691,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscription management
   app.get("/api/subscription", async (req, res) => {
     try {
-      const subscription = await storage.getSubscription();
+      const userId = req.session.userId!;
+      const subscription = await storage.getSubscription(userId);
       if (!subscription) {
         // Create default subscription with trial
         const trialStart = new Date();
         const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
         
         const newSubscription = await storage.createSubscription({
+          userId,
           isPro: true, // 7-day trial with full access
           trialStartDate: trialStart,
           trialEndDate: trialEnd,
@@ -623,9 +720,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/subscription/upgrade", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const { stripeCustomerId } = req.body;
       
-      const subscription = await storage.updateSubscription({
+      const subscription = await storage.updateSubscription(userId, {
         isPro: true,
         stripeCustomerId,
         purchaseDate: new Date()
@@ -640,7 +738,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Credits balance endpoint
   app.get("/api/subscription/balance", async (req, res) => {
     try {
-      const subscription = await storage.getSubscription();
+      const userId = req.session.userId!;
+      const subscription = await storage.getSubscription(userId);
       if (!subscription) {
         return res.json({
           remainingCredits: 10,
@@ -675,9 +774,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auto-reload settings endpoints
   app.post("/api/subscription/auto-reload", async (req, res) => {
     try {
+      const userId = req.session.userId!;
       const { enabled, packId, threshold } = req.body;
       
-      const subscription = await storage.getSubscription();
+      const subscription = await storage.getSubscription(userId);
       
       // Check if user has payment method when trying to enable auto-reload
       if (enabled && !subscription?.hasPaymentMethod) {
@@ -696,7 +796,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const pack = packSettings[packId as keyof typeof packSettings] || packSettings.growth;
       
-      const updatedSubscription = await storage.updateSubscription({
+      const updatedSubscription = await storage.updateSubscription(userId, {
         autoReloadEnabled: enabled,
         autoReloadThreshold: threshold || 5,
         autoReloadPackId: packId || 'growth',
@@ -713,7 +813,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/subscription/auto-reload/status", async (req, res) => {
     try {
-      const subscription = await storage.getSubscription();
+      const userId = req.session.userId!;
+      const subscription = await storage.getSubscription(userId);
       
       // Include discount pricing information
       const packPricing = {

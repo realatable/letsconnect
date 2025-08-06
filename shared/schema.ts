@@ -10,16 +10,16 @@ export const users = pgTable("users", {
 
 export const userProfiles = pgTable("user_profiles", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
   fullName: text("full_name"),
   email: text("email"),
-  title: text("title"),
+  jobTitle: text("job_title"),
   company: text("company"),
-  phone: text("phone"),
-  website: text("website"),
-  linkedin: text("linkedin"),
-  leadMagnetUrl: text("lead_magnet_url"),
+  phoneNumber: text("phone_number"),
+  websiteUrl: text("website_url"),
+  linkedinUrl: text("linkedin_url"),
+  emailTemplate: text("email_template"),
   leadMagnetFile: text("lead_magnet_file"), // Store file path or URL to uploaded file
-  bookMeetingUrl: text("book_meeting_url"), // CTA button for booking meetings
   profileImage: text("profile_image"), // Store profile image file path
   autoSave: boolean("auto_save").default(true), // App setting: Auto-save scanned contacts
   highQualityOCR: boolean("high_quality_ocr").default(true), // App setting: High-quality OCR processing
@@ -29,6 +29,7 @@ export const userProfiles = pgTable("user_profiles", {
 
 export const contacts = pgTable("contacts", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   title: text("title"),
   company: text("company"),
@@ -47,6 +48,7 @@ export const contacts = pgTable("contacts", {
 
 export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
   stripeCustomerId: text("stripe_customer_id"),
   isPro: boolean("is_pro").default(false),
   plan: text("plan"), // 'Micro Pack', 'Growth Pack', 'Power Pack', 'Enterprise Pack'
@@ -71,6 +73,7 @@ export const subscriptions = pgTable("subscriptions", {
 
 export const emailTemplates = pgTable("email_templates", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
@@ -80,6 +83,7 @@ export const emailTemplates = pgTable("email_templates", {
 
 export const emailAccounts = pgTable("email_accounts", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
   provider: text("provider").notNull(), // 'gmail' or 'outlook'
   email: text("email").notNull(),
   accessToken: text("access_token").notNull(),
