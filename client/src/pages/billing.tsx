@@ -123,10 +123,37 @@ export default function Billing() {
         description: autoReload ? "Auto-reload is now enabled" : "Auto-reload is now disabled"
       });
     },
-    onError: () => {
+    onError: async (error: any) => {
+      // Try to extract the actual error message from the response
+      let errorMessage = "Failed to update auto-reload settings";
+      
+      if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.response) {
+        try {
+          const errorData = await error.response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          // If parsing fails, use default message
+        }
+      }
+      
       toast({
-        title: "Error",
-        description: "Failed to update auto-reload settings"
+        title: "Auto-reload Error",
+        description: errorMessage,
+        variant: "destructive",
+        ...(errorMessage.includes("payment method") && {
+          action: (
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setLocation("/setup-payment")}
+              className="text-xs"
+            >
+              Add Payment Method
+            </Button>
+          )
+        })
       });
     }
   });
@@ -136,8 +163,18 @@ export default function Billing() {
     if (enabled && autoReloadStatus && !autoReloadStatus.hasPaymentMethod) {
       toast({
         title: "Payment method required",
-        description: "Please add a payment method before enabling auto-reload",
-        variant: "destructive"
+        description: "Add a payment method first, then return here to enable auto-reload",
+        variant: "destructive",
+        action: (
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setLocation("/setup-payment")}
+            className="text-xs"
+          >
+            Add Payment Method
+          </Button>
+        )
       });
       return;
     }
