@@ -314,7 +314,7 @@ export default function Billing() {
                 />
               </div>
               
-              {autoReload && (
+              {autoReload && autoReloadStatus?.hasPaymentMethod && (
                 <div className="space-y-3 pt-3 border-t border-blue-200">
                   <div>
                     <label className="text-sm font-medium text-blue-900 block mb-2">
