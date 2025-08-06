@@ -135,6 +135,8 @@ export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [newMemberEmail, setNewMemberEmail] = useState("");
   const [memberToRemove, setMemberToRemove] = useState<{ id: number; name: string } | null>(null);
+  const [managerInvitePermissions, setManagerInvitePermissions] = useState(true);
+  const [creditUsageAlerts, setCreditUsageAlerts] = useState(true);
   const { toast } = useToast();
 
   // Fetch team members from API
@@ -142,7 +144,17 @@ export default function AdminDashboard() {
     queryKey: ['/api/team/members'],
   });
 
-  const { organization, recentActivity, usageStats } = mockTeamData;
+  const { organization, recentActivity } = mockTeamData;
+  
+  // Calculate dynamic usage stats from current team members
+  const usageStats = {
+    thisMonth: teamMembers.reduce((sum: number, member: any) => sum + member.scansUsed, 0),
+    lastMonth: 198,
+    avgPerMember: Math.round(teamMembers.reduce((sum: number, member: any) => sum + member.scansUsed, 0) / (teamMembers.length || 1)),
+    topScanner: teamMembers.length > 0 ? 
+      `${teamMembers.sort((a: any, b: any) => b.scansUsed - a.scansUsed)[0]?.name} (${teamMembers.sort((a: any, b: any) => b.scansUsed - a.scansUsed)[0]?.scansUsed} scans)` :
+      "No data available"
+  };
 
   // Invite member mutation
   const inviteMutation = useMutation({
@@ -305,6 +317,14 @@ ${currentMembers.map((member: any) =>
 
   const handleExportActivityReport = () => {
     exportMutation.mutate();
+  };
+
+  const handleUpgrade = () => {
+    setLocation('/billing');
+    toast({
+      title: "Redirecting to Billing",
+      description: "Upgrade your plan to get more scans and features"
+    });
   };
 
   const creditsUsagePercentage = (organization.usedCredits / organization.totalCredits) * 100;
@@ -490,7 +510,8 @@ ${currentMembers.map((member: any) =>
           <TabsContent value="activity" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Recent Activity</CardTitle>
+                <CardTitle className="text-lg">Team Activity</CardTitle>
+                <p className="text-sm text-muted-foreground">Sorted by scan activity (most active first)</p>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -547,7 +568,7 @@ ${currentMembers.map((member: any) =>
                         {organization.totalCredits.toLocaleString()} scans • Up to {organization.maxMembers} members
                       </p>
                     </div>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={handleUpgrade}>
                       Upgrade
                     </Button>
                   </div>
@@ -599,14 +620,36 @@ ${currentMembers.map((member: any) =>
                           <p className="text-sm font-medium">Manager invite permissions</p>
                           <p className="text-xs text-muted-foreground">Allow managers to invite new members</p>
                         </div>
-                        <input type="checkbox" className="rounded" defaultChecked />
+                        <input 
+                          type="checkbox" 
+                          className="rounded" 
+                          checked={managerInvitePermissions}
+                          onChange={(e) => {
+                            setManagerInvitePermissions(e.target.checked);
+                            toast({
+                              title: "Settings Updated",
+                              description: `Manager invite permissions ${e.target.checked ? 'enabled' : 'disabled'}`
+                            });
+                          }}
+                        />
                       </div>
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-sm font-medium">Credit usage alerts</p>
                           <p className="text-xs text-muted-foreground">Notify team when credits are running low</p>
                         </div>
-                        <input type="checkbox" className="rounded" defaultChecked />
+                        <input 
+                          type="checkbox" 
+                          className="rounded" 
+                          checked={creditUsageAlerts}
+                          onChange={(e) => {
+                            setCreditUsageAlerts(e.target.checked);
+                            toast({
+                              title: "Settings Updated", 
+                              description: `Credit usage alerts ${e.target.checked ? 'enabled' : 'disabled'}`
+                            });
+                          }}
+                        />
                       </div>
                     </div>
                   </div>
@@ -625,19 +668,21 @@ ${currentMembers.map((member: any) =>
               <AlertTriangle className="h-5 w-5 text-destructive" />
               Remove Team Member
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-left">
-              <div>
-                Are you sure you want to remove <strong>{memberToRemove?.name}</strong> from the team?
+            <AlertDialogDescription asChild>
+              <div className="text-left">
+                <div>
+                  Are you sure you want to remove <strong>{memberToRemove?.name}</strong> from the team?
+                </div>
+                <br />
+                <div>This action will:</div>
+                <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
+                  <li>Revoke their access to the team dashboard</li>
+                  <li>Remove them from the shared credit pool</li>
+                  <li>Delete their team activity history</li>
+                </ul>
+                <br />
+                <div className="text-destructive font-medium">This action cannot be undone.</div>
               </div>
-              <br />
-              <div>This action will:</div>
-              <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
-                <li>Revoke their access to the team dashboard</li>
-                <li>Remove them from the shared credit pool</li>
-                <li>Delete their team activity history</li>
-              </ul>
-              <br />
-              <div className="text-destructive font-medium">This action cannot be undone.</div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
