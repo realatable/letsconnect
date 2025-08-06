@@ -300,7 +300,7 @@ export default function Billing() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium text-blue-900">Never run out of credits</p>
-                  <p className="text-sm text-blue-700">Auto-purchase when you have 5 or fewer credits</p>
+                  <p className="text-sm text-blue-700">Automatically charges your saved payment method when you have 5 or fewer credits</p>
                   {autoReloadStatus && !autoReloadStatus.hasPaymentMethod && (
                     <p className="text-xs text-orange-600 mt-1">
                       ⚠️ Requires payment method setup
@@ -334,11 +334,11 @@ export default function Billing() {
                     <div className="bg-blue-100 p-3 rounded-md">
                       <p className="text-xs text-blue-800">
                         <Zap className="h-4 w-4 inline mr-1" />
-                        Your default payment method will be charged automatically when you reach 5 credits or fewer. 
+                        Your saved payment method will be charged automatically at the discounted price when you reach 5 credits or fewer. 
                         Auto-reload can be disabled anytime.
                       </p>
                       <p className="text-xs text-green-700 mt-1 font-medium">
-                        💰 Auto-reload saves 10% compared to manual purchases!
+                        💰 Auto-reload saves 10% - no checkout required!
                       </p>
                     </div>
                   ) : (

@@ -885,7 +885,7 @@ Submitted at: ${new Date().toISOString()}
             hasPaymentMethod: true
           });
           
-          console.log('Payment method setup successful');
+          console.log('Payment method setup successful - user can now use auto-reload');
         }
       }
       
