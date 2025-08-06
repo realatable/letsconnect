@@ -123,9 +123,17 @@ export default function SetupPayment() {
   }
 
   // Make SURE to wrap the form in <Elements> which provides the stripe context.
+  const options = {
+    clientSecret,
+    appearance: {
+      theme: 'stripe' as const,
+    },
+    paymentMethodOrder: ['card', 'apple_pay', 'google_pay']
+  };
+
   return (
     <div className="min-h-screen bg-secondary p-4 flex items-center justify-center">
-      <Elements stripe={stripePromise} options={{ clientSecret }}>
+      <Elements stripe={stripePromise} options={options}>
         <SetupForm />
       </Elements>
     </div>
