@@ -32,7 +32,7 @@ function Router() {
       <Route path="/billing" component={Billing} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/setup-payment" component={SetupPayment} />
-      <Route path="/admin" component={AdminDashboard} />
+      <Route path="/admin-dashboard" component={AdminDashboard} />
       <Route component={NotFound} />
     </Switch>
   );
