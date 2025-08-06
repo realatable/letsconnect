@@ -920,14 +920,32 @@ Submitted at: ${new Date().toISOString()}
   // User role endpoint
   app.get("/api/user/role", async (req, res) => {
     try {
-      // In a real app, this would check the authenticated user's role from database
-      // For demo purposes, we'll simulate an admin user
-      res.json({
-        role: "Admin",
-        userId: 1,
-        name: "Sarah Johnson",
-        permissions: ["team_management", "billing_management", "user_management"]
-      });
+      // Demo mode: Check if we should simulate a different role
+      const demoRole = req.query.demo as string;
+      
+      if (demoRole === 'manager') {
+        res.json({
+          role: "Manager",
+          userId: 2,
+          name: "Mike Chen",
+          permissions: ["contact_management", "email_sending", "scan_cards"]
+        });
+      } else if (demoRole === 'member') {
+        res.json({
+          role: "Member", 
+          userId: 3,
+          name: "Emma Davis",
+          permissions: ["contact_management", "email_sending", "scan_cards"]
+        });
+      } else {
+        // Default to admin user
+        res.json({
+          role: "Admin",
+          userId: 1,
+          name: "Sarah Johnson",
+          permissions: ["team_management", "billing_management", "user_management"]
+        });
+      }
     } catch (error) {
       res.status(500).json({ error: "Failed to get user role" });
     }
@@ -938,6 +956,19 @@ Submitted at: ${new Date().toISOString()}
     // In a real app, check authenticated user's role from session/token
     // For demo, we'll allow access (but display the check for security awareness)
     next();
+  };
+
+  // Middleware to check manager or admin access
+  const requireManagerOrAdminRole = (req: any, res: any, next: any) => {
+    // Check if user has manager or admin permissions
+    // In production, this would verify from session/database
+    // For demo, check the manager invite permissions setting
+    const managerInviteEnabled = (global as any).managerInvitePermissions !== false;
+    if (managerInviteEnabled) {
+      next();
+    } else {
+      res.status(403).json({ error: "Manager invite permissions are disabled" });
+    }
   };
 
   // Team Management API Routes (Admin only)
@@ -1012,7 +1043,7 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  app.post("/api/team/invite", requireAdminRole, async (req, res) => {
+  app.post("/api/team/invite", requireManagerOrAdminRole, async (req, res) => {
     try {
       const { email, role = "Member" } = req.body;
       
@@ -1188,6 +1219,28 @@ ${currentMembers.map(m =>
       res.json(report);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch activity report" });
+    }
+  });
+
+  // Team settings endpoint
+  app.post("/api/team/settings", requireAdminRole, async (req, res) => {
+    try {
+      const { managerInvitePermissions, creditUsageAlerts } = req.body;
+      
+      // Store settings in global state (in production, save to database)
+      if (managerInvitePermissions !== undefined) {
+        (global as any).managerInvitePermissions = managerInvitePermissions;
+      }
+      if (creditUsageAlerts !== undefined) {
+        (global as any).creditUsageAlerts = creditUsageAlerts;
+      }
+      
+      res.json({
+        success: true,
+        message: "Settings updated successfully"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update settings" });
     }
   });
 

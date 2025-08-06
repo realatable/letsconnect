@@ -621,10 +621,11 @@ ${currentMembers.map((member: any) =>
                     <div className="bg-secondary/10 p-4 rounded-lg">
                       <h5 className="font-medium text-sm mb-2">Manager Role</h5>
                       <ul className="text-xs text-muted-foreground space-y-1">
-                        <li>• Can invite new team members</li>
-                        <li>• View team usage analytics</li>
-                        <li>• Export contact data</li>
-                        <li>• Cannot change roles or billing</li>
+                        <li>• Can invite new team members (if permission enabled)</li>
+                        <li>• Can scan business cards from shared pool</li>
+                        <li>• Access personal contact list</li>
+                        <li>• Send follow-up emails</li>
+                        <li>• Cannot change roles, remove members, or access billing</li>
                       </ul>
                     </div>
                     
@@ -651,12 +652,29 @@ ${currentMembers.map((member: any) =>
                           type="checkbox" 
                           className="rounded" 
                           checked={managerInvitePermissions}
-                          onChange={(e) => {
-                            setManagerInvitePermissions(e.target.checked);
-                            toast({
-                              title: "Settings Updated",
-                              description: `Manager invite permissions ${e.target.checked ? 'enabled' : 'disabled'}`
-                            });
+                          onChange={async (e) => {
+                            const enabled = e.target.checked;
+                            setManagerInvitePermissions(enabled);
+                            
+                            // Save setting to backend
+                            try {
+                              await fetch('/api/team/settings', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ managerInvitePermissions: enabled })
+                              });
+                              
+                              toast({
+                                title: "Settings Updated",
+                                description: `Manager invite permissions ${enabled ? 'enabled' : 'disabled'}`
+                              });
+                            } catch (error) {
+                              toast({
+                                title: "Error",
+                                description: "Failed to update settings",
+                                variant: "destructive"
+                              });
+                            }
                           }}
                         />
                       </div>
