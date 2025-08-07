@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import OfflineBanner from "@/components/offline-banner";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { useEffect } from "react";
 import { offlineSimulator } from "@/lib/offline-simulator";
 import Home from "@/pages/home";
@@ -54,6 +55,7 @@ function App() {
           <OfflineBanner />
           <Toaster />
           <Router />
+          <InstallPrompt />
         </div>
       </TooltipProvider>
     </QueryClientProvider>
