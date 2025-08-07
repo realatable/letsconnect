@@ -18,6 +18,7 @@ import Billing from "@/pages/billing";
 import Checkout from "@/pages/checkout";
 import SetupPayment from "@/pages/setup-payment";
 import AdminDashboard from "@/pages/admin-dashboard";
+import IconPreview from "@/pages/icon-preview";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/checkout" component={Checkout} />
       <Route path="/setup-payment" component={SetupPayment} />
       <Route path="/admin-dashboard" component={AdminDashboard} />
+      <Route path="/icon-preview" component={IconPreview} />
       <Route component={NotFound} />
     </Switch>
   );
