@@ -170,9 +170,9 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
         {/* Fallback background when camera is not active */}
         {!isStreamActive && (
           <div className="w-full h-full bg-background flex items-center justify-center">
-            <div className="text-center bg-background/80 px-4 py-2 rounded-lg border border-border/20 shadow-sm">
-              <Camera className="h-6 w-6 text-accent mx-auto mb-1" />
-              <p className="text-foreground font-oswald text-xs">Initializing camera...</p>
+            <div className="text-center">
+              <Camera className="h-16 w-16 text-accent mx-auto mb-4" />
+              <p className="text-foreground font-oswald">Initializing camera...</p>
             </div>
           </div>
         )}
