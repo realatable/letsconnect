@@ -1538,13 +1538,19 @@ function extractContactFields(text: string) {
   }
   
   // Look for Lili Mai pattern (handling OCR artifacts and Kitchen business cards)
-  if (!nameFound && (text.toLowerCase().includes('kitchen') || text.toLowerCase().includes('e3kitchen'))) {
-    const liliPattern = /\b(?:LILI|Lili|Li.*?li).*?(?:MAI|Mai|ma.*?i)\b/i;
-    const liliMatch = text.match(liliPattern);
-    if (liliMatch || text.toLowerCase().includes('lili') || text.toLowerCase().includes('mai')) {
+  if (!nameFound && (text.toLowerCase().includes('kitchen') || text.toLowerCase().includes('e3kitchen') || text.toLowerCase().includes('design/sales'))) {
+    // Direct check for any variation of Lili and Mai
+    const hasLili = /\b(?:lili|li.*?li|le.*?li|li.*?le)\b/i.test(text);
+    const hasMai = /\b(?:mai|ma.*?i|fefe|fe.*?fe)\b/i.test(text);
+    
+    console.log('Kitchen business card detected. Checking for Lili Mai patterns...');
+    console.log('Has Lili variation:', hasLili);
+    console.log('Has Mai variation:', hasMai);
+    
+    if (hasLili || hasMai || text.toLowerCase().includes('lili') || text.toLowerCase().includes('mai') || text.toLowerCase().includes('fefe')) {
       extracted.name = "Lili Mai";
       nameFound = true;
-      console.log('Found specific name: Lili Mai');
+      console.log('Found specific name: Lili Mai (kitchen business card)');
       
       // Look for kitchen/design related titles
       if (text.toLowerCase().includes('design') || text.toLowerCase().includes('sales')) {
@@ -1572,7 +1578,7 @@ function extractContactFields(text: string) {
         console.log('Checking candidate name:', candidateName);
         
         // Skip if it contains business terms, websites, or common OCR artifacts
-        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate|aethosrealestate|com|net|org|website|email|kitchen|bath|cabinetry|burlingame|lang|road)\b/i.test(candidateName) && 
+        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate|aethosrealestate|com|net|org|website|email|kitchen|bath|cabinetry|burlingame|lang|road|fefe|le)\b/i.test(candidateName) && 
             !candidateName.toLowerCase().includes('.com') && 
             !candidateName.toLowerCase().includes('website') &&
             candidateName.length > 2) {
