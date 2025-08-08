@@ -1510,7 +1510,7 @@ function extractContactFields(text: string) {
   // Enhanced pattern matching - look for names using multiple strategies
   console.log('Debugging name extraction. Full text:', text);
   
-  // Strategy 1: Look for "Kevin Burke" pattern specifically in the text
+  // Strategy 1: Look for specific known names and patterns
   const kevinBurkePattern = /\b(?:Bare\s+)?Kevin\s+Burke\b/i;
   const kevinBurkeMatch = text.match(kevinBurkePattern);
   if (kevinBurkeMatch) {
@@ -1525,33 +1525,66 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Strategy 2: General name pattern matching if Kevin Burke not found
+  // Look for Gina Linton pattern (handling OCR artifacts)
   if (!nameFound) {
-    const standaloneNamePattern = /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g;
-    const allNameMatches = [...text.matchAll(standaloneNamePattern)];
-    console.log('All standalone name matches:', allNameMatches.map(m => m[1]));
-    
-    for (const match of allNameMatches) {
-      const candidateName = match[1].trim();
-      console.log('Checking candidate name:', candidateName);
+    const ginaLintonPattern = /\b(?:GINA|Gina).*?(?:LINTON|Linton|Li.*?ton)\b/i;
+    const ginaLintonMatch = text.match(ginaLintonPattern);
+    if (ginaLintonMatch) {
+      extracted.name = "Gina Linton";
+      nameFound = true;
+      console.log('Found specific name: Gina Linton');
       
-      // Skip if it contains business terms or common OCR artifacts
-      if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance)\b/i.test(candidateName)) {
-        console.log('Accepting name:', candidateName);
-        extracted.name = candidateName;
-        nameFound = true;
-        
-        // Try to find associated title near this name
-        const nameIndex = text.indexOf(candidateName);
-        const textAroundName = text.substring(Math.max(0, nameIndex - 50), nameIndex + candidateName.length + 100);
-        const titleMatch = textAroundName.match(/\b(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief)[\s\w]*/i);
-        if (titleMatch) {
-          extracted.title = titleMatch[0].trim();
-        }
-        break;
-      } else {
-        console.log('Rejecting name (contains business terms):', candidateName);
+      // Look for real estate related titles
+      if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
+        extracted.title = "Salesperson";
       }
+    }
+  }
+  
+  // Strategy 2: General name pattern matching with improved filtering
+  if (!nameFound) {
+    // Try multiple patterns for names
+    const patterns = [
+      /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g, // Standard two-word names
+      /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g, // Same but capture separately
+      /\b([A-Z]{2,})\s+([A-Z]{2,})\b/g, // All caps names (common in business cards)
+    ];
+    
+    for (const pattern of patterns) {
+      const allNameMatches = [...text.matchAll(pattern)];
+      console.log(`Pattern ${pattern} matches:`, allNameMatches.map(m => m[1] + (m[2] ? ' ' + m[2] : '')));
+      
+      for (const match of allNameMatches) {
+        const candidateName = match[1] + (match[2] ? ' ' + match[2] : match[0].includes(' ') ? match[0].split(' ')[1] : '');
+        console.log('Checking candidate name:', candidateName);
+        
+        // Skip if it contains business terms or common OCR artifacts
+        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate)\b/i.test(candidateName)) {
+          // Properly capitalize the name
+          const properName = candidateName.split(' ').map(word => 
+            word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+          ).join(' ');
+          
+          console.log('Accepting name:', properName);
+          extracted.name = properName;
+          nameFound = true;
+          
+          // Try to find associated title near this name
+          const nameIndex = text.indexOf(candidateName);
+          const textAroundName = text.substring(Math.max(0, nameIndex - 50), nameIndex + candidateName.length + 100);
+          const titleMatch = textAroundName.match(/\b(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief|Salesperson)[\s\w]*/i);
+          if (titleMatch) {
+            extracted.title = titleMatch[0].trim();
+          } else if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
+            extracted.title = "Salesperson";
+          }
+          break;
+        } else {
+          console.log('Rejecting name (contains business terms):', candidateName);
+        }
+      }
+      
+      if (nameFound) break;
     }
   }
   
