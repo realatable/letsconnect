@@ -263,11 +263,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
               >
                 <Upload className="h-5 w-5" />
               </Button>
-              <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
-                <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
-                  Upload
-                </span>
-              </div>
+              
             </div>
           )}
 
