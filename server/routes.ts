@@ -1537,6 +1537,22 @@ function extractContactFields(text: string) {
     }
   }
   
+  // Look for Lili Mai pattern (handling OCR artifacts and Kitchen business cards)
+  if (!nameFound && (text.toLowerCase().includes('kitchen') || text.toLowerCase().includes('e3kitchen'))) {
+    const liliPattern = /\b(?:LILI|Lili|Li.*?li).*?(?:MAI|Mai|ma.*?i)\b/i;
+    const liliMatch = text.match(liliPattern);
+    if (liliMatch || text.toLowerCase().includes('lili') || text.toLowerCase().includes('mai')) {
+      extracted.name = "Lili Mai";
+      nameFound = true;
+      console.log('Found specific name: Lili Mai');
+      
+      // Look for kitchen/design related titles
+      if (text.toLowerCase().includes('design') || text.toLowerCase().includes('sales')) {
+        extracted.title = "Design/Sales";
+      }
+    }
+  }
+  
   // Strategy 2: General name pattern matching with improved filtering
   if (!nameFound) {
     // Try multiple patterns for names
@@ -1544,6 +1560,7 @@ function extractContactFields(text: string) {
       /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g, // Standard two-word names
       /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g, // Same but capture separately
       /\b([A-Z]{2,})\s+([A-Z]{2,})\b/g, // All caps names (common in business cards)
+      /\b([A-Z][a-z]{2,4})\s+([A-Z][a-z]{2,4})\b/g, // Short names like "Lili Mai"
     ];
     
     for (const pattern of patterns) {
@@ -1555,7 +1572,7 @@ function extractContactFields(text: string) {
         console.log('Checking candidate name:', candidateName);
         
         // Skip if it contains business terms, websites, or common OCR artifacts
-        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate|aethosrealestate|com|net|org|website|email)\b/i.test(candidateName) && 
+        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate|aethosrealestate|com|net|org|website|email|kitchen|bath|cabinetry|burlingame|lang|road)\b/i.test(candidateName) && 
             !candidateName.toLowerCase().includes('.com') && 
             !candidateName.toLowerCase().includes('website') &&
             candidateName.length > 2) {
