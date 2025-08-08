@@ -251,37 +251,39 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
       {/* Bottom Section - Controls Area */}
       <div className="h-32 bg-primary flex items-center justify-center relative">
-        {/* Upload Button - positioned to the left */}
-        {onUpload && (
-          <div className="absolute left-8">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
-              onClick={onUpload}
-            >
-              <Upload className="h-5 w-5" />
-            </Button>
-            <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
-              <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
-                Upload
-              </span>
+        <div className="flex items-center space-x-6">
+          {/* Upload Button - positioned next to camera button */}
+          {onUpload && (
+            <div className="relative">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
+                onClick={onUpload}
+              >
+                <Upload className="h-5 w-5" />
+              </Button>
+              <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
+                <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
+                  Upload
+                </span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Golden Capture Button - centered in controls area */}
-        <button
-          onClick={capturePhoto}
-          disabled={!isStreamActive}
-          className="w-20 h-20 bg-accent rounded-full border-4 border-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
-        >
-          <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
-            <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
-              <Camera className="h-6 w-6 text-white" />
+          {/* Golden Capture Button - centered in controls area */}
+          <button
+            onClick={capturePhoto}
+            disabled={!isStreamActive}
+            className="w-20 h-20 bg-accent rounded-full border-4 border-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
+          >
+            <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
+              <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
+                <Camera className="h-6 w-6 text-white" />
+              </div>
             </div>
-          </div>
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Hidden canvas for capture */}
