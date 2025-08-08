@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { ArrowLeft, Camera, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "wouter";
