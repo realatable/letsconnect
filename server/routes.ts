@@ -1506,20 +1506,46 @@ function extractContactFields(text: string) {
 
   // Smart name extraction - look for patterns like "Name Title" or "Name, Title"
   let nameFound = false;
-  const namePattern = /^([A-Za-z\s]+?)(?:\s+(?:Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief))/i;
   
-  for (const line of lines) {
-    const nameMatch = line.match(namePattern);
-    if (nameMatch && !nameFound) {
-      extracted.name = nameMatch[1].trim();
-      nameFound = true;
+  // Enhanced pattern matching - look for names with titles or standalone names
+  const nameWithTitlePattern = /\b([A-Z][a-z]+ [A-Z][a-z]+)\s+(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief|Sales)/i;
+  const standaloneNamePattern = /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g;
+  
+  // First, try to find names with titles in the full text
+  const nameWithTitleMatch = text.match(nameWithTitlePattern);
+  console.log('Debugging name extraction. Full text:', text);
+  console.log('Name with title match:', nameWithTitleMatch);
+  
+  if (nameWithTitleMatch) {
+    extracted.name = nameWithTitleMatch[1].trim();
+    nameFound = true;
+    console.log('Found name with title:', extracted.name);
+    
+    // Extract title 
+    const titleMatch = text.match(/(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief|Sales)[^,\n]*/i);
+    if (titleMatch) {
+      extracted.title = titleMatch[0].trim();
+    }
+  }
+  
+  // If not found, look for standalone names in the text
+  if (!nameFound) {
+    const allNameMatches = [...text.matchAll(standaloneNamePattern)];
+    console.log('All standalone name matches:', allNameMatches.map(m => m[1]));
+    
+    for (const match of allNameMatches) {
+      const candidateName = match[1].trim();
+      console.log('Checking candidate name:', candidateName);
       
-      // Extract title from the same line
-      const titleMatch = line.match(/(?:Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief)[^,]*/i);
-      if (titleMatch) {
-        extracted.title = titleMatch[0].trim();
+      // Skip if it contains business terms
+      if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont)\b/i.test(candidateName)) {
+        console.log('Accepting name:', candidateName);
+        extracted.name = candidateName;
+        nameFound = true;
+        break;
+      } else {
+        console.log('Rejecting name (contains business terms):', candidateName);
       }
-      break;
     }
   }
   
