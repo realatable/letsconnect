@@ -169,10 +169,10 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
         
         {/* Fallback background when camera is not active */}
         {!isStreamActive && (
-          <div className="w-full h-full bg-background flex items-center justify-center">
+          <div className="w-full h-full bg-gray-900 flex items-center justify-center">
             <div className="text-center">
               <Camera className="h-16 w-16 text-accent mx-auto mb-4" />
-              <p className="text-foreground font-oswald">Initializing camera...</p>
+              <p className="text-white font-oswald">Initializing camera...</p>
             </div>
           </div>
         )}
@@ -180,8 +180,8 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
         {/* Camera Overlay - Viewfinder Frame */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="relative flex flex-col items-center">
-            {/* Clean viewfinder frame - vertical/portrait orientation */}
-            <div className={`w-64 h-80 border-4 rounded-xl bg-transparent relative shadow-2xl ${
+            {/* Clean viewfinder frame - larger size to match user expectations */}
+            <div className={`w-80 h-96 border-4 rounded-xl bg-transparent relative shadow-2xl ${
               qrDetected ? 'border-green-500' : 'border-primary'
             }`}>
               {/* Corner brackets for business card alignment */}
