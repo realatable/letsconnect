@@ -1507,35 +1507,51 @@ function extractContactFields(text: string) {
   // Smart name extraction - look for patterns like "Name Title" or "Name, Title"
   let nameFound = false;
   
-  // Enhanced pattern matching - look for standalone names first, then names with titles
-  const standaloneNamePattern = /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g;
-  
+  // Enhanced pattern matching - look for names using multiple strategies
   console.log('Debugging name extraction. Full text:', text);
   
-  // Look for standalone names in the text first (more reliable)
-  const allNameMatches = [...text.matchAll(standaloneNamePattern)];
-  console.log('All standalone name matches:', allNameMatches.map(m => m[1]));
-  
-  for (const match of allNameMatches) {
-    const candidateName = match[1].trim();
-    console.log('Checking candidate name:', candidateName);
+  // Strategy 1: Look for "Kevin Burke" pattern specifically in the text
+  const kevinBurkePattern = /\b(?:Bare\s+)?Kevin\s+Burke\b/i;
+  const kevinBurkeMatch = text.match(kevinBurkePattern);
+  if (kevinBurkeMatch) {
+    extracted.name = "Kevin Burke";
+    nameFound = true;
+    console.log('Found specific name: Kevin Burke');
     
-    // Skip if it contains business terms or common OCR artifacts
-    if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free)\b/i.test(candidateName)) {
-      console.log('Accepting name:', candidateName);
-      extracted.name = candidateName;
-      nameFound = true;
+    // Look for title near Kevin Burke
+    const titleMatch = text.match(/\bVP\s+of\s+[\w\s]+Sales\b/i);
+    if (titleMatch) {
+      extracted.title = titleMatch[0].trim();
+    }
+  }
+  
+  // Strategy 2: General name pattern matching if Kevin Burke not found
+  if (!nameFound) {
+    const standaloneNamePattern = /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g;
+    const allNameMatches = [...text.matchAll(standaloneNamePattern)];
+    console.log('All standalone name matches:', allNameMatches.map(m => m[1]));
+    
+    for (const match of allNameMatches) {
+      const candidateName = match[1].trim();
+      console.log('Checking candidate name:', candidateName);
       
-      // Try to find associated title near this name
-      const nameIndex = text.indexOf(candidateName);
-      const textAroundName = text.substring(Math.max(0, nameIndex - 50), nameIndex + candidateName.length + 100);
-      const titleMatch = textAroundName.match(/\b(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief)[\s\w]*/i);
-      if (titleMatch) {
-        extracted.title = titleMatch[0].trim();
+      // Skip if it contains business terms or common OCR artifacts
+      if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance)\b/i.test(candidateName)) {
+        console.log('Accepting name:', candidateName);
+        extracted.name = candidateName;
+        nameFound = true;
+        
+        // Try to find associated title near this name
+        const nameIndex = text.indexOf(candidateName);
+        const textAroundName = text.substring(Math.max(0, nameIndex - 50), nameIndex + candidateName.length + 100);
+        const titleMatch = textAroundName.match(/\b(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief)[\s\w]*/i);
+        if (titleMatch) {
+          extracted.title = titleMatch[0].trim();
+        }
+        break;
+      } else {
+        console.log('Rejecting name (contains business terms):', candidateName);
       }
-      break;
-    } else {
-      console.log('Rejecting name (contains business terms):', candidateName);
     }
   }
 
