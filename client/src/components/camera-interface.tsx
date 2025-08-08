@@ -254,7 +254,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         <div className="flex items-center space-x-6">
           {/* Upload Button - positioned next to camera button */}
           {onUpload && (
-            <div className="relative -translate-y-1">
+            <div className="relative -translate-y-3">
               <Button
                 variant="ghost"
                 size="sm"
