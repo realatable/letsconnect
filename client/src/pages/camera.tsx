@@ -460,9 +460,8 @@ export default function Camera() {
         </div>
       </div>
 
-      {/* Bottom Controls */}
-      <div className="absolute bottom-8 left-0 right-0 flex justify-between items-center px-8 z-10">
-        {/* File Upload */}
+      {/* Upload Button - positioned to not overlap camera interface */}
+      <div className="absolute bottom-20 left-8 z-20">
         <div className="relative">
           <Button
             variant="ghost"
@@ -478,12 +477,6 @@ export default function Camera() {
             </span>
           </div>
         </div>
-
-        {/* Main Capture Button - handled by CameraInterface */}
-        <div className="w-16 h-16" /> {/* Placeholder for camera button */}
-        
-        {/* Empty spacer for symmetry */}
-        <div className="w-12 h-12" />
       </div>
 
       {/* Hidden file input */}
