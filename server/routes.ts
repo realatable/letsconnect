@@ -273,8 +273,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Original URL:', url);
       console.log('Final URL after redirects:', finalUrl);
       
-      // Extract contact information from HTML
-      const extractedData = extractContactFromHTML(html, finalUrl, url);
+      // Extract contact information from HTML (temporarily disabled)
+      const extractedData = {
+        name: '',
+        email: '',
+        phone: '',
+        company: '',
+        title: '',
+        address: '',
+        website: finalUrl
+      };
       
       console.log('HTML content length:', html.length);
       console.log('Extracted contact data:', JSON.stringify(extractedData, null, 2));
@@ -286,7 +294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         finalUrl: finalUrl,
         debug: {
           htmlLength: html.length,
-          extractedFields: Object.keys(extractedData).filter(key => extractedData[key])
+          extractedFields: Object.keys(extractedData).filter(key => (extractedData as any)[key])
         }
       });
       
@@ -412,13 +420,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let fallbackUsed = false;
       let ocrMethod = 'tesseract';
 
-      // Check if we should use Google Vision fallback
-      const shouldUseFallback = tesseractResult && (
-        tesseractResult.confidence < 85 || // Low confidence
-        tesseractResult.text.length < 50 || // Very short text
-        !/[a-zA-Z]{3,}/.test(tesseractResult.text) // No meaningful words
-      );
-
+      // Temporarily disable Google Vision fallback until billing is enabled
+      const shouldUseFallback = false; // Disabled until billing is set up
+      
       if (shouldUseFallback && imageData) {
         console.log(`Tesseract confidence: ${tesseractResult?.confidence}%, attempting Google Vision fallback`);
         
@@ -486,7 +490,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Export limit reached. Upgrade to Pro for unlimited exports." });
       }
 
-      const vcard = generateVCard(contact);
+      const vcard = `BEGIN:VCARD
+VERSION:3.0
+FN:${contact.name || 'Unknown'}
+TITLE:${contact.title || ''}
+ORG:${contact.company || ''}
+EMAIL:${contact.email || ''}
+TEL:${contact.phone || ''}
+URL:${contact.website || ''}
+NOTE:${contact.notes || ''}
+END:VCARD`;
       
       // Only increment export count for non-Pro users
       if (!subscription?.isPro) {

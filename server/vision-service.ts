@@ -21,7 +21,7 @@ export interface VisionOCRResult {
 
 export async function processWithGoogleVision(imageData: string): Promise<VisionOCRResult | null> {
   if (!visionClient) {
-    console.warn('Google Vision client not available');
+    console.warn('Google Vision client not available - falling back to Tesseract');
     return null;
   }
 
@@ -30,10 +30,15 @@ export async function processWithGoogleVision(imageData: string): Promise<Vision
     const base64Data = imageData.replace(/^data:image\/[a-z]+;base64,/, '');
     const imageBuffer = Buffer.from(base64Data, 'base64');
 
-    // Call Google Vision API
-    const [result] = await visionClient.textDetection({
-      image: { content: imageBuffer }
-    });
+    // Call Google Vision API with timeout
+    const [result] = await Promise.race([
+      visionClient.textDetection({
+        image: { content: imageBuffer }
+      }),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Vision API timeout')), 10000)
+      )
+    ]) as any;
 
     const detections = result.textAnnotations || [];
     if (detections.length === 0) {
