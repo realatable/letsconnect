@@ -39,6 +39,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
   const startCamera = async () => {
     try {
+      console.log("Requesting camera access...");
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'environment', // Use back camera
@@ -47,10 +48,12 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         }
       });
 
+      console.log("Camera stream obtained:", stream);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.play();
+        await videoRef.current.play();
         setIsStreamActive(true);
+        console.log("Camera stream activated");
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];
@@ -64,6 +67,8 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         description: "Please allow camera permissions or use the file upload option",
         variant: "destructive"
       });
+      // Set isStreamActive to true so button isn't disabled if camera fails
+      setIsStreamActive(true);
     }
   };
 
@@ -270,7 +275,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
           {/* Golden Capture Button - centered in controls area */}
           <button
             onClick={capturePhoto}
-            disabled={!isStreamActive}
+            disabled={!videoRef.current}
             className="w-20 h-20 bg-accent rounded-full border-4 border-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
           >
             <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
