@@ -461,9 +461,9 @@ export default function Camera() {
       </div>
 
       {/* Bottom Controls */}
-      <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center z-10">
-        {/* File Upload - positioned to the left of center */}
-        <div className="absolute left-1/2 transform -translate-x-40">
+      <div className="absolute bottom-8 left-0 right-0 z-10">
+        {/* File Upload - positioned to the left side */}
+        <div className="absolute left-16 top-0">
           <Button
             variant="ghost"
             size="sm"
@@ -479,8 +479,10 @@ export default function Camera() {
           </div>
         </div>
 
-        {/* Main Capture Button - handled by CameraInterface */}
-        <div className="w-16 h-16" /> {/* Placeholder for camera button */}
+        {/* Main Capture Button - centered */}
+        <div className="flex justify-center items-center">
+          <div className="w-16 h-16" /> {/* Placeholder for camera button */}
+        </div>
 
       </div>
 
