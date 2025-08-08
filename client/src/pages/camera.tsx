@@ -462,8 +462,8 @@ export default function Camera() {
 
       {/* Bottom Controls */}
       <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center z-10">
-        {/* File Upload */}
-        <div className="absolute left-8 bottom-0">
+        {/* File Upload - positioned to the left of center */}
+        <div className="absolute left-1/2 transform -translate-x-32">
           <Button
             variant="ghost"
             size="sm"
