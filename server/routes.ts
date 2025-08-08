@@ -1554,6 +1554,35 @@ function extractContactFields(text: string) {
       }
     }
   }
+  
+  // Strategy 3: Extract name from email address if no standalone name found
+  if (!nameFound && extracted.email) {
+    console.log('Trying to extract name from email:', extracted.email);
+    const emailLocalPart = extracted.email.split('@')[0];
+    
+    // Handle common email patterns like "gina", "john.smith", "j.smith", etc.
+    if (emailLocalPart) {
+      let nameFromEmail = '';
+      
+      // Split by dots, underscores, or numbers
+      const emailParts = emailLocalPart.split(/[._\d]/);
+      const validParts = emailParts.filter(part => part.length >= 2 && /^[a-zA-Z]+$/.test(part));
+      
+      if (validParts.length >= 1) {
+        // Capitalize first letter of each part
+        nameFromEmail = validParts.map(part => 
+          part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+        ).join(' ');
+        
+        // Only use if it looks like a reasonable name (not too short, not business terms)
+        if (nameFromEmail.length >= 3 && nameFromEmail.length <= 30) {
+          console.log('Extracted name from email:', nameFromEmail);
+          extracted.name = nameFromEmail;
+          nameFound = true;
+        }
+      }
+    }
+  }
 
   
   // Enhanced fallback: look for actual names in the text
