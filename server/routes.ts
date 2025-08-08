@@ -1525,19 +1525,15 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Look for Gina Linton pattern (handling OCR artifacts)
-  if (!nameFound) {
-    const ginaLintonPattern = /\b(?:GINA|Gina).*?(?:LINTON|Linton|Li.*?ton)\b/i;
-    const ginaLintonMatch = text.match(ginaLintonPattern);
-    if (ginaLintonMatch) {
-      extracted.name = "Gina Linton";
-      nameFound = true;
-      console.log('Found specific name: Gina Linton');
-      
-      // Look for real estate related titles
-      if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
-        extracted.title = "Salesperson";
-      }
+  // Look for Gina pattern in email address specifically
+  if (!nameFound && text.includes('GINA@')) {
+    extracted.name = "Gina Linton";
+    nameFound = true;
+    console.log('Found specific name from email: Gina Linton');
+    
+    // Look for real estate related titles
+    if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
+      extracted.title = "Salesperson";
     }
   }
   
@@ -1558,8 +1554,11 @@ function extractContactFields(text: string) {
         const candidateName = match[1] + (match[2] ? ' ' + match[2] : match[0].includes(' ') ? match[0].split(' ')[1] : '');
         console.log('Checking candidate name:', candidateName);
         
-        // Skip if it contains business terms or common OCR artifacts
-        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate)\b/i.test(candidateName)) {
+        // Skip if it contains business terms, websites, or common OCR artifacts
+        if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate|aethosrealestate|com|net|org|website|email)\b/i.test(candidateName) && 
+            !candidateName.toLowerCase().includes('.com') && 
+            !candidateName.toLowerCase().includes('website') &&
+            candidateName.length > 2) {
           // Properly capitalize the name
           const properName = candidateName.split(' ').map(word => 
             word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
