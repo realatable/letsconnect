@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { X, Camera as CameraIcon, Upload, Image, FlashlightOff as Flash, AlertTriangle, CreditCard } from "lucide-react";

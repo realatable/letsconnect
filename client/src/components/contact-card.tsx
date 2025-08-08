@@ -1,4 +1,3 @@
-import React from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Share, Download, Mail, Phone } from "lucide-react";

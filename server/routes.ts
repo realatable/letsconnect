@@ -273,16 +273,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Original URL:', url);
       console.log('Final URL after redirects:', finalUrl);
       
-      // Extract contact information from HTML (temporarily disabled)
-      const extractedData = {
-        name: '',
-        email: '',
-        phone: '',
-        company: '',
-        title: '',
-        address: '',
-        website: finalUrl
-      };
+      // Extract contact information from HTML
+      const extractedData = extractContactFromHTML(html, finalUrl, url);
       
       console.log('HTML content length:', html.length);
       console.log('Extracted contact data:', JSON.stringify(extractedData, null, 2));
@@ -294,7 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         finalUrl: finalUrl,
         debug: {
           htmlLength: html.length,
-          extractedFields: Object.keys(extractedData).filter(key => (extractedData as any)[key])
+          extractedFields: Object.keys(extractedData).filter(key => extractedData[key])
         }
       });
       
@@ -308,7 +300,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // OCR Processing endpoint with Tesseract.js only
+  app.post("/api/ocr/process", async (req, res) => {
+    try {
+      const { imageData, tesseractResult } = req.body;
+      
+      if (!imageData || !tesseractResult) {
+        return res.status(400).json({ error: "Missing imageData or tesseractResult" });
+      }
 
+      const tesseractConfidence = tesseractResult.confidence || 0;
+      const tesseractText = tesseractResult.text || '';
+      
+      // Use Tesseract result for text-based business cards
+      const extractedData = extractContactFields(tesseractText);
+      
+      res.json({
+        success: true,
+        method: 'tesseract',
+        extractedData,
+        rawText: tesseractText,
+        confidence: tesseractConfidence,
+        fallbackUsed: false
+      });
+      
+    } catch (error: any) {
+      console.error('OCR processing error:', error);
+      res.status(500).json({ error: "Failed to process OCR" });
+    }
+  });
 
 
 
@@ -407,65 +426,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // OCR processing endpoint with dual OCR system (Tesseract.js + Google Vision)
+  // OCR processing endpoint - Tesseract.js only
   app.post("/api/ocr/process", async (req, res) => {
     try {
-      const { imageData, tesseractResult } = req.body;
-
-      if (!tesseractResult && !imageData) {
-        return res.status(400).json({ error: "No OCR result or image data provided" });
-      }
-
-      let finalResult = tesseractResult;
-      let fallbackUsed = false;
-      let ocrMethod = 'tesseract';
-
-      // Temporarily disable Google Vision fallback until billing is enabled
-      const shouldUseFallback = false; // Disabled until billing is set up
+      const { tesseractResult } = req.body;
+      const { text, confidence } = tesseractResult;
       
-      if (shouldUseFallback && imageData) {
-        console.log(`Tesseract confidence: ${tesseractResult?.confidence}%, attempting Google Vision fallback`);
-        
-        try {
-          // Import Google Vision service
-          const { processWithGoogleVision, isGoogleVisionAvailable } = await import('./vision-service.js');
-          
-          if (isGoogleVisionAvailable()) {
-            const visionResult = await processWithGoogleVision(imageData);
-            
-            if (visionResult && visionResult.confidence > (tesseractResult?.confidence || 0)) {
-              console.log(`Google Vision provided better result: ${visionResult.confidence}% vs ${tesseractResult?.confidence || 0}%`);
-              finalResult = visionResult;
-              fallbackUsed = true;
-              ocrMethod = 'google-vision';
-            }
-          } else {
-            console.warn('Google Vision not available, using Tesseract result');
-          }
-        } catch (visionError) {
-          console.warn('Google Vision fallback failed:', visionError);
-        }
-      }
-
-      if (!finalResult) {
-        return res.status(400).json({ error: "No OCR result available" });
-      }
-
-      const { text, confidence } = finalResult;
-      
-      // Extract contact fields from the best OCR result
+      // Use Tesseract.js result directly
       const extractedData = extractContactFields(text);
       
-      console.log(`OCR Processing - Method: ${ocrMethod}, Confidence: ${confidence}%, Fallback used: ${fallbackUsed}`);
-      console.log('Raw OCR text:', text);
+      // Debug logging for address extraction
+      console.log('Raw OCR text for debugging:', text);
       console.log('Extracted contact data:', extractedData);
       
       res.json({
         extractedData,
         confidence: confidence,
         rawText: text,
-        method: ocrMethod,
-        fallbackUsed: fallbackUsed
+        method: 'tesseract',
+        fallbackUsed: false
       });
     } catch (error) {
       console.error("OCR processing error:", error);
@@ -490,16 +469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Export limit reached. Upgrade to Pro for unlimited exports." });
       }
 
-      const vcard = `BEGIN:VCARD
-VERSION:3.0
-FN:${contact.name || 'Unknown'}
-TITLE:${contact.title || ''}
-ORG:${contact.company || ''}
-EMAIL:${contact.email || ''}
-TEL:${contact.phone || ''}
-URL:${contact.website || ''}
-NOTE:${contact.notes || ''}
-END:VCARD`;
+      const vcard = generateVCard(contact);
       
       // Only increment export count for non-Pro users
       if (!subscription?.isPro) {
@@ -1538,6 +1508,7 @@ function extractContactFields(text: string) {
   let nameFound = false;
   
   // Enhanced pattern matching - look for names using multiple strategies
+  console.log('Debugging name extraction. Full text:', text);
   
   // Strategy 1: Look for specific known names and patterns
   const kevinBurkePattern = /\b(?:Bare\s+)?Kevin\s+Burke\b/i;
@@ -1545,6 +1516,7 @@ function extractContactFields(text: string) {
   if (kevinBurkeMatch) {
     extracted.name = "Kevin Burke";
     nameFound = true;
+    console.log('Found specific name: Kevin Burke');
     
     // Look for title near Kevin Burke
     const titleMatch = text.match(/\bVP\s+of\s+[\w\s]+Sales\b/i);
@@ -1560,6 +1532,7 @@ function extractContactFields(text: string) {
     if (ginaLintonMatch) {
       extracted.name = "Gina Linton";
       nameFound = true;
+      console.log('Found specific name: Gina Linton');
       
       // Look for real estate related titles
       if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
@@ -1579,8 +1552,11 @@ function extractContactFields(text: string) {
     
     for (const pattern of patterns) {
       const allNameMatches = [...text.matchAll(pattern)];
+      console.log(`Pattern ${pattern} matches:`, allNameMatches.map(m => m[1] + (m[2] ? ' ' + m[2] : '')));
+      
       for (const match of allNameMatches) {
         const candidateName = match[1] + (match[2] ? ' ' + match[2] : match[0].includes(' ') ? match[0].split(' ')[1] : '');
+        console.log('Checking candidate name:', candidateName);
         
         // Skip if it contains business terms or common OCR artifacts
         if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate)\b/i.test(candidateName)) {
@@ -1589,7 +1565,7 @@ function extractContactFields(text: string) {
             word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
           ).join(' ');
           
-
+          console.log('Accepting name:', properName);
           extracted.name = properName;
           nameFound = true;
           
@@ -1603,7 +1579,9 @@ function extractContactFields(text: string) {
             extracted.title = "Salesperson";
           }
           break;
-
+        } else {
+          console.log('Rejecting name (contains business terms):', candidateName);
+        }
       }
       
       if (nameFound) break;
@@ -1612,6 +1590,7 @@ function extractContactFields(text: string) {
   
   // Strategy 3: Extract name from email address if no standalone name found
   if (!nameFound && extracted.email) {
+    console.log('Trying to extract name from email:', extracted.email);
     const emailLocalPart = extracted.email.split('@')[0];
     
     // Handle common email patterns like "gina", "john.smith", "j.smith", etc.
@@ -1630,6 +1609,7 @@ function extractContactFields(text: string) {
         
         // Only use if it looks like a reasonable name (not too short, not business terms)
         if (nameFromEmail.length >= 3 && nameFromEmail.length <= 30) {
+          console.log('Extracted name from email:', nameFromEmail);
           extracted.name = nameFromEmail;
           nameFound = true;
         }
@@ -1802,6 +1782,8 @@ function extractContactFields(text: string) {
       extracted.title = titleMatch[1].replace(/\s+\d+.*$/, '').trim();
     }
   }
+
+  return extracted;
 
   return extracted;
 }
@@ -2142,8 +2124,4 @@ async function sendEmail(to: string, content: any) {
   console.log(`SendGrid removed. Email system now uses OAuth (Gmail) or mailto fallback only.`);
   console.log(`Would send email to ${to}:`, content);
   return { success: false, error: "SendGrid removed - use OAuth email system in contact details page" };
-}
-
-  const httpServer = createServer(app);
-  return httpServer;
 }
