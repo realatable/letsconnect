@@ -1,15 +1,16 @@
 import { useRef, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Camera, FlashlightOff as Flash, QrCode } from "lucide-react";
+import { Camera, FlashlightOff as Flash, QrCode, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import QrScanner from "qr-scanner";
 
 interface CameraInterfaceProps {
   onCapture: (imageData: string) => void;
   onQRDetected?: (data: string) => void;
+  onUpload?: () => void;
 }
 
-export default function CameraInterface({ onCapture, onQRDetected }: CameraInterfaceProps) {
+export default function CameraInterface({ onCapture, onQRDetected, onUpload }: CameraInterfaceProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrScannerRef = useRef<QrScanner | null>(null);
@@ -250,6 +251,25 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
 
       {/* Bottom Section - Controls Area */}
       <div className="h-32 bg-primary flex items-center justify-center relative">
+        {/* Upload Button - positioned to the left */}
+        {onUpload && (
+          <div className="absolute left-8">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
+              onClick={onUpload}
+            >
+              <Upload className="h-5 w-5" />
+            </Button>
+            <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
+              <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
+                Upload
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Golden Capture Button - centered in controls area */}
         <button
           onClick={capturePhoto}

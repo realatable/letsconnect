@@ -440,7 +440,11 @@ export default function Camera() {
       )}
 
       {/* Camera Interface */}
-      <CameraInterface onCapture={handleCapture} onQRDetected={handleQRDetected} />
+      <CameraInterface 
+        onCapture={handleCapture} 
+        onQRDetected={handleQRDetected} 
+        onUpload={() => fileInputRef.current?.click()}
+      />
 
       {/* Top Controls */}
       <div className={`absolute left-4 right-4 flex justify-between items-center z-10 ${
@@ -460,31 +464,7 @@ export default function Camera() {
         </div>
       </div>
 
-      {/* Bottom Controls */}
-      <div className="absolute bottom-8 left-0 right-0 z-10">
-        {/* File Upload - positioned to the left side */}
-        <div className="absolute left-1/2 -translate-x-44 top-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="h-5 w-5" />
-          </Button>
-          <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
-            <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
-              Upload
-            </span>
-          </div>
-        </div>
 
-        {/* Main Capture Button - centered */}
-        <div className="flex justify-center items-center">
-          <div className="w-16 h-16" /> {/* Placeholder for camera button */}
-        </div>
-
-      </div>
 
       {/* Hidden file input */}
       <input
