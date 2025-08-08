@@ -460,8 +460,9 @@ export default function Camera() {
         </div>
       </div>
 
-      {/* Upload Button - positioned above camera controls */}
-      <div className="absolute bottom-36 left-8 z-20">
+      {/* Bottom Controls */}
+      <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center space-x-6 z-10">
+        {/* File Upload */}
         <div className="relative">
           <Button
             variant="ghost"
@@ -474,6 +475,26 @@ export default function Camera() {
           <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
             <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
               Upload
+            </span>
+          </div>
+        </div>
+
+        {/* Main Capture Button - handled by CameraInterface */}
+        <div className="w-16 h-16" /> {/* Placeholder for camera button */}
+
+        {/* Gallery/Recent */}
+        <div className="relative">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
+            onClick={() => setLocation("/contacts")}
+          >
+            <Image className="h-5 w-5" />
+          </Button>
+          <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
+            <span className="bg-black/50 text-white px-2 py-1 rounded text-xs">
+              Gallery
             </span>
           </div>
         </div>
