@@ -180,22 +180,22 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
         {/* Camera Overlay - Viewfinder Frame */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="relative flex flex-col items-center">
-            {/* Clean viewfinder frame - larger size to match user expectations */}
-            <div className={`w-80 h-96 border-4 rounded-xl bg-transparent relative shadow-2xl ${
-              qrDetected ? 'border-green-500' : 'border-primary'
+            {/* Clean viewfinder frame - optimized size and visibility */}
+            <div className={`w-72 h-44 border-4 rounded-xl bg-transparent relative shadow-2xl ${
+              qrDetected ? 'border-green-500' : 'border-white'
             }`}>
               {/* Corner brackets for business card alignment */}
               <div className={`absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 rounded-tl-xl ${
-                qrDetected ? 'border-green-500' : 'border-primary'
+                qrDetected ? 'border-green-500' : 'border-white'
               }`}></div>
               <div className={`absolute -top-2 -right-2 w-8 h-8 border-t-4 border-r-4 rounded-tr-xl ${
-                qrDetected ? 'border-green-500' : 'border-primary'
+                qrDetected ? 'border-green-500' : 'border-white'
               }`}></div>
               <div className={`absolute -bottom-2 -left-2 w-8 h-8 border-b-4 border-l-4 rounded-bl-xl ${
-                qrDetected ? 'border-green-500' : 'border-primary'
+                qrDetected ? 'border-green-500' : 'border-white'
               }`}></div>
               <div className={`absolute -bottom-2 -right-2 w-8 h-8 border-b-4 border-r-4 rounded-br-xl ${
-                qrDetected ? 'border-green-500' : 'border-primary'
+                qrDetected ? 'border-green-500' : 'border-white'
               }`}></div>
               
               {/* QR Detection Indicator */}
