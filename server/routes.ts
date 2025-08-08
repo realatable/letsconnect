@@ -1523,14 +1523,78 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Fallback: if no structured name found, use first line but clean it up
+  // Enhanced fallback: look for actual names in the text
   if (!nameFound && lines.length > 0) {
-    let firstName = lines[0];
-    // Remove common title words from the name
-    firstName = firstName.replace(/\s+(Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief).*$/i, '');
-    // Remove email and other non-name content
-    firstName = firstName.replace(/@.*$/, '').replace(/\s+\d+/, '').trim();
-    extracted.name = firstName;
+    // Function to check if a string looks like a real name
+    const isLikelyName = (text: string): boolean => {
+      // Remove common OCR artifacts and clean text
+      const cleaned = text.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      
+      // Skip if too short, too long, or contains too many special characters
+      if (cleaned.length < 3 || cleaned.length > 50) return false;
+      
+      // Skip if contains numbers or common OCR garbage patterns
+      if (/\d/.test(cleaned) || /[^\w\s]/.test(cleaned)) return false;
+      
+      // Skip if contains too many single letters or very short words
+      const words = cleaned.split(/\s+/);
+      const shortWords = words.filter(w => w.length <= 2);
+      if (shortWords.length > words.length / 2) return false;
+      
+      // Skip if contains common business terms
+      if (/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation)\b/i.test(cleaned)) return false;
+      
+      // Must have at least one word that looks like a proper name (2+ chars, starts with capital)
+      const nameWords = words.filter(w => w.length >= 2 && /^[A-Z][a-z]+$/.test(w));
+      return nameWords.length >= 1 && nameWords.length <= 4; // Names typically have 1-4 parts
+    };
+    
+    // Look through multiple lines to find the best name candidate
+    let bestNameCandidate = '';
+    let bestScore = 0;
+    
+    for (let i = 0; i < Math.min(lines.length, 6); i++) {
+      let candidateLine = lines[i];
+      
+      // Skip lines that clearly aren't names
+      if (candidateLine.includes('@') || /\d{3}/.test(candidateLine) || candidateLine.toLowerCase().includes('www')) {
+        continue;
+      }
+      
+      // Clean up the line
+      candidateLine = candidateLine
+        .replace(/\s+(Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief).*$/i, '')
+        .replace(/@.*$/, '')
+        .replace(/\s+\d+/, '')
+        .trim();
+      
+      if (isLikelyName(candidateLine)) {
+        // Score based on position (earlier lines get higher scores) and word count
+        const words = candidateLine.split(/\s+/);
+        const positionScore = (6 - i) * 10; // Earlier lines score higher
+        const lengthScore = words.length >= 2 ? 20 : 10; // Full names score higher
+        const score = positionScore + lengthScore;
+        
+        if (score > bestScore) {
+          bestScore = score;
+          bestNameCandidate = candidateLine;
+        }
+      }
+    }
+    
+    // Use the best candidate if found, otherwise use a cleaned version of the first line
+    if (bestNameCandidate) {
+      extracted.name = bestNameCandidate;
+    } else {
+      // Last resort: try to clean up the first line
+      let firstName = lines[0];
+      firstName = firstName.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (firstName.length > 2 && !(/^\W+$/.test(firstName))) {
+        extracted.name = firstName;
+      } else {
+        extracted.name = 'Unknown Name'; // Better than garbled text
+      }
+    }
   }
 
   // Company extraction - look for specific business names and patterns
