@@ -39,7 +39,6 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
   const startCamera = async () => {
     try {
-      console.log("Requesting camera access...");
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'environment', // Use back camera
@@ -48,12 +47,10 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         }
       });
 
-      console.log("Camera stream obtained:", stream);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
         setIsStreamActive(true);
-        console.log("Camera stream activated");
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];
@@ -67,8 +64,6 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         description: "Please allow camera permissions or use the file upload option",
         variant: "destructive"
       });
-      // Set isStreamActive to true so button isn't disabled if camera fails
-      setIsStreamActive(true);
     }
   };
 
@@ -138,24 +133,16 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
   };
 
   const capturePhoto = () => {
-    console.log("Capture button clicked");
-    if (!videoRef.current || !canvasRef.current) {
-      console.log("Video or canvas ref missing");
-      return;
-    }
+    if (!videoRef.current || !canvasRef.current) return;
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const context = canvas.getContext('2d');
 
-    if (!context) {
-      console.log("Canvas context missing");
-      return;
-    }
+    if (!context) return;
 
     // Check if video has loaded and has dimensions
     if (video.videoWidth === 0 || video.videoHeight === 0) {
-      console.log("Video not ready, dimensions:", video.videoWidth, video.videoHeight);
       toast({
         title: "Camera not ready",
         description: "Please wait for the camera to initialize",
@@ -163,8 +150,6 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
       });
       return;
     }
-
-    console.log("Capturing photo with dimensions:", video.videoWidth, video.videoHeight);
 
     // Set canvas dimensions to match video
     canvas.width = video.videoWidth;
@@ -175,7 +160,6 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
     // Convert to base64 image data
     const imageData = canvas.toDataURL('image/jpeg', 0.8);
-    console.log("Photo captured successfully");
     onCapture(imageData);
   };
 
