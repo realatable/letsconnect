@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Camera, FlashlightOff as Flash, QrCode, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
