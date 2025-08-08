@@ -138,13 +138,33 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
   };
 
   const capturePhoto = () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    console.log("Capture button clicked");
+    if (!videoRef.current || !canvasRef.current) {
+      console.log("Video or canvas ref missing");
+      return;
+    }
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const context = canvas.getContext('2d');
 
-    if (!context) return;
+    if (!context) {
+      console.log("Canvas context missing");
+      return;
+    }
+
+    // Check if video has loaded and has dimensions
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+      console.log("Video not ready, dimensions:", video.videoWidth, video.videoHeight);
+      toast({
+        title: "Camera not ready",
+        description: "Please wait for the camera to initialize",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    console.log("Capturing photo with dimensions:", video.videoWidth, video.videoHeight);
 
     // Set canvas dimensions to match video
     canvas.width = video.videoWidth;
@@ -155,6 +175,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
     // Convert to base64 image data
     const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    console.log("Photo captured successfully");
     onCapture(imageData);
   };
 
@@ -275,7 +296,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
           {/* Golden Capture Button - centered in controls area */}
           <button
             onClick={capturePhoto}
-            disabled={!videoRef.current}
+            disabled={!isStreamActive}
             className="w-20 h-20 bg-accent rounded-full border-4 border-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
           >
             <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
