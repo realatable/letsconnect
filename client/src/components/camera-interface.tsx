@@ -181,7 +181,7 @@ export default function CameraInterface({ onCapture, onQRDetected }: CameraInter
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="relative flex flex-col items-center">
             {/* Clean viewfinder frame - proper business card proportions */}
-            <div className={`w-64 h-40 border-4 rounded-xl bg-transparent relative shadow-2xl ${
+            <div className={`w-56 h-36 border-4 rounded-lg bg-transparent relative shadow-2xl ${
               qrDetected ? 'border-green-500' : 'border-white'
             }`}>
               {/* Corner brackets for business card alignment */}

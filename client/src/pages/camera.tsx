@@ -460,8 +460,8 @@ export default function Camera() {
         </div>
       </div>
 
-      {/* Upload Button - positioned to not overlap camera interface */}
-      <div className="absolute bottom-20 left-8 z-20">
+      {/* Upload Button - positioned above camera controls */}
+      <div className="absolute bottom-36 left-8 z-20">
         <div className="relative">
           <Button
             variant="ghost"
