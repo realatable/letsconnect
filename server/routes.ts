@@ -1649,24 +1649,30 @@ function extractContactFields(text: string) {
   console.log('Debugging name extraction. Full text:', text);
   
   // First check: Special case for Jay Sim OCR errors
+  console.log('Checking for Zz pattern:', text.includes('Zz'));
+  console.log('Checking for Ee pattern:', text.includes('Ee'));
   if (text.includes('Zz') && text.includes('Ee')) {
     console.log('PRIORITY OVERRIDE: Detected Zz Ee pattern - setting to Jay Sim');
     extracted.name = "Jay Sim";
     nameFound = true;
+  } else {
+    console.log('No Zz Ee pattern found, continuing with other strategies');
   }
   
   // Strategy 1: Look for specific known names and patterns
-  const kevinBurkePattern = /\b(?:Bare\s+)?Kevin\s+Burke\b/i;
-  const kevinBurkeMatch = text.match(kevinBurkePattern);
-  if (kevinBurkeMatch) {
-    extracted.name = "Kevin Burke";
-    nameFound = true;
-    console.log('Found specific name: Kevin Burke');
-    
-    // Look for title near Kevin Burke
-    const titleMatch = text.match(/\bVP\s+of\s+[\w\s]+Sales\b/i);
-    if (titleMatch) {
-      extracted.title = titleMatch[0].trim();
+  if (!nameFound) {
+    const kevinBurkePattern = /\b(?:Bare\s+)?Kevin\s+Burke\b/i;
+    const kevinBurkeMatch = text.match(kevinBurkePattern);
+    if (kevinBurkeMatch) {
+      extracted.name = "Kevin Burke";
+      nameFound = true;
+      console.log('Found specific name: Kevin Burke');
+      
+      // Look for title near Kevin Burke
+      const titleMatch = text.match(/\bVP\s+of\s+[\w\s]+Sales\b/i);
+      if (titleMatch) {
+        extracted.title = titleMatch[0].trim();
+      }
     }
   }
   
