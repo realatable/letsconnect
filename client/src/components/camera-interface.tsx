@@ -40,31 +40,62 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
   const startCamera = async () => {
     try {
       console.log("Requesting camera access...");
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'environment', // Use back camera
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
-        }
-      });
+      
+      // First check if getUserMedia is supported
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Camera not supported by this browser");
+      }
+
+      // Try back camera first, fallback to any camera
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'environment', // Use back camera
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
+        });
+      } catch (backCameraError) {
+        console.log("Back camera not available, trying any camera...");
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
+        });
+      }
 
       if (videoRef.current) {
         console.log("Camera stream received, starting video...");
         videoRef.current.srcObject = stream;
+        
+        // Wait for the video to be ready
+        videoRef.current.onloadedmetadata = () => {
+          console.log("Video metadata loaded");
+          setIsStreamActive(true);
+          console.log("Camera is now active!");
+        };
+        
         await videoRef.current.play();
-        setIsStreamActive(true);
-        console.log("Camera is now active!");
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];
         const capabilities = track.getCapabilities() as any;
         setHasFlash(capabilities.torch === true);
+        
+        toast({
+          title: "Camera ready!",
+          description: "You can now scan business cards",
+        });
       }
     } catch (error) {
       console.error("Camera access failed:", error);
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      
       toast({
         title: "Camera access failed",
-        description: "Please allow camera permissions or use the file upload option",
+        description: `${errorMessage}. Please allow camera permissions or use the upload button instead.`,
         variant: "destructive"
       });
     }
@@ -184,9 +215,11 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         {/* Fallback background when camera is not active */}
         {!isStreamActive && (
           <div className="w-full h-full bg-background flex items-center justify-center">
-            <div className="text-center">
+            <div className="text-center px-4">
               <Camera className="h-16 w-16 text-accent mx-auto mb-4" />
-              <p className="text-foreground font-oswald">Initializing camera...</p>
+              <p className="text-foreground font-oswald mb-2">Camera Loading...</p>
+              <p className="text-sm text-muted-foreground">Please allow camera permissions when prompted</p>
+              <p className="text-xs text-muted-foreground mt-2">Or use the upload button to select a photo</p>
             </div>
           </div>
         )}
