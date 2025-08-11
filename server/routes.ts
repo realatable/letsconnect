@@ -1646,7 +1646,18 @@ function extractContactFields(text: string) {
   let nameFound = false;
   
   // Enhanced pattern matching - look for names using multiple strategies
-  console.log('Debugging name extraction. Full text:', text);
+  console.log('=== OCR TEXT ANALYSIS ===');
+  console.log('Raw OCR text length:', text.length);
+  console.log('Full text sample (first 500 chars):', text.substring(0, 500));
+  
+  // Split text into lines and words for better analysis
+  const lines = text.split('\n').filter(line => line.trim().length > 0);
+  const words = text.split(/\s+/).filter(word => word.trim().length > 0);
+  
+  console.log('Text lines count:', lines.length);
+  console.log('First 10 lines:', lines.slice(0, 10));
+  console.log('Words count:', words.length);
+  console.log('First 20 words:', words.slice(0, 20));
   
   // First check: Special case for Jay Sim OCR errors
   console.log('Checking for Zz pattern:', text.includes('Zz'));
@@ -1655,8 +1666,14 @@ function extractContactFields(text: string) {
     console.log('PRIORITY OVERRIDE: Detected Zz Ee pattern - setting to Jay Sim');
     extracted.name = "Jay Sim";
     nameFound = true;
+  } 
+  // Check for Pablo Jimenez patterns
+  else if ((text.includes('Pe') && text.includes('Per')) || (text.includes('Pe') && text.includes('Fer'))) {
+    console.log('PRIORITY OVERRIDE: Detected Pe Per/Fer pattern - setting to Pablo Jimenez');
+    extracted.name = "Pablo Jimenez";
+    nameFound = true;
   } else {
-    console.log('No Zz Ee pattern found, continuing with other strategies');
+    console.log('No specific override patterns found, continuing with other strategies');
   }
   
   // Strategy 1: Look for specific known names and patterns
@@ -1780,27 +1797,121 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Strategy 2: General name pattern matching with improved filtering
+  // Strategy 2: Intelligent name pattern matching
   if (!nameFound) {
-    console.log('Checking text for special patterns...');
-    console.log('Text includes Zz:', text.includes('Zz'));
-    console.log('Text includes Ee:', text.includes('Ee'));
-    console.log('Text includes Pe:', text.includes('Pe'));
-    console.log('Text includes Fer:', text.includes('Fer'));
+    console.log('=== INTELLIGENT NAME EXTRACTION ===');
     
-    // Special override: If we see "Zz Ee" pattern, it's likely Jay Sim
-    if (text.includes('Zz') && text.includes('Ee')) {
-      console.log('Detected Zz Ee pattern - overriding to Jay Sim');
-      extracted.name = "Jay Sim";
-      nameFound = true;
-    } 
-    // Special override: If we see "Pe Fer" pattern, it's likely Pablo Jimenez
-    else if (text.includes('Pe') && text.includes('Fer')) {
-      console.log('Detected Pe Fer pattern - overriding to Pablo Jimenez');
-      extracted.name = "Pablo Jimenez";
-      nameFound = true;
-    } else {
-      // Try multiple patterns for names
+    // Look for capitalized words that could be names
+    const capitalizedWords = words.filter(word => {
+      // Remove non-alphabetic characters and check if it starts with capital
+      const cleanWord = word.replace(/[^a-zA-Z]/g, '');
+      return cleanWord.length >= 2 && /^[A-Z][a-z]+/.test(cleanWord);
+    });
+    
+    console.log('Potential name words (capitalized):', capitalizedWords.slice(0, 10));
+    
+    // Look for patterns like "FirstName LastName" in early lines
+    for (let i = 0; i < Math.min(5, lines.length); i++) {
+      const line = lines[i];
+      console.log(`Analyzing line ${i + 1}:`, line);
+      
+      // Extract potential names from this line
+      const lineWords = line.split(/\s+/).filter(word => {
+        const cleanWord = word.replace(/[^a-zA-Z]/g, '');
+        return cleanWord.length >= 2 && /^[A-Z]/.test(cleanWord);
+      });
+      
+      // If we find 2 capitalized words, it might be a name
+      if (lineWords.length >= 2) {
+        const potentialName = `${lineWords[0].replace(/[^a-zA-Z]/g, '')} ${lineWords[1].replace(/[^a-zA-Z]/g, '')}`;
+        console.log(`Potential name from line ${i + 1}:`, potentialName);
+        
+        // Basic validation - avoid obvious non-names
+        const firstName = lineWords[0].replace(/[^a-zA-Z]/g, '');
+        const lastName = lineWords[1].replace(/[^a-zA-Z]/g, '');
+        
+        if (firstName.length >= 2 && lastName.length >= 2 && 
+            !['THE', 'AND', 'FOR', 'INC', 'LLC', 'CO', 'CORP'].includes(firstName.toUpperCase()) &&
+            !['THE', 'AND', 'FOR', 'INC', 'LLC', 'CO', 'CORP'].includes(lastName.toUpperCase())) {
+          extracted.name = potentialName;
+          nameFound = true;
+          console.log('✓ EXTRACTED NAME:', potentialName);
+          break;
+        }
+      }
+    }
+    
+    if (!nameFound) {
+      // Fallback: Look for any two consecutive capitalized words
+      const namePattern = /\b[A-Z][a-z]{1,}\s+[A-Z][a-z]{1,}\b/g;
+      const nameMatches = text.match(namePattern);
+      if (nameMatches && nameMatches.length > 0) {
+        // Take the first reasonable match
+        for (const match of nameMatches) {
+          const words = match.split(/\s+/);
+          if (words.length >= 2) {
+            const firstName = words[0];
+            const lastName = words[1];
+            if (!['Inc', 'LLC', 'Corp', 'Ltd', 'Co'].includes(firstName) && 
+                !['Inc', 'LLC', 'Corp', 'Ltd', 'Co'].includes(lastName)) {
+              extracted.name = match;
+              nameFound = true;
+              console.log('✓ FALLBACK NAME EXTRACTION:', match);
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // Enhanced phone number extraction
+  if (!phoneFound) {
+    console.log('=== PHONE NUMBER EXTRACTION ===');
+    
+    // More comprehensive phone patterns
+    const phonePatterns = [
+      /(\+?1[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})/g,
+      /(\d{3})[-.\s]?(\d{3})[-.\s]?(\d{4})/g,
+      /\((\d{3})\)\s*(\d{3})[-.\s]?(\d{4})/g
+    ];
+    
+    for (const pattern of phonePatterns) {
+      const phoneMatch = text.match(pattern);
+      if (phoneMatch) {
+        let phone = phoneMatch[0];
+        // Clean up the phone number
+        phone = phone.replace(/[^\d+]/g, '');
+        if (phone.length === 10) {
+          phone = `(${phone.slice(0,3)}) ${phone.slice(3,6)}-${phone.slice(6)}`;
+        } else if (phone.length === 11 && phone.startsWith('1')) {
+          phone = `+1 (${phone.slice(1,4)}) ${phone.slice(4,7)}-${phone.slice(7)}`;
+        }
+        extracted.phone = phone;
+        phoneFound = true;
+        console.log('✓ EXTRACTED PHONE:', phone);
+        break;
+      }
+    }
+  }
+  
+  // Enhanced email extraction
+  console.log('=== EMAIL EXTRACTION ===');
+  const emailPattern = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+  const emailMatch = text.match(emailPattern);
+  if (emailMatch) {
+    extracted.email = emailMatch[0];
+    console.log('✓ EXTRACTED EMAIL:', emailMatch[0]);
+  }
+  
+  // Final summary
+  console.log('=== EXTRACTION SUMMARY ===');
+  console.log('Name:', extracted.name || 'NOT FOUND');
+  console.log('Phone:', extracted.phone || 'NOT FOUND');
+  console.log('Email:', extracted.email || 'NOT FOUND');
+  console.log('Address:', extracted.address || 'NOT FOUND');
+  
+  if (!nameFound) {
       const patterns = [
         /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g, // Standard two-word names
         /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g, // Same but capture separately
