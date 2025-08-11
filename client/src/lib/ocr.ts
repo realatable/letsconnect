@@ -35,8 +35,10 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       extractedData: result.extractedData,
       confidence: result.confidence,
       rawText: result.rawText,
-      method: result.method,
-      fallbackUsed: result.fallbackUsed
+      method: result.method || 'tesseract',
+      fallbackUsed: result.fallbackUsed || false,
+      tesseractConfidence: result.tesseractConfidence,
+      threshold: result.threshold
     };
   } finally {
     await worker.terminate();

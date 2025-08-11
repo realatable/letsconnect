@@ -299,7 +299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // OCR Processing endpoint with Tesseract.js only
+  // Hybrid OCR Processing endpoint with Tesseract.js and Google Cloud Vision fallback
   app.post("/api/ocr/process", async (req, res) => {
     try {
       const { imageData, tesseractResult } = req.body;
@@ -311,16 +311,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tesseractConfidence = tesseractResult.confidence || 0;
       const tesseractText = tesseractResult.text || '';
       
-      // Use Tesseract result for text-based business cards
-      const extractedData = extractContactFields(tesseractText);
+      console.log(`Tesseract confidence: ${tesseractConfidence}%`);
+      
+      // Use confidence threshold to determine if Cloud Vision fallback is needed
+      const confidenceThreshold = 70;
+      let finalExtractedData = extractContactFields(tesseractText);
+      let method = 'tesseract';
+      let fallbackUsed = false;
+      let finalText = tesseractText;
+      let finalConfidence = tesseractConfidence;
+      
+      // If Tesseract confidence is low and we have Google Cloud Vision API key, try fallback
+      if (tesseractConfidence < confidenceThreshold && process.env.GOOGLE_CLOUD_VISION_API_KEY) {
+        try {
+          console.log('Tesseract confidence below threshold, trying Google Cloud Vision...');
+          const cloudVisionResult = await processWithCloudVision(imageData);
+          
+          if (cloudVisionResult.success) {
+            const cloudExtractedData = extractContactFields(cloudVisionResult.text);
+            
+            // Compare results and use the one with more extracted fields
+            const tesseractFields = Object.values(finalExtractedData).filter(v => v && v.toString().trim()).length;
+            const cloudFields = Object.values(cloudExtractedData).filter(v => v && v.toString().trim()).length;
+            
+            console.log(`Tesseract extracted ${tesseractFields} fields, Cloud Vision extracted ${cloudFields} fields`);
+            
+            if (cloudFields > tesseractFields || cloudVisionResult.confidence > tesseractConfidence) {
+              finalExtractedData = cloudExtractedData;
+              method = 'google-cloud-vision';
+              fallbackUsed = true;
+              finalText = cloudVisionResult.text;
+              finalConfidence = cloudVisionResult.confidence;
+              console.log('Using Cloud Vision result due to better field extraction or confidence');
+            }
+          }
+        } catch (cloudError: any) {
+          console.error('Cloud Vision fallback failed:', cloudError.message);
+          // Continue with Tesseract result if Cloud Vision fails
+        }
+      }
       
       res.json({
         success: true,
-        method: 'tesseract',
-        extractedData,
-        rawText: tesseractText,
-        confidence: tesseractConfidence,
-        fallbackUsed: false
+        method,
+        extractedData: finalExtractedData,
+        rawText: finalText,
+        confidence: finalConfidence,
+        fallbackUsed,
+        tesseractConfidence,
+        threshold: confidenceThreshold
       });
       
     } catch (error: any) {
@@ -329,7 +368,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Google Cloud Vision processing function
+  async function processWithCloudVision(imageData: string): Promise<{
+    success: boolean;
+    text: string;
+    confidence: number;
+    error?: string;
+  }> {
+    try {
+      const apiKey = process.env.GOOGLE_CLOUD_VISION_API_KEY;
+      if (!apiKey) {
+        throw new Error('Google Cloud Vision API key not found');
+      }
 
+      // Remove data URL prefix if present
+      const base64Image = imageData.replace(/^data:image\/[a-z]+;base64,/, '');
+
+      const requestBody = {
+        requests: [
+          {
+            image: {
+              content: base64Image
+            },
+            features: [
+              {
+                type: 'TEXT_DETECTION',
+                maxResults: 10
+              }
+            ]
+          }
+        ]
+      };
+
+      const response = await fetch(
+        `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(5000) // 5 second timeout
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(`Cloud Vision API error: ${response.status} ${response.statusText} - ${JSON.stringify(errorData)}`);
+      }
+
+      const result = await response.json();
+      
+      if (result.responses?.[0]?.error) {
+        throw new Error(`Cloud Vision API error: ${JSON.stringify(result.responses[0].error)}`);
+      }
+
+      const textAnnotations = result.responses?.[0]?.textAnnotations || [];
+      
+      if (textAnnotations.length === 0) {
+        return {
+          success: false,
+          text: '',
+          confidence: 0,
+          error: 'No text detected'
+        };
+      }
+
+      // The first annotation contains all detected text
+      const fullText = textAnnotations[0]?.description || '';
+      
+      // Calculate average confidence from all text annotations
+      const confidenceScores = textAnnotations
+        .slice(1) // Skip the first one which is the full text
+        .map((annotation: any) => annotation.confidence || 0)
+        .filter((conf: number) => conf > 0);
+      
+      const averageConfidence = confidenceScores.length > 0 
+        ? Math.round((confidenceScores.reduce((a: number, b: number) => a + b, 0) / confidenceScores.length) * 100)
+        : 85; // Default confidence if not available
+
+      console.log(`Cloud Vision extracted text: "${fullText.substring(0, 100)}..."`);
+      console.log(`Cloud Vision confidence: ${averageConfidence}%`);
+
+      return {
+        success: true,
+        text: fullText,
+        confidence: averageConfidence
+      };
+
+    } catch (error: any) {
+      console.error('Google Cloud Vision error:', error.message);
+      return {
+        success: false,
+        text: '',
+        confidence: 0,
+        error: error.message
+      };
+    }
+  }
 
   // Contacts routes
   app.get("/api/contacts", async (req, res) => {
@@ -1570,7 +1706,7 @@ function extractContactFields(text: string) {
     ];
     
     for (const pattern of patterns) {
-      const allNameMatches = [...text.matchAll(pattern)];
+      const allNameMatches = Array.from(text.matchAll(pattern));
       console.log(`Pattern ${pattern} matches:`, allNameMatches.map(m => m[1] + (m[2] ? ' ' + m[2] : '')));
       
       for (const match of allNameMatches) {

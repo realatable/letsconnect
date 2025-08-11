@@ -47,4 +47,6 @@ export interface OCRResult {
   rawText: string;
   method?: string;
   fallbackUsed?: boolean;
+  tesseractConfidence?: number;
+  threshold?: number;
 }

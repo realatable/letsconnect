@@ -69,8 +69,17 @@ export default function Camera() {
       
       // If online and not simulating offline, use full OCR processing
       if (navigator.onLine && !isSimulatingOffline) {
-        console.log("Processing online with full OCR");
+        console.log("Processing online with hybrid OCR");
         const ocrResult = await processOCR(imageData);
+        
+        // Show feedback if Cloud Vision was used
+        if (ocrResult.fallbackUsed) {
+          toast({
+            title: "Enhanced OCR used",
+            description: `Improved accuracy with cloud processing (${ocrResult.method})`,
+            variant: "default"
+          });
+        }
         
         // Show meeting location dialog before saving
         setPendingContact({
