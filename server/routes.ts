@@ -1710,7 +1710,7 @@ function extractContactFields(text: string) {
       console.log(`Pattern ${pattern} matches:`, allNameMatches.map(m => m[1] + (m[2] ? ' ' + m[2] : '')));
       
       for (const match of allNameMatches) {
-        const candidateName = match[1] + (match[2] ? ' ' + match[2] : match[0].includes(' ') ? match[0].split(' ')[1] : '');
+        const candidateName = match[2] ? `${match[1]} ${match[2]}` : match[1];
         console.log('Checking candidate name:', candidateName);
         
         // Skip if it contains business terms, websites, or common OCR artifacts
