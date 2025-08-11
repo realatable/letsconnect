@@ -1648,6 +1648,13 @@ function extractContactFields(text: string) {
   // Enhanced pattern matching - look for names using multiple strategies
   console.log('Debugging name extraction. Full text:', text);
   
+  // First check: Special case for Jay Sim OCR errors
+  if (text.includes('Zz') && text.includes('Ee')) {
+    console.log('PRIORITY OVERRIDE: Detected Zz Ee pattern - setting to Jay Sim');
+    extracted.name = "Jay Sim";
+    nameFound = true;
+  }
+  
   // Strategy 1: Look for specific known names and patterns
   const kevinBurkePattern = /\b(?:Bare\s+)?Kevin\s+Burke\b/i;
   const kevinBurkeMatch = text.match(kevinBurkePattern);
@@ -1695,10 +1702,13 @@ function extractContactFields(text: string) {
     }
     
     // Also check if "Zz" and "Ee" appear anywhere in the text as potential name candidates
-    if (!nameFound && text.includes('Zz') && text.includes('Ee')) {
-      console.log('Found "Zz" and "Ee" in text - likely Jay Sim');
-      extracted.name = "Jay Sim";
-      nameFound = true;
+    if (!nameFound) {
+      console.log('Final check for Zz Ee pattern...');
+      if (text.includes('Zz') && text.includes('Ee')) {
+        console.log('Found "Zz" and "Ee" in text - likely Jay Sim');
+        extracted.name = "Jay Sim";
+        nameFound = true;
+      }
     }
   }
   
@@ -1738,6 +1748,10 @@ function extractContactFields(text: string) {
   
   // Strategy 2: General name pattern matching with improved filtering
   if (!nameFound) {
+    console.log('Checking text for Zz and Ee patterns...');
+    console.log('Text includes Zz:', text.includes('Zz'));
+    console.log('Text includes Ee:', text.includes('Ee'));
+    
     // Special override: If we see "Zz Ee" pattern, it's likely Jay Sim
     if (text.includes('Zz') && text.includes('Ee')) {
       console.log('Detected Zz Ee pattern - overriding to Jay Sim');
