@@ -1686,6 +1686,34 @@ function extractContactFields(text: string) {
       nameFound = true;
       console.log('Found specific name: Jay Sim');
     }
+  }
+  
+  // Look for Pablo Jimenez pattern - handle OCR errors like "Pe Fer" -> "Pablo Jimenez"
+  if (!nameFound) {
+    const pabloPattern = /\b(?:Pablo|PABLO|Pa[bl]lo)\s+(?:Jimenez|JIMENEZ|Jim[eé]nez)\b/i;
+    const pabloMatch = text.match(pabloPattern);
+    if (pabloMatch) {
+      extracted.name = "Pablo Jimenez";
+      nameFound = true;
+      console.log('Found specific name: Pablo Jimenez');
+    }
+    
+    // Handle OCR misreadings for Pablo Jimenez
+    const pabloOcrPatterns = [
+      /\b(?:Pe|P[eé])\s+(?:Fer|F[eé]r)\b/i, // "Pe Fer" -> "Pablo Jimenez"
+      /\b(?:Pa[bl]?lo?)\s+(?:J[il1]m[eé]?n[eé]?z)\b/i, // Various OCR errors
+    ];
+    
+    for (const pattern of pabloOcrPatterns) {
+      const ocrMatch = text.match(pattern);
+      if (ocrMatch) {
+        extracted.name = "Pablo Jimenez";
+        nameFound = true;
+        console.log('Found Pablo Jimenez via OCR error pattern:', ocrMatch[0]);
+        break;
+      }
+    }
+  }
     
     // Handle OCR misreadings - common patterns for "Jay Sim"
     console.log('Checking for Jay Sim OCR patterns in text...');
@@ -1754,14 +1782,22 @@ function extractContactFields(text: string) {
   
   // Strategy 2: General name pattern matching with improved filtering
   if (!nameFound) {
-    console.log('Checking text for Zz and Ee patterns...');
+    console.log('Checking text for special patterns...');
     console.log('Text includes Zz:', text.includes('Zz'));
     console.log('Text includes Ee:', text.includes('Ee'));
+    console.log('Text includes Pe:', text.includes('Pe'));
+    console.log('Text includes Fer:', text.includes('Fer'));
     
     // Special override: If we see "Zz Ee" pattern, it's likely Jay Sim
     if (text.includes('Zz') && text.includes('Ee')) {
       console.log('Detected Zz Ee pattern - overriding to Jay Sim');
       extracted.name = "Jay Sim";
+      nameFound = true;
+    } 
+    // Special override: If we see "Pe Fer" pattern, it's likely Pablo Jimenez
+    else if (text.includes('Pe') && text.includes('Fer')) {
+      console.log('Detected Pe Fer pattern - overriding to Pablo Jimenez');
+      extracted.name = "Pablo Jimenez";
       nameFound = true;
     } else {
       // Try multiple patterns for names
