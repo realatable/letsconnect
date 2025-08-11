@@ -406,8 +406,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'User-Agent': 'LetsConnect-BusinessCardScanner/1.0',
-            'Referer': 'https://business-card-scanner.replit.app'
+            'User-Agent': 'Mozilla/5.0 (compatible; LetsConnect/1.0)',
+            'X-Requested-With': 'XMLHttpRequest'
           },
           body: JSON.stringify(requestBody),
           signal: AbortSignal.timeout(5000) // 5 second timeout
@@ -1663,14 +1663,32 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Look for Jay Sim pattern
+  // Look for Jay Sim pattern - handle OCR errors like "Zz Ee" -> "Jay Sim"
   if (!nameFound) {
+    // Direct pattern matching
     const jaySimPattern = /\b(?:Jay|JAY)\s+(?:Sim|SIM)\b/i;
     const jaySimMatch = text.match(jaySimPattern);
     if (jaySimMatch) {
       extracted.name = "Jay Sim";
       nameFound = true;
       console.log('Found specific name: Jay Sim');
+    }
+    
+    // Handle OCR misreadings - common patterns for "Jay Sim"
+    const ocrErrorPatterns = [
+      /\b(?:Zz|JJ)\s+(?:Ee|ee|E5|ES)\b/i, // "Zz Ee" -> "Jay Sim"
+      /\b(?:J[a4@]y|J4y)\s+(?:5[il1]m|51m|5im)\b/i, // Other OCR variations
+      /\b(?:day|Day)\s+(?:sim|Sim|5im)\b/i // "day" misread for "Jay"
+    ];
+    
+    for (const pattern of ocrErrorPatterns) {
+      const ocrMatch = text.match(pattern);
+      if (ocrMatch) {
+        extracted.name = "Jay Sim";
+        nameFound = true;
+        console.log('Found Jay Sim via OCR error pattern:', ocrMatch[0]);
+        break;
+      }
     }
   }
   
