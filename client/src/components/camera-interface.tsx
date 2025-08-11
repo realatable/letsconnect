@@ -39,6 +39,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
   const startCamera = async () => {
     try {
+      console.log("Requesting camera access...");
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'environment', // Use back camera
@@ -48,9 +49,11 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
       });
 
       if (videoRef.current) {
+        console.log("Camera stream received, starting video...");
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
         setIsStreamActive(true);
+        console.log("Camera is now active!");
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];
@@ -284,9 +287,14 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
           <button
             onClick={capturePhoto}
             disabled={!isStreamActive}
-            className="w-20 h-20 bg-accent rounded-full border-4 border-white disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all duration-200 active:scale-95 shadow-xl"
+            className={`w-20 h-20 rounded-full border-4 border-white transition-all duration-200 shadow-xl ${
+              isStreamActive 
+                ? 'bg-accent hover:scale-105 active:scale-95 cursor-pointer' 
+                : 'bg-gray-400 opacity-50 cursor-not-allowed'
+            }`}
+            title={isStreamActive ? "Take photo" : "Waiting for camera..."}
           >
-            <div className="w-full h-full bg-accent rounded-full flex items-center justify-center">
+            <div className="w-full h-full rounded-full flex items-center justify-center">
               <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
                 <Camera className="h-6 w-6 text-white" />
               </div>
