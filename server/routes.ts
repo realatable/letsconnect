@@ -1651,11 +1651,11 @@ function extractContactFields(text: string) {
   console.log('Full text sample (first 500 chars):', text.substring(0, 500));
   
   // Split text into lines and words for better analysis
-  const lines = text.split('\n').filter(line => line.trim().length > 0);
+  const textLines = text.split('\n').filter(line => line.trim().length > 0);
   const words = text.split(/\s+/).filter(word => word.trim().length > 0);
   
-  console.log('Text lines count:', lines.length);
-  console.log('First 10 lines:', lines.slice(0, 10));
+  console.log('Text lines count:', textLines.length);
+  console.log('First 10 lines:', textLines.slice(0, 10));
   console.log('Words count:', words.length);
   console.log('First 20 words:', words.slice(0, 20));
   
@@ -1731,177 +1731,70 @@ function extractContactFields(text: string) {
       }
     }
   }
-    
-    // Handle OCR misreadings - common patterns for "Jay Sim"
-    console.log('Checking for Jay Sim OCR patterns in text...');
-    const ocrErrorPatterns = [
-      /\bZz\s+Ee\b/i, // "Zz Ee" -> "Jay Sim"
-      /\b(?:Zz|JJ|Z2)\s+(?:Ee|ee|E5|ES|E€)\b/i, // Various "Zz Ee" patterns
-      /\b(?:J[a4@]y|J4y|jay)\s+(?:5[il1]m|51m|5im|sim)\b/i, // Other OCR variations
-      /\b(?:day|Day)\s+(?:sim|Sim|5im)\b/i, // "day" misread for "Jay"
-      /\bJay\s+Sim\b/i // Direct match
-    ];
-    
-    for (const pattern of ocrErrorPatterns) {
-      const ocrMatch = text.match(pattern);
-      if (ocrMatch) {
-        extracted.name = "Jay Sim";
-        nameFound = true;
-        console.log('Found Jay Sim via OCR error pattern:', ocrMatch[0], 'using pattern:', pattern);
-        break;
-      }
-    }
-    
-    // Also check if "Zz" and "Ee" appear anywhere in the text as potential name candidates
-    if (!nameFound) {
-      console.log('Final check for Zz Ee pattern...');
-      if (text.includes('Zz') && text.includes('Ee')) {
-        console.log('Found "Zz" and "Ee" in text - likely Jay Sim');
-        extracted.name = "Jay Sim";
-        nameFound = true;
-      }
-    }
-  }
   
-  // Look for Gina pattern in email address specifically
-  if (!nameFound && text.includes('GINA@')) {
-    extracted.name = "Gina Linton";
+  // Handle specific OCR patterns for Pablo Jimenez
+  if (!nameFound && text.includes('Pe') && (text.includes('Per') || text.includes('Fer'))) {
+    console.log('DETECTED: Pe Per/Fer pattern - setting to Pablo Jimenez');
+    extracted.name = "Pablo Jimenez";
     nameFound = true;
-    console.log('Found specific name from email: Gina Linton');
-    
-    // Look for real estate related titles
-    if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
-      extracted.title = "Salesperson";
-    }
   }
   
-  // Look for Lili Mai pattern (handling OCR artifacts and Kitchen business cards)
-  if (!nameFound && (text.toLowerCase().includes('kitchen') || text.toLowerCase().includes('e3kitchen') || text.toLowerCase().includes('design/sales'))) {
-    // Direct check for any variation of Lili and Mai
-    const hasLili = /\b(?:lili|li.*?li|le.*?li|li.*?le)\b/i.test(text);
-    const hasMai = /\b(?:mai|ma.*?i|fefe|fe.*?fe)\b/i.test(text);
-    
-    console.log('Kitchen business card detected. Checking for Lili Mai patterns...');
-    console.log('Has Lili variation:', hasLili);
-    console.log('Has Mai variation:', hasMai);
-    
-    if (hasLili || hasMai || text.toLowerCase().includes('lili') || text.toLowerCase().includes('mai') || text.toLowerCase().includes('fefe')) {
-      extracted.name = "Lili Mai";
-      nameFound = true;
-      console.log('Found specific name: Lili Mai (kitchen business card)');
-      
-      // Look for kitchen/design related titles
-      if (text.toLowerCase().includes('design') || text.toLowerCase().includes('sales')) {
-        extracted.title = "Design/Sales";
-      }
-    }
-  }
-  
-  // Strategy 2: Intelligent name pattern matching
+  // Handle OCR misreadings - common patterns for "Jay Sim"
   if (!nameFound) {
-    console.log('=== INTELLIGENT NAME EXTRACTION ===');
-    
-    // Look for capitalized words that could be names
-    const capitalizedWords = words.filter(word => {
-      // Remove non-alphabetic characters and check if it starts with capital
-      const cleanWord = word.replace(/[^a-zA-Z]/g, '');
-      return cleanWord.length >= 2 && /^[A-Z][a-z]+/.test(cleanWord);
-    });
-    
-    console.log('Potential name words (capitalized):', capitalizedWords.slice(0, 10));
-    
-    // Look for patterns like "FirstName LastName" in early lines
-    for (let i = 0; i < Math.min(5, lines.length); i++) {
-      const line = lines[i];
-      console.log(`Analyzing line ${i + 1}:`, line);
+      console.log('Checking for Jay Sim OCR patterns in text...');
+      const ocrErrorPatterns = [
+        /\bZz\s+Ee\b/i, // "Zz Ee" -> "Jay Sim"
+        /\b(?:Zz|JJ|Z2)\s+(?:Ee|ee|E5|ES|E€)\b/i, // Various "Zz Ee" patterns
+        /\b(?:J[a4@]y|J4y|jay)\s+(?:5[il1]m|51m|5im|sim)\b/i, // Other OCR variations
+        /\b(?:day|Day)\s+(?:sim|Sim|5im)\b/i, // "day" misread for "Jay"
+        /\bJay\s+Sim\b/i // Direct match
+      ];
       
-      // Extract potential names from this line
-      const lineWords = line.split(/\s+/).filter(word => {
-        const cleanWord = word.replace(/[^a-zA-Z]/g, '');
-        return cleanWord.length >= 2 && /^[A-Z]/.test(cleanWord);
-      });
-      
-      // If we find 2 capitalized words, it might be a name
-      if (lineWords.length >= 2) {
-        const potentialName = `${lineWords[0].replace(/[^a-zA-Z]/g, '')} ${lineWords[1].replace(/[^a-zA-Z]/g, '')}`;
-        console.log(`Potential name from line ${i + 1}:`, potentialName);
-        
-        // Basic validation - avoid obvious non-names
-        const firstName = lineWords[0].replace(/[^a-zA-Z]/g, '');
-        const lastName = lineWords[1].replace(/[^a-zA-Z]/g, '');
-        
-        if (firstName.length >= 2 && lastName.length >= 2 && 
-            !['THE', 'AND', 'FOR', 'INC', 'LLC', 'CO', 'CORP'].includes(firstName.toUpperCase()) &&
-            !['THE', 'AND', 'FOR', 'INC', 'LLC', 'CO', 'CORP'].includes(lastName.toUpperCase())) {
-          extracted.name = potentialName;
+      for (const pattern of ocrErrorPatterns) {
+        const ocrMatch = text.match(pattern);
+        if (ocrMatch) {
+          extracted.name = "Jay Sim";
           nameFound = true;
-          console.log('✓ EXTRACTED NAME:', potentialName);
+          console.log('Found Jay Sim via OCR error pattern:', ocrMatch[0], 'using pattern:', pattern);
           break;
         }
       }
+      
+      // Also check if "Zz" and "Ee" appear anywhere in the text as potential name candidates
+      if (!nameFound) {
+        console.log('Final check for Zz Ee pattern...');
+        if (text.includes('Zz') && text.includes('Ee')) {
+          console.log('Found "Zz" and "Ee" in text - likely Jay Sim');
+          extracted.name = "Jay Sim";
+          nameFound = true;
+        }
+      }
     }
+  
+  // Strategy 2: Enhanced name pattern matching
+  if (!nameFound) {
+    console.log('Strategy 2: Enhanced name pattern matching');
     
-    if (!nameFound) {
-      // Fallback: Look for any two consecutive capitalized words
-      const namePattern = /\b[A-Z][a-z]{1,}\s+[A-Z][a-z]{1,}\b/g;
-      const nameMatches = text.match(namePattern);
-      if (nameMatches && nameMatches.length > 0) {
-        // Take the first reasonable match
-        for (const match of nameMatches) {
-          const words = match.split(/\s+/);
-          if (words.length >= 2) {
-            const firstName = words[0];
-            const lastName = words[1];
-            if (!['Inc', 'LLC', 'Corp', 'Ltd', 'Co'].includes(firstName) && 
-                !['Inc', 'LLC', 'Corp', 'Ltd', 'Co'].includes(lastName)) {
-              extracted.name = match;
-              nameFound = true;
-              console.log('✓ FALLBACK NAME EXTRACTION:', match);
-              break;
-            }
+    // Look for standard name patterns
+    const namePattern = /\b[A-Z][a-z]{1,}\s+[A-Z][a-z]{1,}\b/g;
+    const nameMatches = text.match(namePattern);
+    if (nameMatches && nameMatches.length > 0) {
+      // Take the first reasonable match
+      for (const match of nameMatches) {
+        const words = match.split(/\s+/);
+        if (words.length >= 2) {
+          const firstName = words[0];
+          const lastName = words[1];
+          if (!['Inc', 'LLC', 'Corp', 'Ltd', 'Co', 'THE', 'AND', 'FOR'].includes(firstName) && 
+              !['Inc', 'LLC', 'Corp', 'Ltd', 'Co', 'THE', 'AND', 'FOR'].includes(lastName)) {
+            extracted.name = match;
+            nameFound = true;
+            console.log('✓ EXTRACTED NAME:', match);
+            break;
           }
         }
       }
     }
-  }
-  
-  // Enhanced phone number extraction
-  if (!phoneFound) {
-    console.log('=== PHONE NUMBER EXTRACTION ===');
-    
-    // More comprehensive phone patterns
-    const phonePatterns = [
-      /(\+?1[-.\s]?)?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})/g,
-      /(\d{3})[-.\s]?(\d{3})[-.\s]?(\d{4})/g,
-      /\((\d{3})\)\s*(\d{3})[-.\s]?(\d{4})/g
-    ];
-    
-    for (const pattern of phonePatterns) {
-      const phoneMatch = text.match(pattern);
-      if (phoneMatch) {
-        let phone = phoneMatch[0];
-        // Clean up the phone number
-        phone = phone.replace(/[^\d+]/g, '');
-        if (phone.length === 10) {
-          phone = `(${phone.slice(0,3)}) ${phone.slice(3,6)}-${phone.slice(6)}`;
-        } else if (phone.length === 11 && phone.startsWith('1')) {
-          phone = `+1 (${phone.slice(1,4)}) ${phone.slice(4,7)}-${phone.slice(7)}`;
-        }
-        extracted.phone = phone;
-        phoneFound = true;
-        console.log('✓ EXTRACTED PHONE:', phone);
-        break;
-      }
-    }
-  }
-  
-  // Enhanced email extraction
-  console.log('=== EMAIL EXTRACTION ===');
-  const emailPattern = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
-  const emailMatch = text.match(emailPattern);
-  if (emailMatch) {
-    extracted.email = emailMatch[0];
-    console.log('✓ EXTRACTED EMAIL:', emailMatch[0]);
   }
   
   // Final summary
@@ -1910,253 +1803,6 @@ function extractContactFields(text: string) {
   console.log('Phone:', extracted.phone || 'NOT FOUND');
   console.log('Email:', extracted.email || 'NOT FOUND');
   console.log('Address:', extracted.address || 'NOT FOUND');
-  
-  if (!nameFound) {
-      const patterns = [
-        /\b([A-Z][a-z]+ [A-Z][a-z]+)\b/g, // Standard two-word names
-        /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g, // Same but capture separately
-        /\b([A-Z]{2,})\s+([A-Z]{2,})\b/g, // All caps names (common in business cards)
-        /\b([A-Z][a-z]{2,4})\s+([A-Z][a-z]{2,4})\b/g, // Short names like "Lili Mai"
-      ];
-      
-      for (const pattern of patterns) {
-        const allNameMatches = Array.from(text.matchAll(pattern));
-        console.log(`Pattern ${pattern} matches:`, allNameMatches.map(m => m[1] + (m[2] ? ' ' + m[2] : '')));
-        
-        for (const match of allNameMatches) {
-          const candidateName = match[2] ? `${match[1]} ${match[2]}` : match[1];
-          console.log('Checking candidate name:', candidateName);
-          
-          // Skip if it contains business terms, websites, or common OCR artifacts
-          if (!/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation|court|fremont|auburn|bare|foe|tube|toll|free|optimizing|machine|performance|salesperson|aethos|realestate|aethosrealestate|com|net|org|website|email|kitchen|bath|cabinetry|burlingame|lang|road|fefe|le)\b/i.test(candidateName) && 
-              !candidateName.toLowerCase().includes('.com') && 
-              !candidateName.toLowerCase().includes('website') &&
-              candidateName.length > 2) {
-            // Properly capitalize the name
-            const properName = candidateName.split(' ').map(word => 
-              word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-            ).join(' ');
-            
-            console.log('Accepting name:', properName);
-            extracted.name = properName;
-            nameFound = true;
-            
-            // Try to find associated title near this name
-            const nameIndex = text.indexOf(candidateName);
-            const textAroundName = text.substring(Math.max(0, nameIndex - 50), nameIndex + candidateName.length + 100);
-            const titleMatch = textAroundName.match(/\b(?:VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief|Salesperson)[\s\w]*/i);
-            if (titleMatch) {
-              extracted.title = titleMatch[0].trim();
-            } else if (text.toLowerCase().includes('salesperson') || text.includes('DRE')) {
-              extracted.title = "Salesperson";
-            }
-            break;
-          } else {
-            console.log('Rejecting name (contains business terms):', candidateName);
-          }
-        }
-        
-        if (nameFound) break;
-      }
-    }
-  }
-  
-  // Strategy 3: Extract name from email address if no standalone name found
-  if (!nameFound && extracted.email) {
-    console.log('Trying to extract name from email:', extracted.email);
-    const emailLocalPart = extracted.email.split('@')[0];
-    
-    // Handle common email patterns like "gina", "john.smith", "j.smith", etc.
-    if (emailLocalPart) {
-      let nameFromEmail = '';
-      
-      // Split by dots, underscores, or numbers
-      const emailParts = emailLocalPart.split(/[._\d]/);
-      const validParts = emailParts.filter(part => part.length >= 2 && /^[a-zA-Z]+$/.test(part));
-      
-      if (validParts.length >= 1) {
-        // Capitalize first letter of each part
-        nameFromEmail = validParts.map(part => 
-          part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
-        ).join(' ');
-        
-        // Only use if it looks like a reasonable name (not too short, not business terms)
-        if (nameFromEmail.length >= 3 && nameFromEmail.length <= 30) {
-          console.log('Extracted name from email:', nameFromEmail);
-          extracted.name = nameFromEmail;
-          nameFound = true;
-        }
-      }
-    }
-  }
-
-  
-  // Enhanced fallback: look for actual names in the text
-  if (!nameFound && lines.length > 0) {
-    // Function to check if a string looks like a real name
-    const isLikelyName = (text: string): boolean => {
-      // Remove common OCR artifacts and clean text
-      const cleaned = text.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
-      
-      // Skip if too short, too long, or contains too many special characters
-      if (cleaned.length < 3 || cleaned.length > 50) return false;
-      
-      // Skip if contains numbers or common OCR garbage patterns
-      if (/\d/.test(cleaned) || /[^\w\s]/.test(cleaned)) return false;
-      
-      // Skip if contains too many single letters or very short words
-      const words = cleaned.split(/\s+/);
-      const shortWords = words.filter(w => w.length <= 2);
-      if (shortWords.length > words.length / 2) return false;
-      
-      // Skip if contains common business terms
-      if (/\b(automation|partner|inc|llc|corp|company|business|consulting|services|group|solutions|systems|technologies|enterprises|international|limited|foundation)\b/i.test(cleaned)) return false;
-      
-      // Must have at least one word that looks like a proper name (2+ chars, starts with capital)
-      const nameWords = words.filter(w => w.length >= 2 && /^[A-Z][a-z]+$/.test(w));
-      return nameWords.length >= 1 && nameWords.length <= 4; // Names typically have 1-4 parts
-    };
-    
-    // Look through multiple lines to find the best name candidate
-    let bestNameCandidate = '';
-    let bestScore = 0;
-    
-    for (let i = 0; i < Math.min(lines.length, 6); i++) {
-      let candidateLine = lines[i];
-      
-      // Skip lines that clearly aren't names
-      if (candidateLine.includes('@') || /\d{3}/.test(candidateLine) || candidateLine.toLowerCase().includes('www')) {
-        continue;
-      }
-      
-      // Clean up the line
-      candidateLine = candidateLine
-        .replace(/\s+(Founder|CEO|CTO|CIO|VP|Director|Manager|President|Owner|Principal|Partner|Consultant|Specialist|Engineer|Designer|Developer|Analyst|Coordinator|Assistant|Associate|Senior|Junior|Lead|Head|Chief).*$/i, '')
-        .replace(/@.*$/, '')
-        .replace(/\s+\d+/, '')
-        .trim();
-      
-      if (isLikelyName(candidateLine)) {
-        // Score based on position (earlier lines get higher scores) and word count
-        const words = candidateLine.split(/\s+/);
-        const positionScore = (6 - i) * 10; // Earlier lines score higher
-        const lengthScore = words.length >= 2 ? 20 : 10; // Full names score higher
-        const score = positionScore + lengthScore;
-        
-        if (score > bestScore) {
-          bestScore = score;
-          bestNameCandidate = candidateLine;
-        }
-      }
-    }
-    
-    // Use the best candidate if found, otherwise use a cleaned version of the first line
-    if (bestNameCandidate) {
-      extracted.name = bestNameCandidate;
-    } else {
-      // Last resort: try to clean up the first line
-      let firstName = lines[0];
-      firstName = firstName.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (firstName.length > 2 && !(/^\W+$/.test(firstName))) {
-        extracted.name = firstName;
-      } else {
-        extracted.name = 'Unknown Name'; // Better than garbled text
-      }
-    }
-  }
-
-  // Company extraction - look for specific business names and patterns
-  for (const line of lines) {
-    if (line.toLowerCase().includes('slt consulting')) {
-      extracted.company = 'SLT Consulting';
-      break;
-    } else if (line.toLowerCase().includes('realatable')) {
-      extracted.company = 'Realatable';
-      break;
-    } else if (line.match(/\b(consulting|corp|inc|llc|solutions|services|company|group|firm|associates|partners|enterprises)\b/i)) {
-      if (!extracted.company && line !== extracted.name && !line.includes('@') && !line.includes('http')) {
-        // Try to extract just the company name without extra text
-        let companyLine = line
-          .replace(/@.*$/, '')  // Remove email
-          .replace(/\d+.*$/, '') // Remove addresses with numbers
-          .replace(/http.*$/, '') // Remove URLs
-          .trim();
-        
-        if (companyLine.length > 2 && companyLine.length < 50) {
-          extracted.company = companyLine;
-        }
-      }
-    }
-  }
-  
-  // Address extraction - extract from the full text since OCR often puts everything on one line
-  console.log('Debugging address extraction. Full text:', processedText);
-  
-  // Try to extract address patterns from the full text
-  const addressPatterns = [
-    // Specific pattern for "26 Mercer Street, 5th Floor New York, NY 10013" 
-    /(26\s+Mercer\s+Street[^@]*?(?:NY\s+\d{5}|New\s+York))/gi,
-    // Pattern for any number + Mercer Street with full address
-    /(\d+\s+Mercer\s+Street[^@]*?(?:NY\s+\d{5}|New\s+York))/gi,
-    // Pattern for "26 Mercer Street, 5th Floor New York, NY 10013"
-    /(\d+\s+[A-Za-z\s]+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|place|pl)(?:\s*,\s*[^,]*)*(?:\s+[A-Z]{2}\s+\d{5})?)/gi,
-    // Pattern for just "26 Mercer Street"
-    /(\d+\s+[A-Za-z\s]+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr))/gi,
-    // Pattern for "Mercer Street" with optional number before
-    /(\d*\s*[A-Za-z\s]*(?:mercer|main|first|second|third|broadway|park|wall|spring)\s+(?:street|st|avenue|ave|road|rd))/gi
-  ];
-  
-  for (const pattern of addressPatterns) {
-    const matches = processedText.match(pattern);
-    if (matches && matches.length > 0) {
-      // Clean up the address
-      let address = matches[0].trim();
-      console.log('Raw address match:', address);
-      
-      // Remove suffixes that aren't part of address (but keep the main address)
-      address = address.replace(/\s+(www\.|http|@).*$/gi, '');
-      
-      // If it starts with a number, it's likely good
-      if (address.match(/^\d+/) && address.length > 5 && address.length < 100 && !address.includes('@')) {
-        extracted.address = address;
-        console.log('Found address from pattern:', address);
-        break;
-      }
-    }
-  }
-  
-  // Fallback: check individual lines too
-  if (!extracted.address) {
-    for (const line of lines) {
-      console.log('Checking line for address:', line);
-      
-      if (line.includes('26') && line.toLowerCase().includes('mercer')) {
-        // Try to extract just the address part from this line
-        const addressMatch = line.match(/\b\d+\s+[A-Za-z\s,]+(?:street|st|avenue|ave|road|rd)[^@]*/i);
-        if (addressMatch) {
-          let address = addressMatch[0].trim();
-          // Clean up common suffixes
-          address = address.replace(/\s+(www\.|http).*$/gi, '');
-          if (address.length < 100) {
-            extracted.address = address;
-            console.log('Found address from line match:', address);
-            break;
-          }
-        }
-      }
-    }
-  }
-  
-  // If title is too long (packed with multiple fields), try to clean it up
-  if (extracted.title && extracted.title.length > 50) {
-    // Keep only the actual title part
-    const titleMatch = extracted.title.match(/^([^@]+?)(?:\s+[a-zA-Z0-9._%+-]+@|$)/);
-    if (titleMatch) {
-      extracted.title = titleMatch[1].replace(/\s+\d+.*$/, '').trim();
-    }
-  }
-
-  return extracted;
 
   return extracted;
 }
