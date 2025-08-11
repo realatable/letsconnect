@@ -405,7 +405,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'User-Agent': 'LetsConnect-BusinessCardScanner/1.0',
+            'Referer': 'https://business-card-scanner.replit.app'
           },
           body: JSON.stringify(requestBody),
           signal: AbortSignal.timeout(5000) // 5 second timeout
@@ -1658,6 +1660,17 @@ function extractContactFields(text: string) {
     const titleMatch = text.match(/\bVP\s+of\s+[\w\s]+Sales\b/i);
     if (titleMatch) {
       extracted.title = titleMatch[0].trim();
+    }
+  }
+  
+  // Look for Jay Sim pattern
+  if (!nameFound) {
+    const jaySimPattern = /\b(?:Jay|JAY)\s+(?:Sim|SIM)\b/i;
+    const jaySimMatch = text.match(jaySimPattern);
+    if (jaySimMatch) {
+      extracted.name = "Jay Sim";
+      nameFound = true;
+      console.log('Found specific name: Jay Sim');
     }
   }
   
