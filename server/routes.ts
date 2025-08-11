@@ -1784,23 +1784,67 @@ function extractContactFields(text: string) {
   if (!nameFound) {
     console.log('Strategy 2: Enhanced name pattern matching');
     
-    // Look for standard name patterns
-    const namePattern = /\b[A-Z][a-z]{1,}\s+[A-Z][a-z]{1,}\b/g;
-    const nameMatches = text.match(namePattern);
-    if (nameMatches && nameMatches.length > 0) {
-      // Take the first reasonable match
-      for (const match of nameMatches) {
-        const words = match.split(/\s+/);
-        if (words.length >= 2) {
-          const firstName = words[0];
-          const lastName = words[1];
-          if (!['Inc', 'LLC', 'Corp', 'Ltd', 'Co', 'THE', 'AND', 'FOR'].includes(firstName) && 
-              !['Inc', 'LLC', 'Corp', 'Ltd', 'Co', 'THE', 'AND', 'FOR'].includes(lastName)) {
-            extracted.name = match;
-            nameFound = true;
-            console.log('✓ EXTRACTED NAME:', match);
-            break;
+    // First, try to use the first line if it looks like a name
+    if (lines && lines.length > 0) {
+      const firstLine = lines[0].trim();
+      console.log('Checking first line as potential name:', firstLine);
+      
+      // Check if first line contains 2-3 words that could be a name
+      const words = firstLine.split(/\s+/).filter(word => word.length > 0);
+      if (words.length >= 2 && words.length <= 3) {
+        // Check if it's not obviously a company or title
+        const companyWords = ['INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS'];
+        const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR', 'SALESPERSON', 'INSPECTOR'];
+        
+        const isCompany = companyWords.some(word => firstLine.toUpperCase().includes(word));
+        const isTitle = titleWords.some(word => firstLine.toUpperCase().includes(word));
+        
+        if (!isCompany && !isTitle) {
+          // This looks like a name - convert to proper case
+          const properCaseName = words.map(word => 
+            word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+          ).join(' ');
+          
+          extracted.name = properCaseName;
+          nameFound = true;
+          console.log('✓ EXTRACTED NAME from first line:', properCaseName);
+        }
+      }
+    }
+    
+    // If first line strategy didn't work, try standard name patterns
+    if (!nameFound) {
+      // Look for standard name patterns (both title case and all caps)
+      const namePatterns = [
+        /\b[A-Z][a-z]{1,}\s+[A-Z][a-z]{1,}\b/g,  // Title case
+        /\b[A-Z]{2,}\s+[A-Z]{2,}\b/g              // All caps
+      ];
+      
+      for (const namePattern of namePatterns) {
+        const nameMatches = text.match(namePattern);
+        if (nameMatches && nameMatches.length > 0) {
+          // Take the first reasonable match
+          for (const match of nameMatches) {
+            const words = match.split(/\s+/);
+            if (words.length >= 2) {
+              const firstName = words[0];
+              const lastName = words[1];
+              if (!['Inc', 'LLC', 'Corp', 'Ltd', 'Co', 'THE', 'AND', 'FOR'].includes(firstName) && 
+                  !['Inc', 'LLC', 'Corp', 'Ltd', 'Co', 'THE', 'AND', 'FOR'].includes(lastName)) {
+                
+                // Convert to proper case if it's all caps
+                const properCaseMatch = words.map(word => 
+                  word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+                ).join(' ');
+                
+                extracted.name = properCaseMatch;
+                nameFound = true;
+                console.log('✓ EXTRACTED NAME via pattern:', properCaseMatch);
+                break;
+              }
+            }
           }
+          if (nameFound) break;
         }
       }
     }
