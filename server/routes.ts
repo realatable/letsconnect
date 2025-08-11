@@ -407,10 +407,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           headers: {
             'Content-Type': 'application/json',
             'User-Agent': 'Mozilla/5.0 (compatible; LetsConnect/1.0)',
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'Referer': 'https://letsconnect.replit.app',
+            'Origin': 'https://letsconnect.replit.app'
           },
           body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(5000) // 5 second timeout
+          signal: AbortSignal.timeout(10000) // 10 second timeout
         }
       );
 
@@ -1099,32 +1101,39 @@ Submitted at: ${new Date().toISOString()}
       
       if (event.type === 'payment_intent.succeeded') {
         const paymentIntent = event.data.object;
-        const { packId, creditAmount, autoReload } = paymentIntent.metadata;
+        const { packId, creditAmount, autoReload, userId } = paymentIntent.metadata;
         
-        // Add credits to user's account
-        const subscription = await storage.getSubscription();
-        if (subscription) {
-          const newCredits = (subscription.purchasedCredits || 0) + parseInt(creditAmount);
-          await storage.updateSubscription({
-            purchasedCredits: newCredits,
-            purchaseDate: new Date(),
-            hasPaymentMethod: true,
-            autoReloadEnabled: autoReload === 'true' ? true : subscription.autoReloadEnabled
-          });
-          
-          console.log(`Payment successful: Added ${creditAmount} credits to user account`);
+        if (userId) {
+          // Add credits to user's account
+          const subscription = await storage.getSubscription(parseInt(userId));
+          if (subscription) {
+            const newCredits = (subscription.purchasedCredits || 0) + parseInt(creditAmount);
+            await storage.updateSubscription(parseInt(userId), {
+              purchasedCredits: newCredits,
+              purchaseDate: new Date(),
+              hasPaymentMethod: true,
+              autoReloadEnabled: autoReload === 'true' ? true : subscription.autoReloadEnabled
+            });
+            
+            console.log(`Payment successful: Added ${creditAmount} credits to user ${userId} account`);
+          }
         }
       }
       
       if (event.type === 'setup_intent.succeeded') {
-        // Mark that user has a payment method set up
-        const subscription = await storage.getSubscription();
-        if (subscription) {
-          await storage.updateSubscription({
-            hasPaymentMethod: true
-          });
-          
-          console.log('Payment method setup successful - user can now use auto-reload');
+        const setupIntent = event.data.object;
+        const userId = setupIntent.metadata?.userId;
+        
+        if (userId) {
+          // Mark that user has a payment method set up
+          const subscription = await storage.getSubscription(parseInt(userId));
+          if (subscription) {
+            await storage.updateSubscription(parseInt(userId), {
+              hasPaymentMethod: true
+            });
+            
+            console.log(`Payment method setup successful - user ${userId} can now use auto-reload`);
+          }
         }
       }
       
