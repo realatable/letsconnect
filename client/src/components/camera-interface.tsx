@@ -214,17 +214,12 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         
         {/* Fallback background when camera is not active */}
         {!isStreamActive && (
-          <div className="w-full h-full bg-background flex flex-col items-center justify-center relative">
-            {/* Instructions positioned above the frame */}
-            <div className="absolute top-16 left-4 right-4 text-center z-10">
+          <div className="w-full h-full bg-background flex items-center justify-center relative">
+            {/* Instructions positioned closer to the frame */}
+            <div className="absolute top-32 left-4 right-4 text-center z-10">
               <p className="text-sm text-foreground font-medium mb-1">Camera Loading...</p>
               <p className="text-xs text-muted-foreground">Please allow camera permissions when prompted</p>
               <p className="text-xs text-muted-foreground">Or use the upload button below</p>
-            </div>
-            
-            {/* Camera icon in the center */}
-            <div className="text-center">
-              <Camera className="h-16 w-16 text-accent mx-auto" />
             </div>
           </div>
         )}
@@ -239,6 +234,12 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
               }`}
               style={{ height: '160px' }}
             >
+              {/* Camera icon centered in frame when camera is not active */}
+              {!isStreamActive && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Camera className="h-16 w-16 text-accent" />
+                </div>
+              )}
               {/* Corner brackets for business card alignment */}
               <div className={`absolute -top-2 -left-2 w-8 h-8 border-t-4 border-l-4 rounded-tl-xl ${
                 qrDetected ? 'border-green-500' : 'border-primary'
