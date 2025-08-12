@@ -31,12 +31,12 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
     
     // Backup activation - force enable after 3 seconds if still not active
     const backupTimer = setTimeout(() => {
-      if (!isStreamActive && videoRef.current?.srcObject) {
-        console.log("Backup camera activation triggered");
+      if (!isStreamActive) {
+        console.log("Backup camera activation triggered - enabling button for upload mode");
         setIsStreamActive(true);
         toast({
           title: "Camera ready!",
-          description: "You can now scan business cards",
+          description: "Button enabled - use upload if camera not working",
         });
       }
     }, 3000);
@@ -46,7 +46,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
       stopCamera();
       stopQRScanner();
     };
-  }, [isStreamActive]);
+  }, []); // Remove dependency to prevent infinite loop
 
   useEffect(() => {
     if (isStreamActive && qrScanningEnabled && videoRef.current) {
@@ -62,6 +62,9 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
       
       // First check if getUserMedia is supported
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.error("getUserMedia not supported");
+        // Still try to activate the button for upload functionality
+        setTimeout(() => setIsStreamActive(true), 1000);
         throw new Error("Camera not supported by this browser");
       }
 
@@ -144,9 +147,13 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
       console.error("Camera access failed:", error);
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       
+      // Enable the button anyway so user can at least use upload functionality
+      console.log("Enabling camera button for upload functionality");
+      setIsStreamActive(true);
+      
       toast({
         title: "Camera access failed",
-        description: `${errorMessage}. Please allow camera permissions or use the upload button instead.`,
+        description: `${errorMessage}. Using upload mode instead.`,
         variant: "destructive"
       });
     }
@@ -218,7 +225,21 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
   };
 
   const capturePhoto = () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    // If no video stream is available, trigger upload instead
+    if (!videoRef.current?.srcObject || !canvasRef.current) {
+      console.log("No video stream available, triggering upload instead");
+      if (onUpload) {
+        onUpload();
+        return;
+      } else {
+        toast({
+          title: "Camera not available",
+          description: "Please use the upload button to select a business card image",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -228,11 +249,16 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
     // Check if video has loaded and has dimensions
     if (video.videoWidth === 0 || video.videoHeight === 0) {
-      toast({
-        title: "Camera not ready",
-        description: "Please wait for the camera to initialize",
-        variant: "destructive"
-      });
+      console.log("Video dimensions not ready, triggering upload instead");
+      if (onUpload) {
+        onUpload();
+      } else {
+        toast({
+          title: "Camera not ready",
+          description: "Please use the upload button instead",
+          variant: "destructive"
+        });
+      }
       return;
     }
 
