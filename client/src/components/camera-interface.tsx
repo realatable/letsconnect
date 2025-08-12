@@ -216,7 +216,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         {!isStreamActive && (
           <div className="w-full h-full bg-background flex items-center justify-center relative">
             {/* Instructions positioned above the frame */}
-            <div className="absolute top-16 left-4 right-4 text-center z-10">
+            <div className="absolute top-20 left-4 right-4 text-center z-10">
               <p className="text-sm text-foreground font-medium mb-1">Camera Loading...</p>
               <p className="text-xs text-muted-foreground">Please allow camera permissions when prompted</p>
               <p className="text-xs text-muted-foreground">Or use the upload button below</p>
