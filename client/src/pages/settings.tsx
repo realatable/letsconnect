@@ -590,7 +590,11 @@ export default function Settings() {
         {/* Save All Settings Button */}
         <div className="sticky bottom-4">
           <Button
-            onClick={handleSubmit}
+            onClick={(e) => {
+              e.preventDefault();
+              console.log("Manual save clicked with data:", formData);
+              saveProfileMutation.mutate(formData);
+            }}
             className="w-full bg-primary hover:bg-primary/80"
             disabled={saveProfileMutation.isPending || balance?.remainingCredits === 0}
           >
