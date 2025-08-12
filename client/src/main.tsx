@@ -30,5 +30,6 @@ try {
   console.log("Main app loaded successfully");
 } catch (error) {
   console.error("Critical error loading main app:", error);
-  rootElement.innerHTML = `<div style="color: red; padding: 20px;">Error: ${error.message}</div>`;
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  rootElement.innerHTML = `<div style="color: red; padding: 20px;">Error: ${errorMessage}</div>`;
 }
