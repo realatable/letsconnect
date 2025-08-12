@@ -64,12 +64,13 @@ if (!rootElement) {
 
 console.log("Let's Connect app initializing...");
 
-// Start with test app to confirm React works
+// React is confirmed working, load main app directly
 try {
-  createRoot(rootElement).render(<TestApp />);
-  console.log("Test app rendered successfully");
-} catch (error) {
-  console.error("Test app failed:", error);
-  // Fallback to direct App render
+  console.log("Loading main App component...");
   createRoot(rootElement).render(<App />);
+  console.log("Main app rendered successfully");
+} catch (error) {
+  console.error("Main app failed:", error);
+  // Fallback to test app for debugging
+  createRoot(rootElement).render(<TestApp />);
 }

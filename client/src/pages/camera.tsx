@@ -279,18 +279,18 @@ export default function Camera() {
       const savedContact = await response.json();
       
       // Invalidate contacts and balance cache
-      queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
       
       toast({
         title: "Contact saved!",
         description: `${savedContact.name || 'Contact'} has been added to your contacts`,
       });
       
-      // Navigate to contacts page
+      // Navigate to contacts page with slight delay for toast visibility
       setTimeout(() => {
         setLocation("/contacts");
-      }, 1500);
+      }, 1000);
       
     } catch (error) {
       console.error("Failed to save contact:", error);
@@ -325,8 +325,13 @@ export default function Camera() {
       const savedContact = await response.json();
       
       // Invalidate contacts and balance cache
-      queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
+      
+      toast({
+        title: "Contact saved!",
+        description: `${savedContact.name || 'Contact'} has been added to your contacts`,
+      });
       
       return savedContact;
       
@@ -497,6 +502,7 @@ export default function Camera() {
         type="file"
         accept="image/*"
         capture="environment"
+        id="file-input"
         onChange={handleFileUpload}
         className="hidden"
       />

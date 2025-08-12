@@ -210,12 +210,12 @@ export default function Settings() {
   };
 
   const handleInputChange = (field: keyof UserProfile, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    const updatedData = { ...formData, [field]: value };
+    setFormData(updatedData);
     
     // Auto-save after input change with debounce
     clearTimeout((window as any).settingsAutoSaveTimer);
     (window as any).settingsAutoSaveTimer = setTimeout(() => {
-      const updatedData = { ...formData, [field]: value };
       console.log("Auto-saving settings:", updatedData);
       saveProfileMutation.mutate(updatedData);
     }, 1000);
