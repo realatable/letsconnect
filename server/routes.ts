@@ -1527,6 +1527,23 @@ ${currentMembers.map(m =>
     }
   });
 
+  // Version endpoint for PWA update checking
+  app.get("/api/version", (_req, res) => {
+    try {
+      const packageJson = require("../package.json");
+      const version = `${packageJson.version}-${Date.now()}`;
+      res.json({ 
+        version,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      res.json({ 
+        version: `1.0.0-${Date.now()}`,
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

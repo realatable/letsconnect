@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import OfflineBanner from "@/components/offline-banner";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { UpdateNotification, useUpdateNotification } from "@/components/UpdateNotification";
 import { useEffect } from "react";
 import { offlineSimulator } from "@/lib/offline-simulator";
 import Home from "@/pages/home";
@@ -42,6 +43,8 @@ function Router() {
 }
 
 function App() {
+  const { showNotification, handleUpdate, handleDismiss } = useUpdateNotification();
+
   useEffect(() => {
     // Initialize subscription on first load
     fetch('/api/subscription').catch(console.error);
@@ -54,6 +57,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <div className="min-h-screen bg-background font-oswald">
+          {showNotification && (
+            <UpdateNotification 
+              onUpdate={handleUpdate}
+              onDismiss={handleDismiss}
+            />
+          )}
           <OfflineBanner />
           <Toaster />
           <Router />
