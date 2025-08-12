@@ -4,11 +4,62 @@ import "./index.css";
 
 console.log("main.tsx loading...");
 
+function TestApp() {
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: '#0d9488',
+      color: 'white',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      textAlign: 'center',
+      padding: '20px'
+    }}>
+      <h1 style={{ fontSize: '32px', marginBottom: '16px' }}>Let's Connect</h1>
+      <p style={{ fontSize: '18px', marginBottom: '24px' }}>Business Card Scanner</p>
+      <p style={{ fontSize: '14px', opacity: 0.8 }}>React is working! Now testing main App...</p>
+      <button 
+        onClick={() => {
+          console.log("Switching to main App...");
+          // Switch to the real App component
+          const rootElement = document.getElementById("root");
+          if (rootElement) {
+            createRoot(rootElement).render(<App />);
+          }
+        }}
+        style={{
+          marginTop: '24px',
+          padding: '16px 24px',
+          background: 'rgba(255,255,255,0.1)',
+          border: '2px solid white',
+          borderRadius: '8px',
+          color: 'white',
+          fontSize: '16px',
+          cursor: 'pointer'
+        }}
+      >
+        Load Main App
+      </button>
+    </div>
+  );
+}
+
 const rootElement = document.getElementById("root");
 if (!rootElement) {
   throw new Error("Root element not found");
 }
 
 console.log("Let's Connect app initializing...");
-createRoot(rootElement).render(<App />);
-console.log("Let's Connect app rendered successfully");
+
+// Start with test app to confirm React works
+try {
+  createRoot(rootElement).render(<TestApp />);
+  console.log("Test app rendered successfully");
+} catch (error) {
+  console.error("Test app failed:", error);
+  // Fallback to direct App render
+  createRoot(rootElement).render(<App />);
+}
