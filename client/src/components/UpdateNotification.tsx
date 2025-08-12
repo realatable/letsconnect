@@ -118,10 +118,16 @@ export function useUpdateNotification() {
     // Check for updates on app start
     checkForUpdates();
     
-    // Periodic version check (every 5 minutes)
-    const interval = setInterval(checkForUpdates, 5 * 60 * 1000);
+    // Disable periodic checks in development mode to prevent constant notifications
+    let interval: NodeJS.Timeout | null = null;
+    if (import.meta.env.PROD) {
+      // Only run periodic checks in production (every 5 minutes)
+      interval = setInterval(checkForUpdates, 5 * 60 * 1000);
+    }
     
-    return () => clearInterval(interval);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, []);
 
   const handleUpdate = () => {

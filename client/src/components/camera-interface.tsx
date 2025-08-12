@@ -15,6 +15,11 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrScannerRef = useRef<QrScanner | null>(null);
   const [isStreamActive, setIsStreamActive] = useState(false);
+  
+  // Debug state changes
+  useEffect(() => {
+    console.log("isStreamActive changed to:", isStreamActive);
+  }, [isStreamActive]);
   const [hasFlash, setHasFlash] = useState(false);
   const [flashEnabled, setFlashEnabled] = useState(false);
   const [qrScanningEnabled, setQrScanningEnabled] = useState(true);
@@ -74,36 +79,47 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         const video = videoRef.current;
         
         const onVideoReady = () => {
-          console.log("Video ready - width:", video.videoWidth, "height:", video.videoHeight);
+          console.log("Video ready check - width:", video.videoWidth, "height:", video.videoHeight, "readyState:", video.readyState);
           if (video.videoWidth > 0 && video.videoHeight > 0) {
             setIsStreamActive(true);
-            console.log("Camera is now active!");
+            console.log("Camera is now ACTIVE! Button should be clickable!");
+            
+            toast({
+              title: "Camera ready!",
+              description: "You can now scan business cards",
+            });
+          } else {
+            console.log("Video not ready yet, dimensions are 0");
           }
         };
         
+        // Set up multiple event listeners to catch when video is ready
         video.onloadedmetadata = onVideoReady;
         video.oncanplay = onVideoReady;
         video.onplaying = onVideoReady;
+        video.onloadeddata = onVideoReady;
         
         try {
           await video.play();
-          // Double check after play starts
+          console.log("Video play started");
+          
+          // Multiple checks with delays to ensure we catch when video becomes ready
           setTimeout(onVideoReady, 100);
+          setTimeout(onVideoReady, 500);
+          setTimeout(onVideoReady, 1000);
         } catch (playError) {
           console.log("Video play error:", playError);
-          // Still try to activate if we have dimensions
-          onVideoReady();
+          // Force activation after play error with delay
+          setTimeout(() => {
+            console.log("Force activating camera after play error");
+            setIsStreamActive(true);
+          }, 1000);
         }
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];
         const capabilities = track.getCapabilities() as any;
         setHasFlash(capabilities.torch === true);
-        
-        toast({
-          title: "Camera ready!",
-          description: "You can now scan business cards",
-        });
       }
     } catch (error) {
       console.error("Camera access failed:", error);
@@ -340,14 +356,17 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
           {/* Golden Capture Button - centered in controls area */}
           <button
-            onClick={capturePhoto}
+            onClick={() => {
+              console.log("Camera button clicked! isStreamActive:", isStreamActive);
+              capturePhoto();
+            }}
             disabled={!isStreamActive}
             className={`w-20 h-20 rounded-full border-4 border-white transition-all duration-200 shadow-xl ${
               isStreamActive 
                 ? 'bg-accent hover:scale-105 active:scale-95 cursor-pointer' 
                 : 'bg-gray-400 opacity-50 cursor-not-allowed'
             }`}
-            title={isStreamActive ? "Take photo" : "Waiting for camera..."}
+            title={isStreamActive ? "Take photo" : `Waiting for camera... (Active: ${isStreamActive})`}
           >
             <div className="w-full h-full rounded-full flex items-center justify-center">
               <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
