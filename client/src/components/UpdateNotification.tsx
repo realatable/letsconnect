@@ -13,21 +13,31 @@ export function UpdateNotification({ onUpdate, onDismiss }: UpdateNotificationPr
   if (!isVisible) return null;
 
   const handleDismiss = () => {
-    console.log("Dismiss button clicked - hiding notification");
+    console.log("Dismiss button clicked - hiding notification and marking version as dismissed");
     setIsVisible(false);
+    
+    // Mark current version as dismissed to prevent re-showing
+    const currentVersion = localStorage.getItem('app-version');
+    if (currentVersion) {
+      localStorage.setItem('dismissed-version', currentVersion);
+      console.log("Marked version as dismissed:", currentVersion);
+    }
+    
     onDismiss();
   };
 
   const handleUpdate = () => {
     console.log("Update button clicked - hiding notification and reloading");
     setIsVisible(false);
-    onUpdate();
     
     // Ensure version is marked as handled to prevent re-showing
     const currentVersion = localStorage.getItem('app-version');
     if (currentVersion) {
       localStorage.setItem('dismissed-version', currentVersion);
+      console.log("Marked version for update:", currentVersion);
     }
+    
+    onUpdate();
   };
 
   return (

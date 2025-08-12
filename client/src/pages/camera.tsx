@@ -250,6 +250,13 @@ export default function Camera() {
 
   const saveContact = async (ocrResult: OCRResult, meetingLocation?: string) => {
     try {
+      console.log("Attempting to save contact:", {
+        ...ocrResult.extractedData,
+        meetingLocation: meetingLocation || undefined,
+        rawOcrData: { text: ocrResult.rawText },
+        ocrConfidence: ocrResult.confidence
+      });
+
       const response = await fetch('/api/contacts', {
         method: 'POST',
         headers: {
@@ -264,7 +271,9 @@ export default function Camera() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to save contact');
+        const errorText = await response.text();
+        console.error("Contact save failed:", response.status, errorText);
+        throw new Error(`Failed to save contact: ${response.status} - ${errorText}`);
       }
 
       const savedContact = await response.json();
@@ -291,6 +300,11 @@ export default function Camera() {
 
   const saveContactDirect = async (contactData: any, meetingLocation?: string) => {
     try {
+      console.log("Attempting to save direct contact:", {
+        ...contactData,
+        meetingLocation: meetingLocation || undefined
+      });
+
       const response = await fetch('/api/contacts', {
         method: 'POST',
         headers: {
@@ -303,7 +317,9 @@ export default function Camera() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to save contact');
+        const errorText = await response.text();
+        console.error("Direct contact save failed:", response.status, errorText);
+        throw new Error(`Failed to save contact: ${response.status} - ${errorText}`);
       }
 
       const savedContact = await response.json();
@@ -475,11 +491,12 @@ export default function Camera() {
 
 
 
-      {/* Hidden file input - no capture attribute to show gallery/file picker */}
+      {/* Hidden file input - optimized for mobile to show camera/gallery options */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        capture="environment"
         onChange={handleFileUpload}
         className="hidden"
       />
