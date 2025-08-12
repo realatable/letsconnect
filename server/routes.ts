@@ -147,10 +147,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/profile", async (req, res) => {
     try {
       const userId = req.session.userId!;
-      const profileData = insertUserProfileSchema.parse(req.body);
-      const profile = await storage.updateUserProfile(userId, profileData);
+      console.log("Profile save request:", req.body);
+      
+      // Remove userId from body if present to avoid conflicts
+      const { userId: _, ...profileData } = req.body;
+      
+      const validatedProfile = insertUserProfileSchema.parse(profileData);
+      const profile = await storage.updateUserProfile(userId, validatedProfile);
+      console.log("Profile saved successfully:", profile);
+      
       res.json(profile);
     } catch (error) {
+      console.error("Profile save error:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: "Invalid profile data", details: error.errors });
       } else {

@@ -125,9 +125,11 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
       toast({ title: "Settings saved successfully!" });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Profile save error:", error);
       toast({ 
         title: "Failed to save settings", 
+        description: error.response?.data?.details ? `Validation error: ${error.response.data.details.map((d: any) => d.message).join(', ')}` : "Please check your input and try again",
         variant: "destructive" 
       });
     }

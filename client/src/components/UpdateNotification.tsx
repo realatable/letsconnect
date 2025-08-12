@@ -19,9 +19,15 @@ export function UpdateNotification({ onUpdate, onDismiss }: UpdateNotificationPr
   };
 
   const handleUpdate = () => {
-    console.log("Update button clicked - hiding notification");
+    console.log("Update button clicked - hiding notification and reloading");
     setIsVisible(false);
     onUpdate();
+    
+    // Ensure version is marked as handled to prevent re-showing
+    const currentVersion = localStorage.getItem('app-version');
+    if (currentVersion) {
+      localStorage.setItem('dismissed-version', currentVersion);
+    }
   };
 
   return (
