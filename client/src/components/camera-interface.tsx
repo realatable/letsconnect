@@ -28,11 +28,25 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
 
   useEffect(() => {
     startCamera();
+    
+    // Backup activation - force enable after 3 seconds if still not active
+    const backupTimer = setTimeout(() => {
+      if (!isStreamActive && videoRef.current?.srcObject) {
+        console.log("Backup camera activation triggered");
+        setIsStreamActive(true);
+        toast({
+          title: "Camera ready!",
+          description: "You can now scan business cards",
+        });
+      }
+    }, 3000);
+    
     return () => {
+      clearTimeout(backupTimer);
       stopCamera();
       stopQRScanner();
     };
-  }, []);
+  }, [isStreamActive]);
 
   useEffect(() => {
     if (isStreamActive && qrScanningEnabled && videoRef.current) {
@@ -113,6 +127,11 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
           setTimeout(() => {
             console.log("Force activating camera after play error");
             setIsStreamActive(true);
+            
+            toast({
+              title: "Camera ready!",
+              description: "You can now scan business cards",
+            });
           }, 1000);
         }
 

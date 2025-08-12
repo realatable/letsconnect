@@ -13,11 +13,13 @@ export function UpdateNotification({ onUpdate, onDismiss }: UpdateNotificationPr
   if (!isVisible) return null;
 
   const handleDismiss = () => {
+    console.log("Dismiss button clicked - hiding notification");
     setIsVisible(false);
     onDismiss();
   };
 
   const handleUpdate = () => {
+    console.log("Update button clicked - hiding notification");
     setIsVisible(false);
     onUpdate();
   };
@@ -115,13 +117,13 @@ export function useUpdateNotification() {
       }
     };
 
-    // Check for updates on app start
-    checkForUpdates();
-    
-    // Disable periodic checks in development mode to prevent constant notifications
+    // Only check for updates in production mode
     let interval: NodeJS.Timeout | null = null;
     if (import.meta.env.PROD) {
-      // Only run periodic checks in production (every 5 minutes)
+      // Check for updates on app start
+      checkForUpdates();
+      
+      // Periodic version check (every 5 minutes) only in production
       interval = setInterval(checkForUpdates, 5 * 60 * 1000);
     }
     
