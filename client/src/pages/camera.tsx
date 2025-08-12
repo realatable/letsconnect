@@ -475,12 +475,11 @@ export default function Camera() {
 
 
 
-      {/* Hidden file input */}
+      {/* Hidden file input - no capture attribute to show gallery/file picker */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={handleFileUpload}
         className="hidden"
       />
