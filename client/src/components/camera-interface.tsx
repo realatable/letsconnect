@@ -70,14 +70,30 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
         console.log("Camera stream received, starting video...");
         videoRef.current.srcObject = stream;
         
-        // Wait for the video to be ready
-        videoRef.current.onloadedmetadata = () => {
-          console.log("Video metadata loaded");
-          setIsStreamActive(true);
-          console.log("Camera is now active!");
+        // Wait for the video to be ready and ensure it starts playing
+        const video = videoRef.current;
+        
+        const onVideoReady = () => {
+          console.log("Video ready - width:", video.videoWidth, "height:", video.videoHeight);
+          if (video.videoWidth > 0 && video.videoHeight > 0) {
+            setIsStreamActive(true);
+            console.log("Camera is now active!");
+          }
         };
         
-        await videoRef.current.play();
+        video.onloadedmetadata = onVideoReady;
+        video.oncanplay = onVideoReady;
+        video.onplaying = onVideoReady;
+        
+        try {
+          await video.play();
+          // Double check after play starts
+          setTimeout(onVideoReady, 100);
+        } catch (playError) {
+          console.log("Video play error:", playError);
+          // Still try to activate if we have dimensions
+          onVideoReady();
+        }
 
         // Check if device has flash
         const track = stream.getVideoTracks()[0];

@@ -100,8 +100,12 @@ export function useUpdateNotification() {
           const currentVersion = localStorage.getItem('app-version');
           
           if (currentVersion && currentVersion !== version) {
-            setUpdateAvailable(true);
-            setShowNotification(true);
+            // Only show notification if we haven't already dismissed it for this version
+            const dismissedVersion = localStorage.getItem('dismissed-version');
+            if (dismissedVersion !== version) {
+              setUpdateAvailable(true);
+              setShowNotification(true);
+            }
           }
           
           localStorage.setItem('app-version', version);
@@ -121,6 +125,10 @@ export function useUpdateNotification() {
   }, []);
 
   const handleUpdate = () => {
+    // Immediately hide notification to prevent re-showing
+    setShowNotification(false);
+    setUpdateAvailable(false);
+    
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.ready.then(registration => {
         if (registration.waiting) {
@@ -131,12 +139,19 @@ export function useUpdateNotification() {
     }
     
     // Force reload to get the latest version
-    window.location.reload();
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
   };
 
   const handleDismiss = () => {
     setShowNotification(false);
     setUpdateAvailable(false);
+    // Remember that we dismissed this version
+    const currentVersion = localStorage.getItem('app-version');
+    if (currentVersion) {
+      localStorage.setItem('dismissed-version', currentVersion);
+    }
   };
 
   return {
