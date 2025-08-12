@@ -29,13 +29,13 @@ export interface IStorage {
   
   // User Profiles
   getUserProfile(userId: number): Promise<UserProfile | undefined>;
-  createUserProfile(profile: InsertUserProfile): Promise<UserProfile>;
+  createUserProfile(profile: InsertUserProfile & { userId: number }): Promise<UserProfile>;
   updateUserProfile(userId: number, profile: Partial<InsertUserProfile>): Promise<UserProfile>;
   
   // Contacts
   getContacts(userId: number, searchQuery?: string): Promise<Contact[]>;
   getContact(userId: number, id: number): Promise<Contact | undefined>;
-  createContact(contact: InsertContact): Promise<Contact>;
+  createContact(contact: InsertContact & { userId: number }): Promise<Contact>;
   updateContact(userId: number, id: number, contact: Partial<InsertContact>): Promise<Contact>;
   deleteContact(userId: number, id: number): Promise<void>;
   
@@ -110,7 +110,7 @@ export class DatabaseStorage implements IStorage {
     return profile || undefined;
   }
 
-  async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
+  async createUserProfile(profile: InsertUserProfile & { userId: number }): Promise<UserProfile> {
     const [newProfile] = await db
       .insert(userProfiles)
       .values(profile)
@@ -128,7 +128,7 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return updated;
     } else {
-      return this.createUserProfile({ ...profile, userId } as InsertUserProfile);
+      return this.createUserProfile({ ...profile, userId });
     }
   }
 
@@ -169,7 +169,7 @@ export class DatabaseStorage implements IStorage {
     return contact || undefined;
   }
 
-  async createContact(contact: InsertContact): Promise<Contact> {
+  async createContact(contact: InsertContact & { userId: number }): Promise<Contact> {
     const [newContact] = await db
       .insert(contacts)
       .values(contact)

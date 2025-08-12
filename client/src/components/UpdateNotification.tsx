@@ -18,6 +18,7 @@ export function UpdateNotification({ onUpdate, onDismiss }: UpdateNotificationPr
   };
 
   const handleUpdate = () => {
+    setIsVisible(false);
     onUpdate();
   };
 
@@ -135,7 +136,7 @@ export function useUpdateNotification() {
 
   const handleDismiss = () => {
     setShowNotification(false);
-    // Don't reset updateAvailable, so we can show it again later if needed
+    setUpdateAvailable(false);
   };
 
   return {
