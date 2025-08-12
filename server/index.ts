@@ -19,6 +19,16 @@ app.use(compression({
   }
 }));
 
+// Add cache busting headers for JavaScript bundles to prevent blank page issues
+app.use('/assets', (req, res, next) => {
+  if (req.url.endsWith('.js') || req.url.endsWith('.css')) {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
+  next();
+});
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 
