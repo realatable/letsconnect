@@ -13,13 +13,14 @@ export const userProfiles = pgTable("user_profiles", {
   userId: integer("user_id").notNull().references(() => users.id),
   fullName: text("full_name"),
   email: text("email"),
-  jobTitle: text("job_title"),
+  title: text("title"),
   company: text("company"),
-  phoneNumber: text("phone_number"),
-  websiteUrl: text("website_url"),
-  linkedinUrl: text("linkedin_url"),
-  emailTemplate: text("email_template"),
+  phone: text("phone"),
+  website: text("website"),
+  linkedin: text("linkedin"),
+  leadMagnetUrl: text("lead_magnet_url"),
   leadMagnetFile: text("lead_magnet_file"), // Store file path or URL to uploaded file
+  bookMeetingUrl: text("book_meeting_url"),
   profileImage: text("profile_image"), // Store profile image file path
   autoSave: boolean("auto_save").default(true), // App setting: Auto-save scanned contacts
   highQualityOCR: boolean("high_quality_ocr").default(true), // App setting: High-quality OCR processing
@@ -101,14 +102,15 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });
 
 export const insertContactSchema = createInsertSchema(contacts).omit({
   id: true,
-  scanDate: true,
   userId: true,
+  scanDate: true,
 });
 
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({

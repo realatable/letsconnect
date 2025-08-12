@@ -64,14 +64,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: user.id,
           fullName: '',
           email: '',
-          jobTitle: '',
+          title: '',
           company: '',
-          phoneNumber: '',
-          websiteUrl: '',
-          linkedinUrl: '',
-          emailTemplate: 'Hi {name},\n\nIt was great meeting you at {meetingLocation}! I wanted to follow up on our conversation.\n\n{quote}\n\nI look forward to staying in touch.\n\nBest regards,\n{senderName}',
-          leadMagnetFile: null,
-          profileImage: null
+          phone: '',
+          website: '',
+          linkedin: '',
+          leadMagnetUrl: '',
+          leadMagnetFile: '',
+          bookMeetingUrl: ''
         });
         
         // Create default subscription with 10 free credits
@@ -517,7 +517,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "No credits remaining. Purchase more credits to continue scanning." });
       }
       
-      const contact = await storage.createContact({ ...contactData, userId });
+      const contactWithUserId = { ...contactData, userId };
+      const contact = await storage.createContact(contactWithUserId);
       await storage.incrementScanCount(userId);
       
       // Check if auto-reload should trigger after creating contact
