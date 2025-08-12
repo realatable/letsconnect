@@ -30,8 +30,91 @@
     <link rel="shortcut icon" href="/icon.svg" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="
+        min-height: 100vh;
+        background: #0d9488;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, sans-serif;
+        text-align: center;
+      ">
+        <h1 style="font-size: 24px; margin-bottom: 16px;">Let's Connect</h1>
+        <p style="font-size: 14px; opacity: 0.8;">Loading JavaScript...</p>
+        <div style="
+          width: 32px;
+          height: 32px;
+          border: 3px solid rgba(255,255,255,0.3);
+          border-top: 3px solid white;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          margin: 20px 0;
+        "></div>
+      </div>
+      <style>
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      </style>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
+    
+    <!-- Inline JavaScript fallback for debugging -->
+    <script>
+      console.log('Inline script executing...');
+      
+      // Clear loading screen when JavaScript loads
+      setTimeout(() => {
+        const root = document.getElementById('root');
+        if (root && root.innerHTML.includes('Loading JavaScript')) {
+          root.innerHTML = `
+            <div style="
+              min-height: 100vh;
+              background: #dc2626;
+              color: white;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              font-family: system-ui;
+              text-align: center;
+              padding: 20px;
+            ">
+              <h1 style="font-size: 24px; margin-bottom: 16px;">Let's Connect</h1>
+              <p style="font-size: 16px; margin-bottom: 16px;">JavaScript loading issue detected</p>
+              <p style="font-size: 14px; opacity: 0.8;">The main React app failed to initialize</p>
+              <button onclick="window.location.reload()" style="
+                background: rgba(255,255,255,0.2);
+                border: 2px solid white;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 6px;
+                margin-top: 20px;
+                cursor: pointer;
+              ">
+                Refresh Page
+              </button>
+            </div>
+          `;
+        }
+      }, 3000);
+      
+      // Test module loading
+      if (!window.navigator.serviceWorker) {
+        console.log('Service worker not supported');
+      }
+      
+      // Test if ES modules are supported
+      if (typeof import === 'undefined') {
+        console.error('ES modules not supported');
+      } else {
+        console.log('ES modules supported');
+      }
+    </script>
     
     <!-- PWA Service Worker Registration -->
     <script>
