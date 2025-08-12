@@ -392,7 +392,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
                 size="sm"
                 className="bg-black/50 text-white hover:bg-black/70 p-4 rounded-full"
                 onClick={onUpload}
-                title="Upload from Photo Library"
+                title="Upload Business Card Image"
               >
                 <Upload className="h-5 w-5" />
               </Button>
