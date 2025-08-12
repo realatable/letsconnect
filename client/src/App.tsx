@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import OfflineBanner from "@/components/offline-banner";
 import { InstallPrompt } from "@/components/InstallPrompt";
-import { UpdateNotification, useUpdateNotification } from "@/components/UpdateNotification";
+// import { UpdateNotification, useUpdateNotification } from "@/components/UpdateNotification";
 import { useEffect } from "react";
 import { offlineSimulator } from "@/lib/offline-simulator";
 
@@ -47,15 +47,10 @@ function Router() {
 function App() {
   console.log("App component rendering...");
   
-  let updateHook;
-  try {
-    updateHook = useUpdateNotification();
-  } catch (error) {
-    console.error("Update notification hook error:", error);
-    updateHook = { showNotification: false, handleUpdate: () => {}, handleDismiss: () => {} };
-  }
-  
-  const { showNotification, handleUpdate, handleDismiss } = updateHook;
+  // Disable update notifications for now to prevent initialization issues
+  const showNotification = false;
+  const handleUpdate = () => {};
+  const handleDismiss = () => {};
 
   useEffect(() => {
     console.log("App component mounted");
@@ -80,12 +75,6 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <div className="min-h-screen bg-background font-oswald">
-          {showNotification && (
-            <UpdateNotification 
-              onUpdate={handleUpdate}
-              onDismiss={handleDismiss}
-            />
-          )}
           <OfflineBanner />
           <Toaster />
           <Router />

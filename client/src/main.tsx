@@ -11,8 +11,6 @@ if (root && root.innerHTML.includes('Loading JavaScript')) {
   root.innerHTML = '<div id="react-root"></div>';
 }
 
-
-
 let rootElement = document.getElementById("react-root") || document.getElementById("root");
 if (!rootElement) {
   console.error("No root element found, creating one");
@@ -23,13 +21,7 @@ if (!rootElement) {
 
 console.log("Let's Connect app initializing...");
 
-// Load main app directly - no test screen
-try {
-  console.log("Starting main App component...");
-  createRoot(rootElement).render(<App />);
-  console.log("Main app loaded successfully");
-} catch (error) {
-  console.error("Critical error loading main app:", error);
-  const errorMessage = error instanceof Error ? error.message : String(error);
-  rootElement.innerHTML = `<div style="color: red; padding: 20px;">Error: ${errorMessage}</div>`;
-}
+// Initialize the main app
+console.log("Starting main App component...");
+createRoot(rootElement).render(<App />);
+console.log("Main app loaded successfully");
