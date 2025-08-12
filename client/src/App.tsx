@@ -45,15 +45,36 @@ function Router() {
 }
 
 function App() {
-  const { showNotification, handleUpdate, handleDismiss } = useUpdateNotification();
+  console.log("App component rendering...");
+  
+  let updateHook;
+  try {
+    updateHook = useUpdateNotification();
+  } catch (error) {
+    console.error("Update notification hook error:", error);
+    updateHook = { showNotification: false, handleUpdate: () => {}, handleDismiss: () => {} };
+  }
+  
+  const { showNotification, handleUpdate, handleDismiss } = updateHook;
 
   useEffect(() => {
+    console.log("App component mounted");
+    
     // Initialize subscription on first load
-    fetch('/api/subscription').catch(console.error);
+    fetch('/api/subscription').catch(error => {
+      console.error('Subscription initialization error:', error);
+    });
     
     // Initialize offline simulator for demo purposes
-    (window as any).offlineSimulator = offlineSimulator;
+    try {
+      (window as any).offlineSimulator = offlineSimulator;
+      console.log("Offline simulator initialized");
+    } catch (error) {
+      console.error('Offline simulator initialization error:', error);
+    }
   }, []);
+
+  console.log("App component returning JSX...");
 
   return (
     <QueryClientProvider client={queryClient}>
