@@ -200,7 +200,7 @@ export default function ProfileAvatar({
           id="camera-input"
           type="file"
           accept="image/*"
-          capture="environment"
+
           className="hidden"
           onChange={handleFileSelect}
           disabled={isUploading}
