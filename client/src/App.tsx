@@ -55,17 +55,17 @@ function App() {
   useEffect(() => {
     console.log("App component mounted");
     
-    // Initialize subscription on first load
+    // Initialize subscription on first load with better error handling
     fetch('/api/subscription').catch(error => {
-      console.error('Subscription initialization error:', error);
+      console.warn('Subscription initialization warning (non-critical):', error);
     });
     
-    // Initialize offline simulator for demo purposes
+    // Initialize offline simulator for demo purposes with error containment
     try {
       (window as any).offlineSimulator = offlineSimulator;
       console.log("Offline simulator initialized");
     } catch (error) {
-      console.error('Offline simulator initialization error:', error);
+      console.warn('Offline simulator initialization warning (non-critical):', error);
     }
   }, []);
 

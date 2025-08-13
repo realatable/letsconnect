@@ -1,4 +1,5 @@
-const CACHE_NAME = 'lets-connect-v1.0.0-1754975924';
+// Production-safe service worker for Let's Connect Business Card Scanner
+const CACHE_NAME = 'lets-connect-v2.1.0';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -7,100 +8,71 @@ const urlsToCache = [
 ];
 
 // Install event - cache essential resources
-self.addEventListener('install', (event) => {
-  console.log('Service Worker: Install event');
+self.addEventListener('install', function(event) {
+  console.log('Service Worker installing');
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('Service Worker: Caching essential files');
-        return cache.addAll(urlsToCache);
+      .then(function(cache) {
+        console.log('Opened cache');
+        return cache.addAll(urlsToCache.filter(url => url !== '/'));
       })
-      .catch((error) => {
-        console.error('Service Worker: Error during install', error);
+      .catch(function(error) {
+        console.warn('Cache installation failed (non-critical):', error);
       })
   );
-  // Skip waiting to immediately activate the new service worker
+  // Force the waiting service worker to become the active service worker
   self.skipWaiting();
 });
 
-// Activate event - clean up old caches
-self.addEventListener('activate', (event) => {
-  console.log('Service Worker: Activate event');
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('Service Worker: Deleting old cache', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-  // Take control of all clients immediately
-  self.clients.claim();
-});
-
-// Fetch event - serve from cache, fallback to network
-self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
-  if (event.request.method !== 'GET') {
-    return;
-  }
-
-  // Skip cross-origin requests
-  if (!event.request.url.startsWith(self.location.origin)) {
+// Fetch event - serve from cache when possible, network when necessary
+self.addEventListener('fetch', function(event) {
+  // Skip non-GET requests and non-HTTP(S) schemes
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
     return;
   }
 
   event.respondWith(
     caches.match(event.request)
-      .then((response) => {
+      .then(function(response) {
         // Return cached version if available
         if (response) {
-          console.log('Service Worker: Serving from cache', event.request.url);
           return response;
         }
-
+        
         // Fetch from network
-        console.log('Service Worker: Fetching from network', event.request.url);
-        return fetch(event.request)
-          .then((response) => {
-            // Don't cache non-successful responses
-            if (!response || response.status !== 200 || response.type !== 'basic') {
-              return response;
-            }
-
-            // Clone the response
-            const responseToCache = response.clone();
-
-            // Add to cache for future requests
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(event.request, responseToCache);
-              });
-
-            return response;
-          })
-          .catch((error) => {
-            console.error('Service Worker: Fetch failed', event.request.url, error);
-            
-            // Return offline page for navigation requests
-            if (event.request.mode === 'navigate') {
-              return caches.match('/');
-            }
-            
-            throw error;
-          });
+        return fetch(event.request).catch(function(error) {
+          console.warn('Network fetch failed (non-critical):', error);
+          // Return a basic offline page for navigation requests
+          if (event.request.mode === 'navigate') {
+            return new Response('App temporarily unavailable. Please refresh.', {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: {'Content-Type': 'text/plain'}
+            });
+          }
+        });
       })
   );
 });
 
-// Listen for skip waiting message
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    console.log('Service Worker: Skip waiting message received');
-    self.skipWaiting();
-  }
+// Activate event - clean up old caches
+self.addEventListener('activate', function(event) {
+  console.log('Service Worker activating');
+  event.waitUntil(
+    caches.keys().then(function(cacheNames) {
+      return Promise.all(
+        cacheNames.map(function(cacheName) {
+          if (cacheName !== CACHE_NAME) {
+            console.log('Deleting old cache:', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    }).catch(function(error) {
+      console.warn('Cache cleanup failed (non-critical):', error);
+    })
+  );
+  
+  // Ensure the service worker takes control immediately
+  return self.clients.claim();
 });
