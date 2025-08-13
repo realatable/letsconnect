@@ -113,13 +113,36 @@ export default function Settings() {
 
   const saveProfileMutation = useMutation({
     mutationFn: async (profileData: UserProfile) => {
+      console.log("Saving profile data:", profileData);
+      
+      // Ensure all string fields are properly formatted
+      const cleanedData = Object.fromEntries(
+        Object.entries(profileData).map(([key, value]) => [
+          key, 
+          typeof value === 'string' ? value.trim() : value
+        ])
+      );
+      
       const response = await fetch('/api/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profileData),
+        body: JSON.stringify(cleanedData),
       });
-      if (!response.ok) throw new Error('Failed to save profile');
-      return response.json();
+      
+      const responseText = await response.text();
+      console.log("Profile save response:", response.status, responseText);
+      
+      if (!response.ok) {
+        let errorData;
+        try {
+          errorData = JSON.parse(responseText);
+        } catch {
+          errorData = { error: responseText };
+        }
+        throw new Error(errorData.error || 'Failed to save profile');
+      }
+      
+      return JSON.parse(responseText);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });

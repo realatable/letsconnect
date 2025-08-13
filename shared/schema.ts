@@ -105,6 +105,17 @@ export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({
   userId: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  fullName: z.string().optional(),
+  email: z.string().email().optional().or(z.literal('')),
+  title: z.string().optional(),
+  company: z.string().optional(),
+  phone: z.string().optional(),
+  website: z.string().optional(),
+  linkedin: z.string().optional(),
+  leadMagnetUrl: z.string().optional(),
+  leadMagnetFile: z.string().optional(),
+  bookMeetingUrl: z.string().optional(),
 });
 
 export const insertContactSchema = createInsertSchema(contacts).omit({

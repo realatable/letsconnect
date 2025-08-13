@@ -548,8 +548,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(contact);
     } catch (error) {
+      console.error("Contact creation error:", error);
       if (error instanceof z.ZodError) {
-        res.status(400).json({ error: "Invalid contact data", details: error.errors });
+        console.error("Validation errors:", error.errors);
+        res.status(400).json({ 
+          error: "Invalid contact data", 
+          details: error.errors.map(err => ({ field: err.path.join('.'), message: err.message }))
+        });
       } else {
         res.status(500).json({ error: "Failed to create contact" });
       }

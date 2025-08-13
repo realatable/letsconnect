@@ -496,14 +496,15 @@ export default function Camera() {
 
 
 
-      {/* Hidden file input - optimized for mobile file selector */}
+      {/* File input configured for gallery/file picker only */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
         id="file-input"
         onChange={handleFileUpload}
-        className="hidden"
+        style={{ display: 'none' }}
+        multiple={false}
       />
 
       {/* Meeting Location Dialog */}
