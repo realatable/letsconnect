@@ -25,7 +25,7 @@ grep -r "capture.*environment" dist/ # ✓ NOT FOUND - proves fix applied
 - **Both deployments**: Successful builds, green confirmation, NO production changes
 
 ### 4. Technical Details
-- **Project URL**: https://letsconnect.replit.app
+- **Project URL**: https://lets-connect.replit.app
 - **Repl**: Business Card Scanner PWA
 - **Issue**: Deployment system serving stale cached assets despite new builds
 - **Service Worker**: Updated cache name to force refresh - still not working in production
