@@ -127,9 +127,28 @@ export default function Settings() {
     },
     onError: (error: any) => {
       console.error("Profile save error:", error);
+      
+      let errorMessage = "Please check your input and try again";
+      
+      try {
+        if (error.response?.data?.details) {
+          if (Array.isArray(error.response.data.details)) {
+            errorMessage = `Validation error: ${error.response.data.details.map((d: any) => d.message || d.field).join(', ')}`;
+          } else {
+            errorMessage = error.response.data.details;
+          }
+        } else if (error.response?.data?.error) {
+          errorMessage = error.response.data.error;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+      } catch (parseError) {
+        console.warn("Error parsing error response:", parseError);
+      }
+      
       toast({ 
         title: "Failed to save settings", 
-        description: error.response?.data?.details ? `Validation error: ${error.response.data.details.map((d: any) => d.message).join(', ')}` : "Please check your input and try again",
+        description: errorMessage,
         variant: "destructive" 
       });
     }

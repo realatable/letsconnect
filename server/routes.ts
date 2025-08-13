@@ -152,15 +152,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Remove userId from body if present to avoid conflicts
       const { userId: _, ...profileData } = req.body;
       
+      // Validate profile data with proper error handling
       const validatedProfile = insertUserProfileSchema.parse(profileData);
-      const profile = await storage.updateUserProfile(userId, validatedProfile);
-      console.log("Profile saved successfully:", profile);
+      const savedProfile = await storage.updateUserProfile(userId, validatedProfile);
+      console.log("Profile saved successfully:", savedProfile);
       
-      res.json(profile);
+      res.json(savedProfile);
     } catch (error) {
       console.error("Profile save error:", error);
       if (error instanceof z.ZodError) {
-        res.status(400).json({ error: "Invalid profile data", details: error.errors });
+        res.status(400).json({ 
+          error: "Invalid profile data", 
+          details: error.errors.map(err => ({ field: err.path.join('.'), message: err.message }))
+        });
       } else {
         res.status(500).json({ error: "Failed to save profile" });
       }
@@ -526,7 +530,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const contactWithUserId = { ...contactData, userId };
+      console.log("Creating contact with data:", contactWithUserId);
+      
       const contact = await storage.createContact(contactWithUserId);
+      console.log("Contact created successfully:", contact);
+      
       await storage.incrementScanCount(userId);
       
       // Check if auto-reload should trigger after creating contact

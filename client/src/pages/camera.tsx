@@ -496,12 +496,11 @@ export default function Camera() {
 
 
 
-      {/* Hidden file input - optimized for mobile to show camera/gallery options */}
+      {/* Hidden file input - optimized for mobile file selector */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         id="file-input"
         onChange={handleFileUpload}
         className="hidden"
