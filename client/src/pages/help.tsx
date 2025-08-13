@@ -473,7 +473,6 @@ export default function Help() {
                     id="screenshot-input"
                     type="file"
                     accept="image/*"
-
                     onChange={handleFileSelect}
                     className="hidden"
                   />

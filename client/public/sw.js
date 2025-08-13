@@ -1,5 +1,5 @@
 // Production-safe service worker for Let's Connect Business Card Scanner
-const CACHE_NAME = 'lets-connect-v2.1.0';
+const CACHE_NAME = 'lets-connect-v2.1.1-deploy-fix';
 const urlsToCache = [
   '/',
   '/manifest.json',
