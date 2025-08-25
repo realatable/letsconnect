@@ -1,4 +1,5 @@
 import { google } from 'googleapis';
+import sgMail from '@sendgrid/mail';
 import { storage } from './storage';
 import type { EmailAccount } from '@shared/schema';
 
@@ -49,7 +50,7 @@ export class EmailService {
 
 
   // Handle OAuth callbacks
-  async handleGoogleCallback(code: string): Promise<EmailAccount> {
+  async handleGoogleCallback(code: string, userId: number): Promise<EmailAccount> {
     console.log('Processing Google OAuth callback with code:', code.substring(0, 20) + '...');
     const oauth2Client = this.getGmailOAuth2Client();
     
@@ -75,6 +76,7 @@ export class EmailService {
       
       // Store in database
       const emailAccount = await storage.createEmailAccount({
+        userId,
         provider: 'gmail',
         email: userInfo.email!,
         accessToken: tokens.access_token!,
@@ -144,8 +146,8 @@ export class EmailService {
   }
 
   // Main send method
-  async sendEmail(emailContent: EmailContent): Promise<{ success: boolean; method: string; url?: string }> {
-    const activeAccount = await storage.getActiveEmailAccount();
+  async sendEmail(emailContent: EmailContent, userId: number): Promise<{ success: boolean; method: string; url?: string }> {
+    const activeAccount = await storage.getActiveEmailAccount(userId);
     
     if (activeAccount && activeAccount.provider === 'gmail') {
       const success = await this.sendViaGmail(emailContent, activeAccount);
@@ -216,7 +218,7 @@ export class EmailService {
     return Buffer.from(message.join('\r\n')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   }
 
-  // Send support email (simplified version that uses Gmail if available)
+  // Send support email using SendGrid (independent of user Gmail connections)
   async sendSupportEmail(params: {
     to: string;
     subject: string;
@@ -224,41 +226,9 @@ export class EmailService {
     attachmentPath?: string;
   }): Promise<void> {
     try {
-      // Try to get an active email account
-      const activeAccount = await storage.getActiveEmailAccount();
-      
-      if (activeAccount && activeAccount.provider === 'gmail') {
-        // Prepare attachments if screenshot provided
-        let attachments;
-        if (params.attachmentPath) {
-          try {
-            const fs = await import('fs');
-            const fileBuffer = fs.readFileSync(params.attachmentPath);
-            const base64Content = fileBuffer.toString('base64');
-            
-            attachments = [{
-              filename: params.attachmentPath.split('/').pop() || 'screenshot.jpg',
-              content: base64Content,
-              path: params.attachmentPath
-            }];
-          } catch (error) {
-            console.error('Error reading attachment file:', error);
-            // Continue without attachment if file can't be read
-          }
-        }
-
-        // Send via Gmail API
-        const emailContent: EmailContent = {
-          to: params.to,
-          subject: params.subject,
-          body: `<pre>${params.content}</pre>`, // Use pre tag to preserve formatting
-          attachments
-        };
-
-        await this.sendEmail(emailContent);
-      } else {
-        // For now, just log the support request since we don't have SendGrid
-        console.log('=== SUPPORT REQUEST ===');
+      // Check if SendGrid API key is available
+      if (!process.env.SENDGRID_API_KEY) {
+        console.log('=== SUPPORT REQUEST (NO SENDGRID) ===');
         console.log(`To: ${params.to}`);
         console.log(`Subject: ${params.subject}`);
         console.log(`Content: ${params.content}`);
@@ -266,14 +236,59 @@ export class EmailService {
           console.log(`Attachment: ${params.attachmentPath}`);
         }
         console.log('========================');
-        
-        // In a real deployment, this would integrate with a service like SendGrid
-        // For development, we'll just log it
+        return;
       }
+
+      // Set SendGrid API key
+      sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+
+      // Prepare email data
+      const emailData: any = {
+        to: params.to,
+        from: {
+          email: 'support@realatable.io',
+          name: 'Realatable Support'
+        },
+        subject: params.subject,
+        html: `<pre style="font-family: monospace; white-space: pre-wrap;">${params.content}</pre>`,
+        text: params.content // Plain text fallback
+      };
+
+      // Add attachment if provided
+      if (params.attachmentPath) {
+        try {
+          const fs = await import('fs');
+          const fileBuffer = fs.readFileSync(params.attachmentPath);
+          const base64Content = fileBuffer.toString('base64');
+          const filename = params.attachmentPath.split('/').pop() || 'screenshot.jpg';
+          
+          emailData.attachments = [{
+            content: base64Content,
+            filename: filename,
+            type: filename.endsWith('.png') ? 'image/png' : 'image/jpeg',
+            disposition: 'attachment'
+          }];
+        } catch (error) {
+          console.error('Error reading attachment file:', error);
+          // Continue without attachment if file can't be read
+        }
+      }
+
+      // Send email via SendGrid
+      await sgMail.send(emailData);
+      console.log(`Support email sent successfully to ${params.to}`);
+      
     } catch (error) {
       console.error('Support email error:', error);
-      // Don't throw error to avoid breaking the support form
-      // Just log it and continue
+      // Log the request even if sending fails
+      console.log('=== SUPPORT REQUEST (SEND FAILED) ===');
+      console.log(`To: ${params.to}`);
+      console.log(`Subject: ${params.subject}`);
+      console.log(`Content: ${params.content}`);
+      if (params.attachmentPath) {
+        console.log(`Attachment: ${params.attachmentPath}`);
+      }
+      console.log('========================');
     }
   }
 }

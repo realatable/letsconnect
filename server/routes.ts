@@ -680,7 +680,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         `);
       }
       
-      await emailService.handleGoogleCallback(code as string);
+      const userId = req.session.userId!;
+      await emailService.handleGoogleCallback(code as string, userId);
       res.send(`
         <html>
           <body>
@@ -815,7 +816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       
       // Send email using OAuth or mailto fallback
-      const result = await emailService.sendEmail(emailContent);
+      const result = await emailService.sendEmail(emailContent, userId);
       
       if (result.method === 'mailto') {
         // Provide attachment details for manual attachment
