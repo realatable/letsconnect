@@ -1,5 +1,8 @@
 import { google } from 'googleapis';
 import { storage } from './storage';
+import { db } from './db';
+import { emailAccounts } from '@shared/schema';
+import { eq } from 'drizzle-orm';
 import type { EmailAccount } from '@shared/schema';
 
 interface EmailContent {
@@ -217,7 +220,7 @@ export class EmailService {
     return Buffer.from(message.join('\r\n')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   }
 
-  // Send support email using any available Gmail account or log for manual processing
+  // Send support email using connected Gmail account
   async sendSupportEmail(params: {
     to: string;
     subject: string;
@@ -235,11 +238,67 @@ export class EmailService {
       }
       console.log('========================');
 
-      // For now, indicate that support emails need manual setup
-      console.log('To enable automatic support email delivery, connect a dedicated Gmail account in Settings.');
+      // Try to send via any connected Gmail account
+      // We'll look for any user with a connected Gmail account since this is for support
+      const allAccounts = await this.findAnyConnectedGmailAccount();
+      
+      if (allAccounts && allAccounts.length > 0) {
+        const supportAccount = allAccounts[0];
+        console.log(`Found Gmail account for support emails: ${supportAccount.email}`);
+        
+        // Prepare attachments if screenshot provided
+        let attachments;
+        if (params.attachmentPath) {
+          try {
+            const fs = await import('fs');
+            const fileBuffer = fs.readFileSync(params.attachmentPath);
+            const base64Content = fileBuffer.toString('base64');
+            
+            attachments = [{
+              filename: params.attachmentPath.split('/').pop() || 'screenshot.jpg',
+              content: base64Content,
+              path: params.attachmentPath
+            }];
+          } catch (error) {
+            console.error('Error reading attachment file:', error);
+          }
+        }
+
+        // Send email via Gmail
+        const emailContent: EmailContent = {
+          to: params.to,
+          subject: params.subject,
+          body: `<pre style="font-family: monospace; white-space: pre-wrap;">${params.content}</pre>`,
+          attachments
+        };
+
+        const success = await this.sendViaGmail(emailContent, supportAccount);
+        
+        if (success) {
+          console.log(`✓ Support email sent successfully to ${params.to} via Gmail (${supportAccount.email})`);
+        } else {
+          console.log(`✗ Failed to send support email via Gmail`);
+        }
+      } else {
+        console.log('No Gmail accounts available for support email delivery - connect Gmail in Settings');
+      }
       
     } catch (error) {
       console.error('Support email error:', error);
+    }
+  }
+
+  // Helper method to find any connected Gmail account across all users
+  private async findAnyConnectedGmailAccount(): Promise<EmailAccount[]> {
+    try {
+      // Get all active email accounts from database
+      const result = await db.select().from(emailAccounts).where(
+        eq(emailAccounts.isActive, true)
+      );
+      return result;
+    } catch (error) {
+      console.error('Error finding Gmail accounts:', error);
+      return [];
     }
   }
 
