@@ -1,5 +1,4 @@
 import { google } from 'googleapis';
-import sgMail from '@sendgrid/mail';
 import { storage } from './storage';
 import type { EmailAccount } from '@shared/schema';
 
