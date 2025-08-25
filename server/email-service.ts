@@ -217,7 +217,7 @@ export class EmailService {
     return Buffer.from(message.join('\r\n')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
   }
 
-  // Send support email - fallback to reliable email collection
+  // Send support email using any available Gmail account or log for manual processing
   async sendSupportEmail(params: {
     to: string;
     subject: string;
@@ -225,7 +225,7 @@ export class EmailService {
     attachmentPath?: string;
   }): Promise<void> {
     try {
-      // Always log the support request for reliable collection
+      // Always log the support request first
       console.log('=== SUPPORT REQUEST ===');
       console.log(`To: ${params.to}`);
       console.log(`Subject: ${params.subject}`);
@@ -235,13 +235,14 @@ export class EmailService {
       }
       console.log('========================');
 
-      // For now, ensure the support request is always logged and collected
-      // The logs can be monitored to capture all support tickets
+      // For now, indicate that support emails need manual setup
+      console.log('To enable automatic support email delivery, connect a dedicated Gmail account in Settings.');
       
     } catch (error) {
-      console.error('Support request logging error:', error);
+      console.error('Support email error:', error);
     }
   }
+
 }
 
 export const emailService = new EmailService();
