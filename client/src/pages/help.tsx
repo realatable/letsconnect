@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { ArrowLeft, Camera, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "wouter";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
 // FAQ data structure
 const faqData = [
@@ -139,6 +140,19 @@ export default function Help() {
   );
   const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(new Set());
 
+  // Fetch user profile for email auto-population
+  const { data: profile } = useQuery({
+    queryKey: ['/api/profile'],
+    enabled: activeView === "support"
+  });
+
+  // Auto-populate email from profile when switching to support view or when profile loads
+  useEffect(() => {
+    if (activeView === "support" && profile?.email && !email) {
+      setEmail(profile.email);
+    }
+  }, [activeView, profile?.email, email]);
+
   // Filter FAQs based on search query
   const filteredFAQs = faqData.map(section => ({
     ...section,
@@ -209,6 +223,16 @@ export default function Help() {
       toast({
         title: "Missing information",
         description: "Please select a category and describe your issue",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Check if email is required (when no profile email exists)
+    if (!profile?.email && !email.trim()) {
+      toast({
+        title: "Email required",
+        description: "Please provide your email address for support replies",
         variant: "destructive"
       });
       return;
@@ -486,15 +510,20 @@ export default function Help() {
                 {/* Email Field */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    📧 Your email (optional for reply)
+                    📧 Your email {profile?.email ? "(edit if needed)" : "(required for reply)"}
                   </label>
                   <Input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your.email@example.com"
+                    placeholder={profile?.email ? profile.email : "your.email@example.com"}
                     className="w-full"
                   />
+                  {profile?.email && (
+                    <p className="text-sm text-gray-500 mt-1">
+                      Using email from your profile. You can edit it above if needed.
+                    </p>
+                  )}
                 </div>
 
                 {/* Submit Button */}
