@@ -278,14 +278,20 @@ export default function Camera() {
 
       const savedContact = await response.json();
       
-      // Invalidate contacts and balance cache
+      // Force comprehensive cache refresh for production reliability
       await queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/contacts'] });
+      await queryClient.removeQueries({ queryKey: ['/api/contacts'] });
+      
       await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/subscription/balance'] });
       
       toast({
         title: "Contact saved!",
         description: `${savedContact.name || 'Contact'} has been added to your contacts`,
       });
+      
+      console.log("✅ OCR Contact saved successfully:", savedContact);
       
       // Navigate to contacts page with slight delay for toast visibility
       setTimeout(() => {
@@ -324,14 +330,20 @@ export default function Camera() {
 
       const savedContact = await response.json();
       
-      // Invalidate contacts and balance cache
+      // Force comprehensive cache refresh for production reliability
       await queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/contacts'] });
+      await queryClient.removeQueries({ queryKey: ['/api/contacts'] });
+      
       await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/subscription/balance'] });
       
       toast({
         title: "Contact saved!",
         description: `${savedContact.name || 'Contact'} has been added to your contacts`,
       });
+      
+      console.log("✅ Direct Contact saved successfully:", savedContact);
       
       return savedContact;
       
@@ -496,7 +508,7 @@ export default function Camera() {
 
 
 
-      {/* File input configured for gallery/file picker only */}
+      {/* File input configured for gallery/file picker only - no camera capture */}
       <input
         ref={fileInputRef}
         type="file"
@@ -505,6 +517,7 @@ export default function Camera() {
         onChange={handleFileUpload}
         style={{ display: 'none' }}
         multiple={false}
+        capture={false}
       />
 
       {/* Meeting Location Dialog */}

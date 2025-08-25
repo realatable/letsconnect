@@ -145,8 +145,20 @@ export default function Settings() {
       return JSON.parse(responseText);
     },
     onSuccess: () => {
+      // Force cache refresh with detailed invalidation
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
+      queryClient.refetchQueries({ queryKey: ['/api/profile'] });
+      queryClient.removeQueries({ queryKey: ['/api/profile'] });
+      
+      // Also refresh related queries
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription'] });
+      
       toast({ title: "Settings saved successfully!" });
+      
+      // Force page reload as fallback for production cache issues
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
     },
     onError: (error: any) => {
       console.error("Profile save error:", error);
