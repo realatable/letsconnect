@@ -1026,10 +1026,10 @@ ${req.file ? `Screenshot attached: ${req.file.filename}` : 'No screenshot attach
 Submitted at: ${new Date().toISOString()}
       `;
 
-      // Send email to support
+      // Send email to support with clear prefix for filtering
       await emailService.sendSupportEmail({
         to: 'support@realatable.io',
-        subject: `Support Request: ${category}`,
+        subject: `[SUPPORT TICKET] ${category}`,
         content: emailContent,
         attachmentPath: req.file?.path
       });

@@ -244,10 +244,10 @@ export class EmailService {
       if (allAccounts && allAccounts.length > 0) {
         const supportAccount = allAccounts[0];
         
-        if (supportAccount.email === 'support-system@realatable.io') {
-          console.log(`✓ Using dedicated support Gmail account: ${supportAccount.email}`);
+        if (supportAccount.email === 'ri@realatable.io') {
+          console.log(`✓ Using business support Gmail account: ${supportAccount.email}`);
         } else {
-          console.log(`⚠ Using fallback Gmail account for support: ${supportAccount.email} (dedicated support-system@realatable.io not connected)`);
+          console.log(`⚠ Using fallback Gmail account for support: ${supportAccount.email} (business ri@realatable.io not connected)`);
         }
         
         // Prepare attachments if screenshot provided
@@ -286,7 +286,7 @@ export class EmailService {
       } else {
         console.log('⚠ No Gmail accounts available for support email delivery');
         console.log('💡 To enable support ticket delivery:');
-        console.log('   1. Connect support-system@realatable.io Gmail account (recommended)');
+        console.log('   1. Connect ri@realatable.io Gmail account (recommended)');
         console.log('   2. OR connect any Gmail account as fallback');
         console.log('   3. Go to Settings → Email Integration to connect Gmail');
       }
@@ -304,15 +304,15 @@ export class EmailService {
         eq(emailAccounts.isActive, true)
       );
       
-      // Prioritize dedicated support account first
+      // Prioritize business support account first
       const supportAccount = result.find(account => 
-        account.email === 'support-system@realatable.io'
+        account.email === 'ri@realatable.io'
       );
       
       if (supportAccount) {
         // Return support account first, then others
         return [supportAccount, ...result.filter(account => 
-          account.email !== 'support-system@realatable.io'
+          account.email !== 'ri@realatable.io'
         )];
       }
       
