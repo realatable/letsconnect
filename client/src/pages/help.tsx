@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
+import { UserProfile } from "@/types/contact";
 
 // FAQ data structure
 const faqData = [
@@ -141,7 +142,7 @@ export default function Help() {
   const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(new Set());
 
   // Fetch user profile for email auto-population
-  const { data: profile } = useQuery({
+  const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
     enabled: activeView === "support"
   });
