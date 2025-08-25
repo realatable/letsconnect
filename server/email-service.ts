@@ -238,13 +238,17 @@ export class EmailService {
       }
       console.log('========================');
 
-      // Try to send via any connected Gmail account
-      // We'll look for any user with a connected Gmail account since this is for support
-      const allAccounts = await this.findAnyConnectedGmailAccount();
+      // Try to send via dedicated support Gmail account first, then fallback to any connected account
+      const allAccounts = await this.findConnectedGmailAccounts();
       
       if (allAccounts && allAccounts.length > 0) {
         const supportAccount = allAccounts[0];
-        console.log(`Found Gmail account for support emails: ${supportAccount.email}`);
+        
+        if (supportAccount.email === 'support-system@realatable.io') {
+          console.log(`✓ Using dedicated support Gmail account: ${supportAccount.email}`);
+        } else {
+          console.log(`⚠ Using fallback Gmail account for support: ${supportAccount.email} (dedicated support-system@realatable.io not connected)`);
+        }
         
         // Prepare attachments if screenshot provided
         let attachments;
@@ -277,10 +281,14 @@ export class EmailService {
         if (success) {
           console.log(`✓ Support email sent successfully to ${params.to} via Gmail (${supportAccount.email})`);
         } else {
-          console.log(`✗ Failed to send support email via Gmail`);
+          console.log(`✗ Failed to send support email via Gmail (${supportAccount.email})`);
         }
       } else {
-        console.log('No Gmail accounts available for support email delivery - connect Gmail in Settings');
+        console.log('⚠ No Gmail accounts available for support email delivery');
+        console.log('💡 To enable support ticket delivery:');
+        console.log('   1. Connect support-system@realatable.io Gmail account (recommended)');
+        console.log('   2. OR connect any Gmail account as fallback');
+        console.log('   3. Go to Settings → Email Integration to connect Gmail');
       }
       
     } catch (error) {
@@ -288,13 +296,27 @@ export class EmailService {
     }
   }
 
-  // Helper method to find any connected Gmail account across all users
-  private async findAnyConnectedGmailAccount(): Promise<EmailAccount[]> {
+  // Helper method to find connected Gmail accounts, prioritizing dedicated support account
+  private async findConnectedGmailAccounts(): Promise<EmailAccount[]> {
     try {
       // Get all active email accounts from database
       const result = await db.select().from(emailAccounts).where(
         eq(emailAccounts.isActive, true)
       );
+      
+      // Prioritize dedicated support account first
+      const supportAccount = result.find(account => 
+        account.email === 'support-system@realatable.io'
+      );
+      
+      if (supportAccount) {
+        // Return support account first, then others
+        return [supportAccount, ...result.filter(account => 
+          account.email !== 'support-system@realatable.io'
+        )];
+      }
+      
+      // No dedicated support account found, return all accounts
       return result;
     } catch (error) {
       console.error('Error finding Gmail accounts:', error);
