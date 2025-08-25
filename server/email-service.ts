@@ -103,10 +103,6 @@ export class EmailService {
   // Send emails via OAuth
   async sendViaGmail(emailContent: EmailContent, account: EmailAccount): Promise<boolean> {
     try {
-      console.log(`📧 Attempting to send email via Gmail account: ${account.email}`);
-      console.log(`📧 To: ${emailContent.to}`);
-      console.log(`📧 Subject: ${emailContent.subject}`);
-      
       const oauth2Client = this.getGmailOAuth2Client();
       oauth2Client.setCredentials({
         access_token: account.accessToken,
@@ -116,7 +112,6 @@ export class EmailService {
       const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
       
       const rawMessage = this.createRawMessage(emailContent, account.email);
-      console.log(`📧 Created raw message, length: ${rawMessage.length} characters`);
       
       const result = await gmail.users.messages.send({
         userId: 'me',
@@ -125,23 +120,9 @@ export class EmailService {
         },
       });
       
-      console.log(`📧 Gmail API Response:`, result.data);
-      console.log(`📧 Message ID: ${result.data.id}`);
-      console.log(`📧 Thread ID: ${result.data.threadId}`);
-      
-      if (result.data.id) {
-        console.log(`✅ Email successfully sent via Gmail API`);
-        return true;
-      } else {
-        console.log(`❌ Gmail API did not return message ID`);
-        return false;
-      }
+      return result.data.id ? true : false;
     } catch (error) {
-      console.error('❌ Gmail send error:', error);
-      if (error instanceof Error) {
-        console.error('Error message:', error.message);
-        console.error('Error stack:', error.stack);
-      }
+      console.error('Gmail send error:', error);
       return false;
     }
   }
