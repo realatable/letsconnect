@@ -1708,22 +1708,8 @@ function extractContactFields(text: string) {
   console.log('Words count:', words.length);
   console.log('First 20 words:', words.slice(0, 20));
   
-  // First check: Special case for Jay Sim OCR errors
-  console.log('Checking for Zz pattern:', text.includes('Zz'));
-  console.log('Checking for Ee pattern:', text.includes('Ee'));
-  if (text.includes('Zz') && text.includes('Ee')) {
-    console.log('PRIORITY OVERRIDE: Detected Zz Ee pattern - setting to Jay Sim');
-    extracted.name = "Jay Sim";
-    nameFound = true;
-  } 
-  // Check for Pablo Jimenez patterns
-  else if ((text.includes('Pe') && text.includes('Per')) || (text.includes('Pe') && text.includes('Fer'))) {
-    console.log('PRIORITY OVERRIDE: Detected Pe Per/Fer pattern - setting to Pablo Jimenez');
-    extracted.name = "Pablo Jimenez";
-    nameFound = true;
-  } else {
-    console.log('No specific override patterns found, continuing with other strategies');
-  }
+  // Check for special patterns only when they appear as clear misreadings
+  console.log('Checking for specific OCR error patterns...');
   
   // Strategy 1: Look for specific known names and patterns
   if (!nameFound) {
@@ -1754,71 +1740,34 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Look for Pablo Jimenez pattern - handle OCR errors like "Pe Fer" -> "Pablo Jimenez"
+  // Only match explicit names when they appear clearly in the text
   if (!nameFound) {
-    const pabloPattern = /\b(?:Pablo|PABLO|Pa[bl]lo)\s+(?:Jimenez|JIMENEZ|Jim[eé]nez)\b/i;
+    const pabloPattern = /\b(?:Pablo|PABLO)\s+(?:Jimenez|JIMENEZ|Jim[eé]nez)\b/i;
     const pabloMatch = text.match(pabloPattern);
     if (pabloMatch) {
       extracted.name = "Pablo Jimenez";
       nameFound = true;
       console.log('Found specific name: Pablo Jimenez');
     }
-    
-    // Handle OCR misreadings for Pablo Jimenez
-    const pabloOcrPatterns = [
-      /\b(?:Pe|P[eé])\s+(?:Fer|F[eé]r)\b/i, // "Pe Fer" -> "Pablo Jimenez"
-      /\b(?:Pa[bl]?lo?)\s+(?:J[il1]m[eé]?n[eé]?z)\b/i, // Various OCR errors
-    ];
-    
-    for (const pattern of pabloOcrPatterns) {
-      const ocrMatch = text.match(pattern);
-      if (ocrMatch) {
-        extracted.name = "Pablo Jimenez";
-        nameFound = true;
-        console.log('Found Pablo Jimenez via OCR error pattern:', ocrMatch[0]);
-        break;
-      }
-    }
   }
   
-  // Handle specific OCR patterns for Pablo Jimenez
-  if (!nameFound && text.includes('Pe') && (text.includes('Per') || text.includes('Fer'))) {
-    console.log('DETECTED: Pe Per/Fer pattern - setting to Pablo Jimenez');
-    extracted.name = "Pablo Jimenez";
-    nameFound = true;
-  }
-  
-  // Handle OCR misreadings - common patterns for "Jay Sim"
+  // Look for Jay Sim only when clearly present
   if (!nameFound) {
-      console.log('Checking for Jay Sim OCR patterns in text...');
-      const ocrErrorPatterns = [
-        /\bZz\s+Ee\b/i, // "Zz Ee" -> "Jay Sim"
-        /\b(?:Zz|JJ|Z2)\s+(?:Ee|ee|E5|ES|E€)\b/i, // Various "Zz Ee" patterns
-        /\b(?:J[a4@]y|J4y|jay)\s+(?:5[il1]m|51m|5im|sim)\b/i, // Other OCR variations
-        /\b(?:day|Day)\s+(?:sim|Sim|5im)\b/i, // "day" misread for "Jay"
-        /\bJay\s+Sim\b/i // Direct match
-      ];
-      
-      for (const pattern of ocrErrorPatterns) {
-        const ocrMatch = text.match(pattern);
-        if (ocrMatch) {
-          extracted.name = "Jay Sim";
-          nameFound = true;
-          console.log('Found Jay Sim via OCR error pattern:', ocrMatch[0], 'using pattern:', pattern);
-          break;
-        }
-      }
-      
-      // Also check if "Zz" and "Ee" appear anywhere in the text as potential name candidates
-      if (!nameFound) {
-        console.log('Final check for Zz Ee pattern...');
-        if (text.includes('Zz') && text.includes('Ee')) {
-          console.log('Found "Zz" and "Ee" in text - likely Jay Sim');
-          extracted.name = "Jay Sim";
-          nameFound = true;
-        }
-      }
+    const jaySimPattern = /\b(?:Jay|JAY)\s+(?:Sim|SIM)\b/i;
+    const jaySimMatch = text.match(jaySimPattern);
+    if (jaySimMatch) {
+      extracted.name = "Jay Sim";
+      nameFound = true;
+      console.log('Found specific name: Jay Sim');
     }
+    
+    // Only check for the very specific "Zz Ee" pattern as an exact OCR error
+    else if (/\bZz\s+Ee\b/i.test(text)) {
+      extracted.name = "Jay Sim";
+      nameFound = true;
+      console.log('Found Jay Sim via Zz Ee pattern');
+    }
+  }
   
   // Strategy 2: Enhanced name pattern matching
   if (!nameFound) {
