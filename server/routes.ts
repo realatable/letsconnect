@@ -133,6 +133,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   });
+
+  // Deployment version endpoint for cache debugging
+  app.get("/api/deployment/version", (req, res) => {
+    const deploymentInfo = {
+      version: process.env.DEPLOYMENT_VERSION || Date.now().toString(),
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+      serverStart: new Date().toISOString()
+    };
+    res.json(deploymentInfo);
+  });
+
   // User Profile routes
   app.get("/api/profile", async (req, res) => {
     try {
