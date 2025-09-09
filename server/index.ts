@@ -19,12 +19,25 @@ app.use(compression({
   }
 }));
 
+// Deployment version tracking for cache debugging
+const DEPLOYMENT_VERSION = process.env.DEPLOYMENT_VERSION || Date.now().toString();
+
 // Add cache busting headers for JavaScript bundles to prevent blank page issues
 app.use('/assets', (req, res, next) => {
   if (req.url.endsWith('.js') || req.url.endsWith('.css')) {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
+    res.setHeader('X-Deployment-Version', DEPLOYMENT_VERSION);
+  }
+  next();
+});
+
+// Enhanced cache control for all static assets
+app.use((req, res, next) => {
+  if (req.url.includes('/dist/') || req.url.includes('public/')) {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('X-Deployment-Version', DEPLOYMENT_VERSION);
   }
   next();
 });
