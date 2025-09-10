@@ -128,45 +128,7 @@ export default function Settings() {
   // Check if form has unsaved changes
   const isDirty = JSON.stringify(formData) !== JSON.stringify(initialData);
   
-  // Navigation warning for unsaved changes
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) {
-        e.preventDefault();
-        e.returnValue = 'You have unsaved settings that will be lost.';
-        return 'You have unsaved settings that will be lost.';
-      }
-    };
-    
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isDirty]);
   
-  // Custom navigation handler for SPA routing  
-  const navigate = (path: string) => {
-    if (isDirty) {
-      const confirmed = window.confirm('You have unsaved settings that will be lost.\n\nClick "Cancel" to stay and save your changes, or "OK" to leave without saving.');
-      if (!confirmed) return;
-    }
-    setLocation(path);
-  };
-  
-  // Handle browser back/forward navigation
-  useEffect(() => {
-    const handlePopstate = (e: PopStateEvent) => {
-      if (isDirty) {
-        const confirmed = window.confirm('You have unsaved settings that will be lost.\n\nClick "Cancel" to stay and save your changes, or "OK" to leave without saving.');
-        if (!confirmed) {
-          // Prevent navigation by pushing the current state back
-          window.history.pushState(null, '', window.location.pathname);
-          return;
-        }
-      }
-    };
-    
-    window.addEventListener('popstate', handlePopstate);
-    return () => window.removeEventListener('popstate', handlePopstate);
-  }, [isDirty]);
 
   const saveProfileMutation = useMutation({
     mutationFn: async (profileData: UserProfile) => {
@@ -324,19 +286,32 @@ export default function Settings() {
   return (
     <div className="min-h-screen bg-secondary">
       {/* Header */}
-      <header className="bg-primary text-primary-foreground shadow-lg">
+      <header className={`${isDirty ? 'bg-orange-500' : 'bg-primary'} text-primary-foreground shadow-lg transition-colors duration-200`}>
         <div className="flex items-center justify-between p-4">
           <Button
             variant="ghost"
             size="sm"
             className="text-primary-foreground hover:bg-primary/80"
-            onClick={() => navigate("/contacts")}
+            onClick={() => setLocation("/contacts")}
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="font-oswald text-xl font-bold">Settings</h1>
+          <div className="flex items-center space-x-2">
+            <h1 className="font-oswald text-xl font-bold">Settings</h1>
+            {isDirty && (
+              <div className="flex items-center space-x-1">
+                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium">Unsaved</span>
+              </div>
+            )}
+          </div>
           <div className="w-8" /> {/* Spacer */}
         </div>
+        {isDirty && (
+          <div className="bg-orange-600 text-center py-2 px-4">
+            <p className="text-sm font-medium">You have unsaved changes • Click "Save All Settings" to save</p>
+          </div>
+        )}
       </header>
       <div className="p-4 space-y-6">
         {/* Profile Settings */}
@@ -617,7 +592,7 @@ export default function Settings() {
 
           <Button 
             className="w-full mt-4 bg-primary hover:bg-primary/80"
-            onClick={() => navigate("/billing")}
+            onClick={() => setLocation("/billing")}
           >
             Purchase Credit Packs
           </Button>
