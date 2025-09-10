@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -141,6 +141,32 @@ export default function Settings() {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isDirty]);
+  
+  // Custom navigation handler for SPA routing  
+  const navigate = (path: string) => {
+    if (isDirty) {
+      const confirmed = window.confirm('You have unsaved changes. Are you sure you want to leave without saving?');
+      if (!confirmed) return;
+    }
+    setLocation(path);
+  };
+  
+  // Handle browser back/forward navigation
+  useEffect(() => {
+    const handlePopstate = (e: PopStateEvent) => {
+      if (isDirty) {
+        const confirmed = window.confirm('You have unsaved changes. Are you sure you want to leave without saving?');
+        if (!confirmed) {
+          // Prevent navigation by pushing the current state back
+          window.history.pushState(null, '', window.location.pathname);
+          return;
+        }
+      }
+    };
+    
+    window.addEventListener('popstate', handlePopstate);
+    return () => window.removeEventListener('popstate', handlePopstate);
+  }, [isDirty]);
 
   const saveProfileMutation = useMutation({
     mutationFn: async (profileData: UserProfile) => {
@@ -175,10 +201,10 @@ export default function Settings() {
       
       return JSON.parse(responseText);
     },
-    onSuccess: () => {
-      // Refresh cache and reset dirty state
+    onSuccess: (data, variables) => {
+      // Refresh cache and reset dirty state with saved data to avoid race conditions
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
-      setInitialData(formData); // Reset dirty state after successful save
+      setInitialData(variables as UserProfile); // Use the actual saved data
       
       // Always show success toast for explicit saves
       toast({ title: "Settings saved successfully!" });
@@ -304,7 +330,7 @@ export default function Settings() {
             variant="ghost"
             size="sm"
             className="text-primary-foreground hover:bg-primary/80"
-            onClick={() => setLocation("/contacts")}
+            onClick={() => navigate("/contacts")}
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -591,7 +617,7 @@ export default function Settings() {
 
           <Button 
             className="w-full mt-4 bg-primary hover:bg-primary/80"
-            onClick={() => setLocation("/billing")}
+            onClick={() => navigate("/billing")}
           >
             Purchase Credit Packs
           </Button>
@@ -664,7 +690,7 @@ export default function Settings() {
           <Button
             onClick={handleSubmit}
             className="w-full bg-primary hover:bg-primary/80"
-            disabled={saveProfileMutation.isPending || balance?.remainingCredits === 0}
+            disabled={!isDirty || saveProfileMutation.isPending || balance?.remainingCredits === 0}
           >
             {saveProfileMutation.isPending ? (
               <>Saving...</>
@@ -672,6 +698,11 @@ export default function Settings() {
               <>
                 <Lock className="mr-2 h-4 w-4" />
                 Purchase Credits to Save Settings
+              </>
+            ) : !isDirty ? (
+              <>
+                <Check className="mr-2 h-4 w-4" />
+                No Changes to Save
               </>
             ) : (
               <>
