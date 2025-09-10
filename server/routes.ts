@@ -39,9 +39,28 @@ declare module 'express-session' {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Configure session management FIRST for webhook access
+  const PgSession = ConnectPgSimple(session);
+  
+  app.use(session({
+    store: new PgSession({
+      pool,
+      tableName: 'session'
+    }),
+    secret: process.env.SESSION_SECRET || 'dev-secret-change-in-production',
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+    }
+  }));
+
   // SECURITY: Secure webhook endpoint outside /api routes to bypass user middleware
   app.post("/stripe/webhook", async (req, res) => {
     const isDevelopment = process.env.NODE_ENV === 'development';
+    
+    console.log(`🔧 Webhook called - isDevelopment: ${isDevelopment}, sessionID: ${req.session?.id}, userId: ${req.session?.userId}`);
     
     try {
       let event;
@@ -50,6 +69,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Development mode: Accept simulated webhooks from client
         event = req.body;
         console.log('🔧 Development webhook simulation received:', event.type);
+        console.log("🔧 Session data available:", {
+          sessionExists: !!req.session,
+          sessionId: req.session?.id,
+          userId: req.session?.userId,
+          pendingPayment: req.session?.pendingPayment
+        });
       } else {
         // Production mode: Verify Stripe signature
         const sig = req.headers['stripe-signature'];
@@ -258,22 +283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Configure session management
-  const PgSession = ConnectPgSimple(session);
-  
-  app.use(session({
-    store: new PgSession({
-      pool,
-      tableName: 'session'
-    }),
-    secret: process.env.SESSION_SECRET || 'dev-secret-change-in-production',
-    resave: false,
-    saveUninitialized: true,
-    cookie: {
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
-    }
-  }));
+  // Session management now configured at top of file for webhook access
 
   // Middleware to ensure user session
   const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
