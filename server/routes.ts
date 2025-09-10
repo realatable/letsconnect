@@ -57,7 +57,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }));
 
   // SECURITY: Secure webhook endpoint outside /api routes to bypass user middleware
-  app.post("/stripe/webhook", async (req, res) => {
+  // Conditional middleware: raw body for production, JSON for development
+  const webhookMiddleware = process.env.NODE_ENV === 'production' 
+    ? express.raw({ type: 'application/json' })
+    : express.json();
+    
+  app.post("/stripe/webhook", webhookMiddleware, async (req, res) => {
     const isDevelopment = process.env.NODE_ENV === 'development';
     
     console.log(`🔧 Webhook called - isDevelopment: ${isDevelopment}, sessionID: ${req.session?.id}, userId: ${req.session?.userId}`);
@@ -66,7 +71,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let event;
       
       if (isDevelopment) {
-        // Development mode: Accept simulated webhooks from client
+        // Development mode: Use JSON body directly (parsed by express.json middleware)
         event = req.body;
         console.log('🔧 Development webhook simulation received:', event.type);
         console.log("🔧 Session data available:", {
