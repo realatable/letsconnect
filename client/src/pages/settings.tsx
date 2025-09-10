@@ -145,20 +145,16 @@ export default function Settings() {
       return JSON.parse(responseText);
     },
     onSuccess: () => {
-      // Force cache refresh with detailed invalidation
+      // Gentle cache refresh - avoid aggressive operations during auto-save
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
-      queryClient.refetchQueries({ queryKey: ['/api/profile'] });
-      queryClient.removeQueries({ queryKey: ['/api/profile'] });
       
-      // Also refresh related queries
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription'] });
+      // Only show toast for manual saves (not auto-saves)
+      if (!(window as any).isAutoSaving) {
+        toast({ title: "Settings saved successfully!" });
+      }
       
-      toast({ title: "Settings saved successfully!" });
-      
-      // Force page reload as fallback for production cache issues
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
+      // Remove aggressive page reload - this was causing production cache issues
+      console.log("✅ Profile saved successfully");
     },
     onError: (error: any) => {
       console.error("Profile save error:", error);
@@ -260,6 +256,10 @@ export default function Settings() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Clear any pending auto-save to avoid conflicts
+    clearTimeout((window as any).settingsAutoSaveTimer);
+    (window as any).isAutoSaving = false;
+    console.log("Manual save triggered");
     saveProfileMutation.mutate(formData);
   };
 
@@ -267,12 +267,17 @@ export default function Settings() {
     const updatedData = { ...formData, [field]: value };
     setFormData(updatedData);
     
-    // Auto-save after input change with debounce
+    // Auto-save after input change with longer debounce to reduce server load
     clearTimeout((window as any).settingsAutoSaveTimer);
     (window as any).settingsAutoSaveTimer = setTimeout(() => {
       console.log("Auto-saving settings:", updatedData);
+      (window as any).isAutoSaving = true;
       saveProfileMutation.mutate(updatedData);
-    }, 1000);
+      // Reset flag after mutation
+      setTimeout(() => {
+        (window as any).isAutoSaving = false;
+      }, 100);
+    }, 2000); // Increased from 1s to 2s to reduce frequency
   };
 
 
@@ -646,6 +651,9 @@ export default function Settings() {
           <Button
             onClick={(e) => {
               e.preventDefault();
+              // Clear any pending auto-save to avoid conflicts (same as handleSubmit)
+              clearTimeout((window as any).settingsAutoSaveTimer);
+              (window as any).isAutoSaving = false;
               console.log("Manual save clicked with data:", formData);
               saveProfileMutation.mutate(formData);
             }}
