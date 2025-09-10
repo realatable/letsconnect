@@ -133,8 +133,8 @@ export default function Settings() {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (isDirty) {
         e.preventDefault();
-        e.returnValue = 'You have unsaved settings. Click "Save All Settings" first, or your changes will be lost.';
-        return 'You have unsaved settings. Click "Save All Settings" first, or your changes will be lost.';
+        e.returnValue = 'You have unsaved settings that will be lost.';
+        return 'You have unsaved settings that will be lost.';
       }
     };
     
