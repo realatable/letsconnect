@@ -90,6 +90,19 @@ export default function Settings() {
     leadMagnetFile: '',
     bookMeetingUrl: ''
   });
+  
+  const [initialData, setInitialData] = useState<UserProfile>({
+    fullName: '',
+    email: '',
+    title: '',
+    company: '',
+    phone: '',
+    website: '',
+    linkedin: '',
+    leadMagnetUrl: '',
+    leadMagnetFile: '',
+    bookMeetingUrl: ''
+  });
 
 
 
@@ -108,8 +121,26 @@ export default function Settings() {
   useEffect(() => {
     if (profile) {
       setFormData(profile);
+      setInitialData(profile);
     }
   }, [profile]);
+  
+  // Check if form has unsaved changes
+  const isDirty = JSON.stringify(formData) !== JSON.stringify(initialData);
+  
+  // Navigation warning for unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+        return 'You have unsaved changes. Are you sure you want to leave?';
+      }
+    };
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   const saveProfileMutation = useMutation({
     mutationFn: async (profileData: UserProfile) => {
@@ -145,15 +176,12 @@ export default function Settings() {
       return JSON.parse(responseText);
     },
     onSuccess: () => {
-      // Gentle cache refresh - avoid aggressive operations during auto-save
+      // Refresh cache and reset dirty state
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
+      setInitialData(formData); // Reset dirty state after successful save
       
-      // Only show toast for manual saves (not auto-saves)
-      if (!(window as any).isAutoSaving) {
-        toast({ title: "Settings saved successfully!" });
-      }
-      
-      // Remove aggressive page reload - this was causing production cache issues
+      // Always show success toast for explicit saves
+      toast({ title: "Settings saved successfully!" });
       console.log("✅ Profile saved successfully");
     },
     onError: (error: any) => {
@@ -256,9 +284,6 @@ export default function Settings() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Clear any pending auto-save to avoid conflicts
-    clearTimeout((window as any).settingsAutoSaveTimer);
-    (window as any).isAutoSaving = false;
     console.log("Manual save triggered");
     saveProfileMutation.mutate(formData);
   };
@@ -266,18 +291,6 @@ export default function Settings() {
   const handleInputChange = (field: keyof UserProfile, value: string) => {
     const updatedData = { ...formData, [field]: value };
     setFormData(updatedData);
-    
-    // Auto-save after input change with longer debounce to reduce server load
-    clearTimeout((window as any).settingsAutoSaveTimer);
-    (window as any).settingsAutoSaveTimer = setTimeout(() => {
-      console.log("Auto-saving settings:", updatedData);
-      (window as any).isAutoSaving = true;
-      saveProfileMutation.mutate(updatedData);
-      // Reset flag after mutation
-      setTimeout(() => {
-        (window as any).isAutoSaving = false;
-      }, 100);
-    }, 2000); // Increased from 1s to 2s to reduce frequency
   };
 
 
@@ -649,14 +662,7 @@ export default function Settings() {
         {/* Save All Settings Button */}
         <div className="sticky bottom-4">
           <Button
-            onClick={(e) => {
-              e.preventDefault();
-              // Clear any pending auto-save to avoid conflicts (same as handleSubmit)
-              clearTimeout((window as any).settingsAutoSaveTimer);
-              (window as any).isAutoSaving = false;
-              console.log("Manual save clicked with data:", formData);
-              saveProfileMutation.mutate(formData);
-            }}
+            onClick={handleSubmit}
             className="w-full bg-primary hover:bg-primary/80"
             disabled={saveProfileMutation.isPending || balance?.remainingCredits === 0}
           >
