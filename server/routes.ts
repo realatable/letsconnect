@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
+import { CREDIT_PACKS, validatePackPricing, getCreditPack } from "./credit-packs";
 import session from "express-session";
 import ConnectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
@@ -26,10 +27,237 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 declare module 'express-session' {
   interface SessionData {
     userId?: number;
+    pendingPayment?: {
+      packId: string;
+      packName: string;
+      creditAmount: number;
+      autoReload: boolean;
+      userId: number;
+      paymentIntentId: string;
+    };
   }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // SECURITY: Secure webhook endpoint outside /api routes to bypass user middleware
+  app.post("/stripe/webhook", async (req, res) => {
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    
+    try {
+      let event;
+      
+      if (isDevelopment) {
+        // Development mode: Accept simulated webhooks from client
+        event = req.body;
+        console.log('🔧 Development webhook simulation received:', event.type);
+      } else {
+        // Production mode: Verify Stripe signature
+        const sig = req.headers['stripe-signature'];
+        const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+        
+        if (!webhookSecret) {
+          console.error('❌ STRIPE_WEBHOOK_SECRET not configured for production');
+          return res.status(500).json({ error: 'Webhook secret not configured' });
+        }
+        
+        try {
+          // Verify webhook signature (req.body is raw buffer thanks to middleware)
+          event = stripe.webhooks.constructEvent(req.body, sig!, webhookSecret);
+          console.log('✅ Production webhook signature verified:', event.type);
+        } catch (err: any) {
+          console.error('❌ Webhook signature verification failed:', err.message);
+          return res.status(400).json({ error: 'Invalid signature' });
+        }
+      }
+      
+      if (event.type === 'payment_intent.succeeded') {
+        const paymentIntentFromWebhook = event.data.object;
+        
+        // SECURITY: Idempotency protection - check if already processed
+        const eventId = `payment_intent_${paymentIntentFromWebhook.id}`;
+        const alreadyProcessed = await storage.isWebhookProcessed(eventId);
+        
+        if (alreadyProcessed) {
+          console.log(`⚠️ Webhook already processed: ${eventId}`);
+          return res.json({ received: true, message: 'Already processed' });
+        }
+        
+        // Record webhook event for idempotency
+        await storage.recordWebhookEvent({
+          eventId,
+          eventType: event.type,
+          paymentIntentId: paymentIntentFromWebhook.id,
+          processed: false,
+          rawData: event
+        });
+        
+        try {
+          // For production: Always fetch PaymentIntent from Stripe to verify it's real
+          let verifiedPaymentIntent;
+          if (isDevelopment) {
+            verifiedPaymentIntent = paymentIntentFromWebhook;
+            console.log('🔧 Development: Using webhook PaymentIntent (simulation)');
+          } else {
+            verifiedPaymentIntent = await stripe.paymentIntents.retrieve(paymentIntentFromWebhook.id);
+            console.log('✅ Production: PaymentIntent verified from Stripe API');
+            
+            // Double-check payment was actually successful
+            if (verifiedPaymentIntent.status !== 'succeeded') {
+              console.error('❌ PaymentIntent status not succeeded:', verifiedPaymentIntent.status);
+              await storage.markWebhookProcessed(eventId, 'Payment not successful');
+              return res.status(400).json({ error: 'Payment not successful' });
+            }
+          }
+          
+          console.log('Payment intent metadata:', verifiedPaymentIntent.metadata);
+          console.log('PaymentIntent full object keys:', Object.keys(verifiedPaymentIntent));
+          console.log('PaymentIntent ID:', verifiedPaymentIntent.id);
+          console.log('Session pendingPayment:', req.session?.pendingPayment);
+          
+          // Get payment info based on environment
+          let paymentInfo = null;
+          
+          if (isDevelopment) {
+            // Development: Always use session data for webhook simulation
+            console.log('🔍 Looking for session data for PI:', verifiedPaymentIntent.id);
+            console.log('🔍 Session pendingPayment:', req.session?.pendingPayment);
+            console.log('🔍 Session userId:', req.session?.userId);
+            
+            if (req.session?.pendingPayment?.paymentIntentId === verifiedPaymentIntent.id) {
+              paymentInfo = req.session.pendingPayment;
+              console.log('✅ Found matching session payment info for development:', paymentInfo);
+            } else {
+              console.error('❌ No matching session payment found for PaymentIntent:', verifiedPaymentIntent.id);
+              console.log('❌ Available session pendingPayment ID:', req.session?.pendingPayment?.paymentIntentId);
+              console.log('❌ Looking for PI ID:', verifiedPaymentIntent.id);
+              console.log('❌ Full session:', JSON.stringify(req.session, null, 2));
+              const errorMsg = 'No matching payment session found';
+              await storage.markWebhookProcessed(eventId, errorMsg);
+              return res.status(400).json({ error: errorMsg });
+            }
+          } else {
+            // Production: Use metadata from verified PaymentIntent
+            const metadata = verifiedPaymentIntent.metadata || {};
+            paymentInfo = {
+              packId: metadata.packId,
+              creditAmount: metadata.creditAmount,
+              userId: metadata.userId,
+              autoReload: metadata.autoReload === 'true'
+            };
+            console.log('✅ Using metadata payment info for production:', paymentInfo);
+          }
+          
+          // Validate payment info from either source
+          if (!paymentInfo) {
+            const errorMsg = 'Payment information not found';
+            console.error('❌', errorMsg);
+            await storage.markWebhookProcessed(eventId, errorMsg);
+            return res.status(400).json({ error: errorMsg });
+          }
+          
+          const { packId, creditAmount, userId, autoReload } = paymentInfo;
+          
+          if (!packId || !creditAmount || !userId) {
+            const errorMsg = `Missing required payment info: packId=${packId}, creditAmount=${creditAmount}, userId=${userId}`;
+            console.error('❌', errorMsg);
+            await storage.markWebhookProcessed(eventId, errorMsg);
+            return res.status(400).json({ error: 'Missing required payment information' });
+          }
+          
+          // SECURITY: Validate pack exists in server catalog
+          const pack = getCreditPack(packId);
+          if (!pack) {
+            const errorMsg = `Invalid pack ID: ${packId}`;
+            console.error('❌', errorMsg);
+            await storage.markWebhookProcessed(eventId, errorMsg);
+            return res.status(400).json({ error: 'Invalid credit pack' });
+          }
+          
+          // SECURITY: Validate credit amount matches catalog
+          const expectedCredits = pack.amount;
+          if (parseInt(creditAmount) !== expectedCredits) {
+            const errorMsg = `Credit amount mismatch: expected ${expectedCredits}, got ${creditAmount}`;
+            console.error('❌', errorMsg);
+            await storage.markWebhookProcessed(eventId, errorMsg);
+            return res.status(400).json({ error: 'Invalid credit amount' });
+          }
+          
+          // SECURITY: Validate payment amount matches catalog
+          const isAutoReload = autoReload === 'true';
+          const expectedPrice = isAutoReload ? pack.autoReloadPrice : pack.price;
+          if (verifiedPaymentIntent.amount !== expectedPrice) {
+            const errorMsg = `Price mismatch: expected ${expectedPrice}, got ${verifiedPaymentIntent.amount}`;
+            console.error('❌', errorMsg);
+            await storage.markWebhookProcessed(eventId, errorMsg);
+            return res.status(400).json({ error: 'Invalid payment amount' });
+          }
+          
+          // SECURITY: Validate customer ownership (skip for development)
+          if (!isDevelopment && verifiedPaymentIntent.customer) {
+            const subscription = await storage.getSubscription(parseInt(userId));
+            if (subscription && subscription.stripeCustomerId && 
+                subscription.stripeCustomerId !== verifiedPaymentIntent.customer) {
+              const errorMsg = `Customer mismatch: user has ${subscription.stripeCustomerId}, payment from ${verifiedPaymentIntent.customer}`;
+              console.error('❌', errorMsg);
+              await storage.markWebhookProcessed(eventId, errorMsg);
+              return res.status(400).json({ error: 'Customer validation failed' });
+            }
+          }
+          
+          // All validations passed - add credits to user's account
+          const subscription = await storage.getSubscription(parseInt(userId));
+          if (subscription) {
+            const newCredits = (subscription.purchasedCredits || 0) + expectedCredits;
+            
+            await storage.updateSubscription(parseInt(userId), {
+              purchasedCredits: newCredits,
+              purchaseDate: new Date(),
+              hasPaymentMethod: true,
+              autoReloadEnabled: isAutoReload || subscription.autoReloadEnabled
+            });
+            
+            console.log(`✅ Secure payment processed: Added ${expectedCredits} credits to user ${userId} (${pack.name})`);
+            
+            // Mark webhook as successfully processed
+            await storage.markWebhookProcessed(eventId);
+          } else {
+            const errorMsg = `No subscription found for user ${userId}`;
+            console.error('❌', errorMsg);
+            await storage.markWebhookProcessed(eventId, errorMsg);
+            return res.status(400).json({ error: 'User subscription not found' });
+          }
+          
+        } catch (processingError: any) {
+          console.error('❌ Webhook processing error:', processingError);
+          await storage.markWebhookProcessed(eventId, processingError.message);
+          return res.status(500).json({ error: 'Payment processing failed' });
+        }
+      }
+      
+      if (event.type === 'setup_intent.succeeded') {
+        const setupIntent = event.data.object;
+        const userId = setupIntent.metadata?.userId;
+        
+        if (userId) {
+          // Mark that user has a payment method set up
+          const subscription = await storage.getSubscription(parseInt(userId));
+          if (subscription) {
+            await storage.updateSubscription(parseInt(userId), {
+              hasPaymentMethod: true
+            });
+            
+            console.log(`✅ Payment method setup successful - user ${userId}`);
+          }
+        }
+      }
+      
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('❌ Secure webhook error:', error);
+      res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
   // Configure session management
   const PgSession = ConnectPgSimple(session);
   
@@ -961,15 +1189,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Map pack IDs to credit amounts and prices with 10% auto-reload discount
-      const packSettings = {
-        micro: { amount: 30, price: 499, autoReloadPrice: 449 }, // 10% off: $4.49
-        growth: { amount: 250, price: 1799, autoReloadPrice: 1619 }, // 10% off: $16.19
-        power: { amount: 1000, price: 5999, autoReloadPrice: 5399 }, // 10% off: $53.99
-        enterprise: { amount: 3250, price: 12999, autoReloadPrice: 11699 } // 10% off: $116.99
-      };
-      
-      const pack = packSettings[packId as keyof typeof packSettings] || packSettings.growth;
+      // Use server-side credit pack catalog for security
+      const pack = getCreditPack(packId) || getCreditPack('growth')!;
       
       const updatedSubscription = await storage.updateSubscription(userId, {
         autoReloadEnabled: enabled,
@@ -1080,21 +1301,14 @@ Submitted at: ${new Date().toISOString()}
     try {
       const { packId, autoReload } = req.body;
       
-      // Map pack IDs to credit amounts and prices
-      const packSettings = {
-        micro: { amount: 30, price: 499, name: "Micro Pack" },
-        growth: { amount: 250, price: 1799, name: "Growth Pack" },
-        power: { amount: 1000, price: 5999, name: "Power Pack" },
-        enterprise: { amount: 3250, price: 12999, name: "Enterprise Pack" }
-      };
-      
-      const pack = packSettings[packId as keyof typeof packSettings];
+      // Use server-side credit pack catalog for security
+      const pack = getCreditPack(packId);
       if (!pack) {
         return res.status(400).json({ error: "Invalid pack ID" });
       }
       
-      // Apply 10% discount for auto-reload
-      const finalPrice = autoReload ? Math.round(pack.price * 0.9) : pack.price;
+      // Apply 10% discount for auto-reload using catalog prices
+      const finalPrice = autoReload ? pack.autoReloadPrice : pack.price;
       
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
@@ -1122,6 +1336,9 @@ Submitted at: ${new Date().toISOString()}
         userId: req.session.userId!,
         paymentIntentId: paymentIntent.id
       };
+      
+      console.log('💾 Stored payment info in session for PI:', paymentIntent.id);
+      console.log('💾 Session data:', JSON.stringify(req.session.pendingPayment, null, 2));
 
       res.json({ 
         clientSecret: paymentIntent.client_secret,
@@ -1142,84 +1359,7 @@ Submitted at: ${new Date().toISOString()}
     }
   });
 
-  // Stripe webhook for successful payments and setup intents
-  app.post("/api/stripe/webhook", async (req, res) => {
-    try {
-      const event = req.body;
-      console.log('Webhook received:', event.type);
-      
-      if (event.type === 'payment_intent.succeeded') {
-        const paymentIntent = event.data.object;
-        console.log('Payment intent metadata:', paymentIntent.metadata);
-        
-        // Try to get payment info from session first (for development webhook simulation)
-        let paymentInfo = null;
-        if (req.session?.pendingPayment?.paymentIntentId === paymentIntent.id) {
-          paymentInfo = req.session.pendingPayment;
-          console.log('Using session payment info:', paymentInfo);
-        } else {
-          // Fallback to metadata (for real webhooks)
-          const metadata = paymentIntent.metadata || {};
-          paymentInfo = {
-            userId: metadata.userId,
-            creditAmount: metadata.creditAmount,
-            autoReload: metadata.autoReload === 'true'
-          };
-          console.log('Using metadata payment info:', paymentInfo);
-        }
-        
-        if (!paymentInfo?.userId || !paymentInfo?.creditAmount) {
-          console.error('Missing required payment info: userId or creditAmount', paymentInfo);
-          return res.status(400).json({ error: 'Missing required payment information' });
-        }
-        
-        const { userId, creditAmount, autoReload } = paymentInfo;
-        
-        // Add credits to user's account
-        const subscription = await storage.getSubscription(parseInt(userId));
-        if (subscription) {
-          const newCredits = (subscription.purchasedCredits || 0) + parseInt(creditAmount);
-          await storage.updateSubscription(parseInt(userId), {
-            purchasedCredits: newCredits,
-            purchaseDate: new Date(),
-            hasPaymentMethod: true,
-            autoReloadEnabled: autoReload === 'true' ? true : subscription.autoReloadEnabled
-          });
-          
-          console.log(`✅ Payment successful: Added ${creditAmount} credits to user ${userId} account (new total: ${newCredits})`);
-          
-          // Clear pending payment from session after successful processing
-          if (req.session?.pendingPayment) {
-            delete req.session.pendingPayment;
-          }
-        } else {
-          console.error(`No subscription found for user ${userId}`);
-        }
-      }
-      
-      if (event.type === 'setup_intent.succeeded') {
-        const setupIntent = event.data.object;
-        const userId = setupIntent.metadata?.userId;
-        
-        if (userId) {
-          // Mark that user has a payment method set up
-          const subscription = await storage.getSubscription(parseInt(userId));
-          if (subscription) {
-            await storage.updateSubscription(parseInt(userId), {
-              hasPaymentMethod: true
-            });
-            
-            console.log(`Payment method setup successful - user ${userId} can now use auto-reload`);
-          }
-        }
-      }
-      
-      res.json({ received: true });
-    } catch (error: any) {
-      console.error('Webhook error:', error);
-      res.status(500).json({ error: "Webhook processing failed" });
-    }
-  });
+  // REMOVED: Duplicate webhook handler - using secure /stripe/webhook instead
 
   // Admin Authentication endpoint
   app.post("/api/admin/login", (req, res) => {

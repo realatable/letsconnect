@@ -53,7 +53,7 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
       console.log('Payment intent metadata:', (paymentIntent as any).metadata);
       // Payment succeeded - simulate webhook processing for development
       try {
-        const webhookResponse = await fetch('/api/stripe/webhook', {
+        const webhookResponse = await fetch('/stripe/webhook', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

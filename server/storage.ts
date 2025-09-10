@@ -5,6 +5,7 @@ import {
   subscriptions,
   emailTemplates,
   emailAccounts,
+  webhookEvents,
   type User, 
   type InsertUser,
   type UserProfile,
@@ -16,7 +17,9 @@ import {
   type EmailTemplate,
   type InsertEmailTemplate,
   type EmailAccount,
-  type InsertEmailAccount
+  type InsertEmailAccount,
+  type WebhookEvent,
+  type InsertWebhookEvent
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, ilike, and, or } from "drizzle-orm";
@@ -59,6 +62,11 @@ export interface IStorage {
   createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount>;
   updateEmailAccount(userId: number, id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount>;
   deleteEmailAccount(userId: number, id: number): Promise<void>;
+  
+  // Webhook Events (for idempotency protection)
+  isWebhookProcessed(eventId: string): Promise<boolean>;
+  recordWebhookEvent(event: InsertWebhookEvent): Promise<WebhookEvent>;
+  markWebhookProcessed(eventId: string, error?: string): Promise<void>;
   
   // Admin Statistics
   getAdminStats(): Promise<{
@@ -337,6 +345,30 @@ export class DatabaseStorage implements IStorage {
       console.error('Auto-reload failed:', error);
       return false;
     }
+  }
+
+  // Webhook Events implementation
+  async isWebhookProcessed(eventId: string): Promise<boolean> {
+    const [event] = await db.select().from(webhookEvents).where(eq(webhookEvents.eventId, eventId)).limit(1);
+    return !!event;
+  }
+
+  async recordWebhookEvent(event: InsertWebhookEvent): Promise<WebhookEvent> {
+    const [newEvent] = await db
+      .insert(webhookEvents)
+      .values(event)
+      .returning();
+    return newEvent;
+  }
+
+  async markWebhookProcessed(eventId: string, error?: string): Promise<void> {
+    await db
+      .update(webhookEvents)
+      .set({ 
+        processed: true,
+        processingError: error || null
+      })
+      .where(eq(webhookEvents.eventId, eventId));
   }
 
   async getAdminStats() {

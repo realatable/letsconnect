@@ -95,6 +95,18 @@ export const emailAccounts = pgTable("email_accounts", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const webhookEvents = pgTable("webhook_events", {
+  id: serial("id").primaryKey(),
+  eventId: text("event_id").notNull().unique(), // Stripe event ID or PaymentIntent ID for idempotency
+  eventType: text("event_type").notNull(), // payment_intent.succeeded, setup_intent.succeeded, etc.
+  paymentIntentId: text("payment_intent_id"), // For payment events
+  userId: integer("user_id"), // Optional - may not be available for all events
+  processed: boolean("processed").default(true).notNull(),
+  processingError: text("processing_error"), // Store any processing errors
+  rawData: json("raw_data"), // Store the raw webhook event data for debugging
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -140,6 +152,11 @@ export const insertEmailAccountSchema = createInsertSchema(emailAccounts).omit({
   updatedAt: true,
 });
 
+export const insertWebhookEventSchema = createInsertSchema(webhookEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
@@ -152,3 +169,5 @@ export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type InsertEmailAccount = z.infer<typeof insertEmailAccountSchema>;
 export type EmailAccount = typeof emailAccounts.$inferSelect;
+export type InsertWebhookEvent = z.infer<typeof insertWebhookEventSchema>;
+export type WebhookEvent = typeof webhookEvents.$inferSelect;
