@@ -31,6 +31,7 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
 
     setIsLoading(true);
 
+    console.log('Starting payment confirmation...');
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
@@ -38,6 +39,8 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
       },
       redirect: 'if_required'  // Handle success without redirect
     });
+    
+    console.log('Payment confirmation result:', { error, paymentIntent });
 
     if (error) {
       toast({
@@ -46,9 +49,11 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
         variant: "destructive",
       });
     } else if (paymentIntent && paymentIntent.status === 'succeeded') {
+      console.log('Payment succeeded! Processing webhook simulation...', paymentIntent);
+      console.log('Payment intent metadata:', (paymentIntent as any).metadata);
       // Payment succeeded - simulate webhook processing for development
       try {
-        await fetch('/api/stripe/webhook', {
+        const webhookResponse = await fetch('/api/stripe/webhook', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -60,6 +65,8 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
             }
           })
         });
+        
+        console.log('Webhook simulation response:', webhookResponse.status, await webhookResponse.text());
         
         toast({
           title: "Payment Successful",
@@ -78,6 +85,9 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
         });
         setLocation('/billing');
       }
+    } else {
+      console.log('Payment intent status:', paymentIntent?.status);
+      console.error('Unexpected payment result - no error but payment not succeeded');
     }
 
     setIsLoading(false);
@@ -96,7 +106,15 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <PaymentElement />
+          <PaymentElement 
+            options={{
+              layout: "tabs",
+              wallets: {
+                applePay: 'auto',
+                googlePay: 'auto'
+              }
+            }} 
+          />
           <div className="flex gap-3">
             <Link href="/billing">
               <Button variant="outline" className="flex-1">

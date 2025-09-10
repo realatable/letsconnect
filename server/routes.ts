@@ -1101,7 +1101,9 @@ Submitted at: ${new Date().toISOString()}
         currency: "usd",
         automatic_payment_methods: {
           enabled: true,
+          allow_redirects: 'never'
         },
+        payment_method_configuration: undefined, // Use default which includes Apple Pay & Google Pay
         metadata: {
           packId,
           packName: pack.name,
@@ -1111,6 +1113,16 @@ Submitted at: ${new Date().toISOString()}
         }
       });
       
+      // Store payment info in session for webhook simulation
+      req.session.pendingPayment = {
+        packId,
+        packName: pack.name,
+        creditAmount: pack.amount,
+        autoReload: autoReload,
+        userId: req.session.userId!,
+        paymentIntentId: paymentIntent.id
+      };
+
       res.json({ 
         clientSecret: paymentIntent.client_secret,
         packInfo: {
@@ -1140,14 +1152,28 @@ Submitted at: ${new Date().toISOString()}
         const paymentIntent = event.data.object;
         console.log('Payment intent metadata:', paymentIntent.metadata);
         
-        // Safely destructure metadata with defaults
-        const metadata = paymentIntent.metadata || {};
-        const { packId, creditAmount, autoReload, userId } = metadata;
-        
-        if (!userId || !creditAmount) {
-          console.error('Missing required metadata: userId or creditAmount');
-          return res.status(400).json({ error: 'Missing required metadata' });
+        // Try to get payment info from session first (for development webhook simulation)
+        let paymentInfo = null;
+        if (req.session?.pendingPayment?.paymentIntentId === paymentIntent.id) {
+          paymentInfo = req.session.pendingPayment;
+          console.log('Using session payment info:', paymentInfo);
+        } else {
+          // Fallback to metadata (for real webhooks)
+          const metadata = paymentIntent.metadata || {};
+          paymentInfo = {
+            userId: metadata.userId,
+            creditAmount: metadata.creditAmount,
+            autoReload: metadata.autoReload === 'true'
+          };
+          console.log('Using metadata payment info:', paymentInfo);
         }
+        
+        if (!paymentInfo?.userId || !paymentInfo?.creditAmount) {
+          console.error('Missing required payment info: userId or creditAmount', paymentInfo);
+          return res.status(400).json({ error: 'Missing required payment information' });
+        }
+        
+        const { userId, creditAmount, autoReload } = paymentInfo;
         
         // Add credits to user's account
         const subscription = await storage.getSubscription(parseInt(userId));
@@ -1161,6 +1187,11 @@ Submitted at: ${new Date().toISOString()}
           });
           
           console.log(`✅ Payment successful: Added ${creditAmount} credits to user ${userId} account (new total: ${newCredits})`);
+          
+          // Clear pending payment from session after successful processing
+          if (req.session?.pendingPayment) {
+            delete req.session.pendingPayment;
+          }
         } else {
           console.error(`No subscription found for user ${userId}`);
         }
