@@ -183,7 +183,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           
           // SECURITY: Validate payment amount matches catalog
-          const isAutoReload = autoReload === 'true';
+          const isAutoReload = typeof autoReload === 'boolean' ? autoReload : autoReload === 'true';
           const expectedPrice = isAutoReload ? pack.autoReloadPrice : pack.price;
           if (verifiedPaymentIntent.amount !== expectedPrice) {
             const errorMsg = `Price mismatch: expected ${expectedPrice}, got ${verifiedPaymentIntent.amount}`;
@@ -1339,6 +1339,19 @@ Submitted at: ${new Date().toISOString()}
       
       console.log('💾 Stored payment info in session for PI:', paymentIntent.id);
       console.log('💾 Session data:', JSON.stringify(req.session.pendingPayment, null, 2));
+      
+      // Explicitly save session to ensure persistence for webhook simulation
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) {
+            console.error('Session save error:', err);
+            reject(err);
+          } else {
+            console.log('✅ Session saved successfully for PI:', paymentIntent.id);
+            resolve();
+          }
+        });
+      });
 
       res.json({ 
         clientSecret: paymentIntent.client_secret,

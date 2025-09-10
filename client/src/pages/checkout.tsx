@@ -58,6 +58,7 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
           headers: {
             'Content-Type': 'application/json',
           },
+          credentials: 'include', // CRITICAL: Include session cookie for webhook simulation
           body: JSON.stringify({
             type: 'payment_intent.succeeded',
             data: {
