@@ -133,8 +133,8 @@ export default function Settings() {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (isDirty) {
         e.preventDefault();
-        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
-        return 'You have unsaved changes. Are you sure you want to leave?';
+        e.returnValue = 'You have unsaved settings. Click "Save All Settings" first, or your changes will be lost.';
+        return 'You have unsaved settings. Click "Save All Settings" first, or your changes will be lost.';
       }
     };
     
@@ -145,7 +145,7 @@ export default function Settings() {
   // Custom navigation handler for SPA routing  
   const navigate = (path: string) => {
     if (isDirty) {
-      const confirmed = window.confirm('You have unsaved changes. Are you sure you want to leave without saving?');
+      const confirmed = window.confirm('You have unsaved settings that will be lost.\n\nClick "Cancel" to stay and save your changes, or "OK" to leave without saving.');
       if (!confirmed) return;
     }
     setLocation(path);
@@ -155,7 +155,7 @@ export default function Settings() {
   useEffect(() => {
     const handlePopstate = (e: PopStateEvent) => {
       if (isDirty) {
-        const confirmed = window.confirm('You have unsaved changes. Are you sure you want to leave without saving?');
+        const confirmed = window.confirm('You have unsaved settings that will be lost.\n\nClick "Cancel" to stay and save your changes, or "OK" to leave without saving.');
         if (!confirmed) {
           // Prevent navigation by pushing the current state back
           window.history.pushState(null, '', window.location.pathname);
