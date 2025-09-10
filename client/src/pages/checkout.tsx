@@ -31,11 +31,12 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
 
     setIsLoading(true);
 
-    const { error } = await stripe.confirmPayment({
+    const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
         return_url: `${window.location.origin}/billing?success=true`,
       },
+      redirect: 'if_required'  // Handle success without redirect
     });
 
     if (error) {
@@ -44,12 +45,39 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
         description: error.message,
         variant: "destructive",
       });
-    } else {
-      toast({
-        title: "Payment Successful",
-        description: "Credits have been added to your account!",
-      });
-      setLocation('/billing');
+    } else if (paymentIntent && paymentIntent.status === 'succeeded') {
+      // Payment succeeded - simulate webhook processing for development
+      try {
+        await fetch('/api/stripe/webhook', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            type: 'payment_intent.succeeded',
+            data: {
+              object: paymentIntent
+            }
+          })
+        });
+        
+        toast({
+          title: "Payment Successful",
+          description: "Credits have been added to your account!",
+        });
+        
+        // Give a small delay for webhook processing then redirect
+        setTimeout(() => {
+          setLocation('/billing');
+        }, 1000);
+      } catch (webhookError) {
+        console.error('Webhook simulation error:', webhookError);
+        toast({
+          title: "Payment Successful",
+          description: "Payment completed! Please refresh to see updated credits.",
+        });
+        setLocation('/billing');
+      }
     }
 
     setIsLoading(false);

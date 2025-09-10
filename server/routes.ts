@@ -1106,7 +1106,8 @@ Submitted at: ${new Date().toISOString()}
           packId,
           packName: pack.name,
           creditAmount: pack.amount.toString(),
-          autoReload: autoReload ? 'true' : 'false'
+          autoReload: autoReload ? 'true' : 'false',
+          userId: req.session.userId!.toString()
         }
       });
       
@@ -1133,25 +1134,35 @@ Submitted at: ${new Date().toISOString()}
   app.post("/api/stripe/webhook", async (req, res) => {
     try {
       const event = req.body;
+      console.log('Webhook received:', event.type);
       
       if (event.type === 'payment_intent.succeeded') {
         const paymentIntent = event.data.object;
-        const { packId, creditAmount, autoReload, userId } = paymentIntent.metadata;
+        console.log('Payment intent metadata:', paymentIntent.metadata);
         
-        if (userId) {
-          // Add credits to user's account
-          const subscription = await storage.getSubscription(parseInt(userId));
-          if (subscription) {
-            const newCredits = (subscription.purchasedCredits || 0) + parseInt(creditAmount);
-            await storage.updateSubscription(parseInt(userId), {
-              purchasedCredits: newCredits,
-              purchaseDate: new Date(),
-              hasPaymentMethod: true,
-              autoReloadEnabled: autoReload === 'true' ? true : subscription.autoReloadEnabled
-            });
-            
-            console.log(`Payment successful: Added ${creditAmount} credits to user ${userId} account`);
-          }
+        // Safely destructure metadata with defaults
+        const metadata = paymentIntent.metadata || {};
+        const { packId, creditAmount, autoReload, userId } = metadata;
+        
+        if (!userId || !creditAmount) {
+          console.error('Missing required metadata: userId or creditAmount');
+          return res.status(400).json({ error: 'Missing required metadata' });
+        }
+        
+        // Add credits to user's account
+        const subscription = await storage.getSubscription(parseInt(userId));
+        if (subscription) {
+          const newCredits = (subscription.purchasedCredits || 0) + parseInt(creditAmount);
+          await storage.updateSubscription(parseInt(userId), {
+            purchasedCredits: newCredits,
+            purchaseDate: new Date(),
+            hasPaymentMethod: true,
+            autoReloadEnabled: autoReload === 'true' ? true : subscription.autoReloadEnabled
+          });
+          
+          console.log(`✅ Payment successful: Added ${creditAmount} credits to user ${userId} account (new total: ${newCredits})`);
+        } else {
+          console.error(`No subscription found for user ${userId}`);
         }
       }
       
