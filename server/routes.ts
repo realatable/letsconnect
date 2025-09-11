@@ -239,12 +239,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (subscription) {
             const newCredits = (subscription.purchasedCredits || 0) + expectedCredits;
             
-            await storage.updateSubscription(parseInt(userId), {
+            // Prepare subscription update
+            const updateData: any = {
               purchasedCredits: newCredits,
               purchaseDate: new Date(),
               hasPaymentMethod: true,
               autoReloadEnabled: isAutoReload || subscription.autoReloadEnabled
-            });
+            };
+            
+            // Special handling for Enterprise Pack purchase
+            if (packId === 'enterprise') {
+              updateData.plan = 'Enterprise Pack';
+              updateData.isEnterprise = true;
+              console.log(`🎯 Enterprise Pack purchased - enabling admin features for user ${userId}`);
+            }
+            
+            await storage.updateSubscription(parseInt(userId), updateData);
             
             console.log(`✅ Secure payment processed: Added ${expectedCredits} credits to user ${userId} (${pack.name})`);
             
