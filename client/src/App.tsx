@@ -7,7 +7,7 @@ import OfflineBanner from "@/components/offline-banner";
 import { InstallPrompt } from "@/components/InstallPrompt";
 // import { UpdateNotification, useUpdateNotification } from "@/components/UpdateNotification";
 import { useEffect } from "react";
-import { offlineSimulator } from "@/lib/offline-simulator";
+// import { offlineSimulator } from "@/lib/offline-simulator"; // Disabled for production
 
 // Direct imports to fix mobile loading issue
 import Home from "@/pages/home";
@@ -60,17 +60,8 @@ function App() {
       console.warn('Subscription initialization warning (non-critical):', error);
     });
     
-    // Initialize offline simulator only in development mode
-    try {
-      if (import.meta.env.DEV || import.meta.env.VITE_OFFLINE_SIMULATOR === 'true') {
-        (window as any).offlineSimulator = offlineSimulator;
-        console.log("Offline simulator initialized");
-      } else {
-        console.log("Offline simulator disabled in production");
-      }
-    } catch (error) {
-      console.warn('Offline simulator initialization warning (non-critical):', error);
-    }
+    // Offline simulator completely disabled
+    console.log("Offline simulator disabled - not imported in production");
   }, []);
 
   console.log("App component returning JSX...");
