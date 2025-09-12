@@ -53,6 +53,24 @@
       </style>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+  
+  <!-- CRITICAL FIX: Unregister service worker that's intercepting POST requests -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister().then(function(boolean) {
+            console.log('Service worker unregistered:', boolean);
+          });
+        }
+        // Reload once after unregistering to ensure clean state
+        if (registrations.length > 0) {
+          console.log('Reloading to apply service worker changes...');
+          setTimeout(() => location.reload(), 500);
+        }
+      });
+    }
+  </script>
     
     <!-- Fallback error detection -->
     <script>
