@@ -60,10 +60,14 @@ function App() {
       console.warn('Subscription initialization warning (non-critical):', error);
     });
     
-    // Initialize offline simulator for demo purposes with error containment
+    // Initialize offline simulator only in development mode
     try {
-      (window as any).offlineSimulator = offlineSimulator;
-      console.log("Offline simulator initialized");
+      if (import.meta.env.DEV || import.meta.env.VITE_OFFLINE_SIMULATOR === 'true') {
+        (window as any).offlineSimulator = offlineSimulator;
+        console.log("Offline simulator initialized");
+      } else {
+        console.log("Offline simulator disabled in production");
+      }
     } catch (error) {
       console.warn('Offline simulator initialization warning (non-critical):', error);
     }
