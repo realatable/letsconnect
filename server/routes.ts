@@ -377,11 +377,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     storage: multerStorage,
     limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
     fileFilter: (req, file, cb) => {
-      const allowedTypes = ['.pdf', '.doc', '.docx', '.zip', '.jpg', '.jpeg', '.png'];
+      // Allow all file types for general uploads, but validate images specifically in image endpoints
+      const allowedTypes = ['.pdf', '.doc', '.docx', '.zip', '.jpg', '.jpeg', '.png', '.gif', '.webp'];
       const fileExt = path.extname(file.originalname).toLowerCase();
-      if (allowedTypes.includes(fileExt)) {
+      
+      // Also check MIME types for better validation
+      const allowedMimeTypes = [
+        'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/zip', 'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'
+      ];
+      
+      if (allowedTypes.includes(fileExt) || allowedMimeTypes.includes(file.mimetype)) {
         cb(null, true);
       } else {
+        console.log(`File rejected - Extension: ${fileExt}, MIME: ${file.mimetype}, Original: ${file.originalname}`);
         cb(new Error('Invalid file type'));
       }
     }
