@@ -665,9 +665,12 @@ export default function Settings() {
         {/* Save All Settings Button */}
         <div className="sticky bottom-4">
           <Button
+            type="button"
             onClick={(e) => {
               console.log("🔥 BUTTON CLICKED!");
               console.log("🔥 EVENT:", e);
+              e.preventDefault();
+              e.stopPropagation();
               handleSubmit(e);
             }}
             className="w-full bg-primary hover:bg-primary/80"
