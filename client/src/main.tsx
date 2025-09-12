@@ -37,6 +37,15 @@ if (!rootElement) {
 
 console.log("Let's Connect app initializing...");
 
+// DEBUG: Add native click detector to catch events before React
+document.addEventListener('click', (e) => {
+  console.log('🟢 NATIVE CLICK CAPTURED (capture):', e.target, e.type);
+}, true); // Capture phase - runs before React
+
+document.addEventListener('click', (e) => {
+  console.log('🔵 NATIVE CLICK CAPTURED (bubble):', e.target, e.type);
+}, false); // Bubble phase - runs after React
+
 // Initialize the main app
 console.log("Starting main App component...");
 createRoot(rootElement).render(<App />);
