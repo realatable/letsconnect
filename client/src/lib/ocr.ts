@@ -23,6 +23,7 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
         imageData, 
         tesseractResult: { text: cleanedText, confidence } 
       }),
+      credentials: 'include', // CRITICAL: Include session cookie for authentication
     });
     
     if (!response.ok) {

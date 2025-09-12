@@ -146,6 +146,7 @@ export default function Settings() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cleanedData),
+        credentials: 'include', // CRITICAL: Include session cookie for authentication
       });
       
       const responseText = await response.text();
@@ -471,6 +472,7 @@ export default function Settings() {
                       const response = await fetch('/api/profile/upload', {
                         method: 'POST',
                         body: formData,
+                        credentials: 'include', // CRITICAL: Include session cookie for authentication
                       });
                       
                       if (response.ok) {
