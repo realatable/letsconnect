@@ -71,7 +71,8 @@ export default function Camera() {
       const forceOnlineMode = true; // TEMPORARY: Force online processing to bypass navigator.onLine issues
       
       // If online and not simulating offline, use full OCR processing  
-      if ((navigator.onLine || forceOnlineMode) && !isSimulatingOffline) {
+      // FORCE ONLINE: Always use OCR processing (bypass all offline logic)
+      if (true) {
         console.log("Processing online with hybrid OCR");
         const ocrResult = await processOCR(imageData);
         

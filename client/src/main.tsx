@@ -4,6 +4,22 @@ import "./index.css";
 
 console.log("main.tsx loading...");
 
+// DEBUG: Add fetch logger to track all API calls
+const originalFetch = window.fetch;
+window.fetch = function(...args) {
+  const [url, options] = args;
+  const method = options?.method || 'GET';
+  console.log(`🔍 FETCH DEBUG: ${method} ${url}`, options);
+  
+  return originalFetch.apply(this, args).then(response => {
+    console.log(`✅ FETCH RESPONSE: ${method} ${url} -> ${response.status}`);
+    return response;
+  }).catch(error => {
+    console.error(`❌ FETCH ERROR: ${method} ${url}`, error);
+    throw error;
+  });
+};
+
 // Clear the loading screen immediately when this script runs
 const root = document.getElementById('root');
 if (root && root.innerHTML.includes('Loading JavaScript')) {

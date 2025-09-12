@@ -5,6 +5,16 @@ import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
 
+// DEBUG: Add request logger to track all incoming requests
+app.use((req, res, next) => {
+  console.log(`🔍 SERVER REQUEST: ${req.method} ${req.path}`, {
+    hasBody: !!req.body && Object.keys(req.body).length > 0,
+    query: req.query,
+    contentType: req.headers['content-type']
+  });
+  next();
+});
+
 // Enable compression for all responses
 app.use(compression({
   level: 6, // Good balance between compression and speed
