@@ -67,8 +67,11 @@ export default function Camera() {
       // Check if we're in offline simulation mode using our offline simulator
       const isSimulatingOffline = false; // DISABLED: Offline simulator completely disabled in production
       
+      // FORCE ONLINE MODE - navigator.onLine can be unreliable in production
+      const forceOnlineMode = true; // TEMPORARY: Force online processing to bypass navigator.onLine issues
+      
       // If online and not simulating offline, use full OCR processing  
-      if (navigator.onLine && !isSimulatingOffline) {
+      if ((navigator.onLine || forceOnlineMode) && !isSimulatingOffline) {
         console.log("Processing online with hybrid OCR");
         const ocrResult = await processOCR(imageData);
         

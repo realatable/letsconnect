@@ -23,7 +23,7 @@ export interface OfflineContact {
 
 class OfflineContactManager {
   private contacts: OfflineContact[] = [];
-  private isOnline: boolean = navigator.onLine;
+  private isOnline: boolean = true; // FORCE ONLINE: navigator.onLine unreliable in production
   private syncInProgress: boolean = false;
   private listeners: ((contacts: OfflineContact[], isOnline: boolean) => void)[] = [];
 
