@@ -358,7 +358,11 @@ export default function Camera() {
   };
 
   const handleMeetingLocationSubmit = async (meetingLocation: string) => {
-    if (!pendingContact) return;
+    console.log("🔥 CAMERA SAVE TRIGGERED - handleMeetingLocationSubmit called with:", meetingLocation);
+    if (!pendingContact) {
+      console.log("❌ No pendingContact, returning early");
+      return;
+    }
 
     setIsProcessing(true);
     

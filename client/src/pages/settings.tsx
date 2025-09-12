@@ -273,7 +273,7 @@ export default function Settings() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Manual save triggered");
+    console.log("🔥 SETTINGS SAVE TRIGGERED - CALLING MUTATION");
     saveProfileMutation.mutate(formData);
   };
 
