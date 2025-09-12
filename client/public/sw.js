@@ -1,5 +1,5 @@
 // Production-safe service worker for Let's Connect Business Card Scanner
-const CACHE_NAME = 'lets-connect-v2.1.1-deploy-fix';
+const CACHE_NAME = 'lets-connect-v2.1.1-api-bypass-fix';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -26,9 +26,11 @@ self.addEventListener('install', function(event) {
 
 // Fetch event - serve from cache when possible, network when necessary
 self.addEventListener('fetch', function(event) {
-  // Skip non-GET requests and non-HTTP(S) schemes
-  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
-    return;
+  // CRITICAL: Bypass ALL API traffic and non-GET requests completely
+  if (!event.request.url.startsWith('http') || 
+      event.request.url.includes('/api') || 
+      event.request.method !== 'GET') {
+    return; // Let browser handle directly, no service worker interference
   }
 
   event.respondWith(
