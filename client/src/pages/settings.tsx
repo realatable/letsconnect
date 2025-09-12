@@ -665,7 +665,11 @@ export default function Settings() {
         {/* Save All Settings Button */}
         <div className="sticky bottom-4">
           <Button
-            onClick={handleSubmit}
+            onClick={(e) => {
+              console.log("🔥 BUTTON CLICKED!");
+              console.log("🔥 EVENT:", e);
+              handleSubmit(e);
+            }}
             className="w-full bg-primary hover:bg-primary/80"
             disabled={!isDirty || saveProfileMutation.isPending || balance?.remainingCredits === 0}
           >

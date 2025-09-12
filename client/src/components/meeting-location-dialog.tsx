@@ -126,7 +126,10 @@ export default function MeetingLocationDialog({
               Skip
             </Button>
             <Button 
-              onClick={handleSubmit}
+              onClick={() => {
+                console.log("🔥 DIALOG SAVE CLICKED!");
+                handleSubmit();
+              }}
               className="flex-1 bg-primary hover:bg-primary/80"
             >
               <MapPin className="mr-2 h-4 w-4" />
