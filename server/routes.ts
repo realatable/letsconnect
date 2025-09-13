@@ -307,7 +307,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Middleware to ensure user session
   const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const sessionId = req.session?.id;
-    console.log(`🔍 Session check - sessionID: ${sessionId}, userId: ${req.session?.userId}, hasSession: ${!!req.session}`);
     
     if (!req.session.userId) {
       // Prevent concurrent user creation for the same session
@@ -315,7 +314,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await sessionLocks.get(sessionId);
         // After waiting, check again if userId was set
         if (req.session.userId) {
-          console.log(`✅ Using user created by concurrent request: ${req.session.userId} with session: ${sessionId}`);
           return next();
         }
       }
@@ -324,7 +322,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           // Double-check after acquiring lock
           if (req.session.userId) {
-            console.log(`✅ User already exists after lock: ${req.session.userId}`);
             return;
           }
           
@@ -343,7 +340,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 console.error('Session save error:', err);
                 reject(err);
               } else {
-                console.log(`💾 Session saved successfully: ${sessionId} -> user ${user.id}`);
                 resolve();
               }
             });
@@ -378,8 +374,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             plan: null,
             isEnterprise: false
           });
-          
-          console.log(`✅ Created new user: ${username} (ID: ${user.id}) with session: ${sessionId}`);
         } catch (error) {
           console.error('Error creating user:', error);
           throw error;
@@ -396,8 +390,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } catch (error) {
         return res.status(500).json({ error: 'Failed to initialize user session' });
       }
-    } else {
-      console.log(`✅ Using existing user: ${req.session.userId} with session: ${sessionId}`);
     }
     next();
   };
