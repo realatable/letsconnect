@@ -51,7 +51,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     resave: false,
     saveUninitialized: true,
     cookie: {
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // Allow session cookies over HTTP in Replit
+      httpOnly: true, // Prevent XSS attacks
       maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
     }
   }));
@@ -300,53 +301,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Session management now configured at top of file for webhook access
 
+  // Session creation locks to prevent race conditions
+  const sessionLocks = new Map<string, Promise<void>>();
+  
   // Middleware to ensure user session
   const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const sessionId = req.session?.id;
+    console.log(`🔍 Session check - sessionID: ${sessionId}, userId: ${req.session?.userId}, hasSession: ${!!req.session}`);
+    
     if (!req.session.userId) {
+      // Prevent concurrent user creation for the same session
+      if (sessionLocks.has(sessionId)) {
+        await sessionLocks.get(sessionId);
+        // After waiting, check again if userId was set
+        if (req.session.userId) {
+          console.log(`✅ Using user created by concurrent request: ${req.session.userId} with session: ${sessionId}`);
+          return next();
+        }
+      }
+      
+      const userCreationPromise = (async () => {
+        try {
+          // Double-check after acquiring lock
+          if (req.session.userId) {
+            console.log(`✅ User already exists after lock: ${req.session.userId}`);
+            return;
+          }
+          
+          // Create a new anonymous user
+          const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+          const user = await storage.createUser({
+            username,
+            password: 'anonymous'
+          });
+          
+          // Set userId and save session atomically
+          req.session.userId = user.id;
+          await new Promise<void>((resolve, reject) => {
+            req.session.save((err) => {
+              if (err) {
+                console.error('Session save error:', err);
+                reject(err);
+              } else {
+                console.log(`💾 Session saved successfully: ${sessionId} -> user ${user.id}`);
+                resolve();
+              }
+            });
+          });
+          
+          // Initialize user profile
+          await storage.createUserProfile({
+            userId: user.id,
+            fullName: '',
+            email: '',
+            title: '',
+            company: '',
+            phone: '',
+            website: '',
+            linkedin: '',
+            leadMagnetUrl: '',
+            leadMagnetFile: '',
+            bookMeetingUrl: ''
+          });
+          
+          // Create default subscription with 10 free credits
+          const trialStart = new Date();
+          const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+          
+          await storage.createSubscription({
+            userId: user.id,
+            isPro: true, // 7-day trial with full access
+            trialStartDate: trialStart,
+            trialEndDate: trialEnd,
+            scanCount: 0,
+            exportCount: 0,
+            plan: null,
+            isEnterprise: false
+          });
+          
+          console.log(`✅ Created new user: ${username} (ID: ${user.id}) with session: ${sessionId}`);
+        } catch (error) {
+          console.error('Error creating user:', error);
+          throw error;
+        } finally {
+          // Clean up lock
+          sessionLocks.delete(sessionId);
+        }
+      })();
+      
+      sessionLocks.set(sessionId, userCreationPromise);
+      
       try {
-        // Create a new anonymous user
-        const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const user = await storage.createUser({
-          username,
-          password: 'anonymous' // For anonymous users
-        });
-        req.session.userId = user.id;
-        
-        // Initialize user profile
-        await storage.createUserProfile({
-          userId: user.id,
-          fullName: '',
-          email: '',
-          title: '',
-          company: '',
-          phone: '',
-          website: '',
-          linkedin: '',
-          leadMagnetUrl: '',
-          leadMagnetFile: '',
-          bookMeetingUrl: ''
-        });
-        
-        // Create default subscription with 10 free credits
-        const trialStart = new Date();
-        const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
-        
-        await storage.createSubscription({
-          userId: user.id,
-          isPro: true, // 7-day trial with full access
-          trialStartDate: trialStart,
-          trialEndDate: trialEnd,
-          scanCount: 0,
-          exportCount: 0,
-          plan: null,
-          isEnterprise: false
-        });
-        
-        console.log(`Created new user: ${username} (ID: ${user.id})`);
+        await userCreationPromise;
       } catch (error) {
-        console.error('Error creating user:', error);
         return res.status(500).json({ error: 'Failed to initialize user session' });
       }
+    } else {
+      console.log(`✅ Using existing user: ${req.session.userId} with session: ${sessionId}`);
     }
     next();
   };
