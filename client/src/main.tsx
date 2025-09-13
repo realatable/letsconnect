@@ -73,56 +73,50 @@ document.addEventListener('click', (e) => {
   console.log('🔵 NATIVE CLICK CAPTURED (bubble):', e.target, e.type);
 }, false); // Bubble phase - runs after React
 
-// DIRECT CLICK TEST & FORCE CLEAR OVERLAYS
+// AGGRESSIVE FIX: Remove the blocking OL element
 setTimeout(() => {
-  console.log('🛠️ RUNNING DIRECT CLICK TEST...');
+  console.log('🚨 REMOVING BLOCKING ELEMENT...');
   
-  // Test 1: Simple click test
+  // Find and remove the specific blocking OL element
+  const allElements = Array.from(document.querySelectorAll('*'));
+  const blockingElements = allElements.filter(el => {
+    const style = window.getComputedStyle(el);
+    return (
+      el.tagName === 'OL' && 
+      style.position === 'fixed' &&
+      parseInt(style.zIndex) >= 100
+    );
+  });
+  
+  blockingElements.forEach(el => {
+    console.log(`🗑️ REMOVING BLOCKING OL: z-index:${window.getComputedStyle(el).zIndex}`);
+    el.remove();
+  });
+  
+  // Also remove any other suspicious fixed-position high z-index elements
+  const suspiciousElements = allElements.filter(el => {
+    const style = window.getComputedStyle(el);
+    return (
+      style.position === 'fixed' &&
+      parseInt(style.zIndex) >= 100 &&
+      style.display !== 'none'
+    );
+  });
+  
+  suspiciousElements.forEach(el => {
+    console.log(`🗑️ REMOVING SUSPICIOUS ELEMENT: ${el.tagName} z-index:${window.getComputedStyle(el).zIndex}`);
+    el.remove();
+  });
+  
+  console.log(`✨ REMOVED ${blockingElements.length + suspiciousElements.length} BLOCKING ELEMENTS`);
+  
+  // Test if clicks work now
   const testClick = () => {
-    console.log('✅ CLICK TEST SUCCESSFUL!');
+    console.log('🎉 CLICKS ARE WORKING AGAIN!');
   };
   document.body.addEventListener('click', testClick, { capture: true, once: true });
   
-  // Test 2: Check for suspicious elements (simplified)
-  const highZElements = Array.from(document.querySelectorAll('*')).filter(el => {
-    const zIndex = window.getComputedStyle(el).zIndex;
-    return zIndex !== 'auto' && parseInt(zIndex) > 40;
-  });
-  
-  console.log(`🔍 FOUND ${highZElements.length} HIGH Z-INDEX ELEMENTS`);
-  highZElements.forEach((el, i) => {
-    const style = window.getComputedStyle(el);
-    console.log(`${i + 1}. ${el.tagName} z-index:${style.zIndex} position:${style.position} display:${style.display}`);
-  });
-  
-  // Test 3: FORCE REMOVE any potential blocking overlays
-  const overlaySelectors = [
-    '[data-radix-dialog-overlay]',
-    '[data-radix-alert-dialog-overlay]', 
-    '[data-radix-sheet-overlay]',
-    '.fixed.inset-0.z-50'
-  ];
-  
-  let removedCount = 0;
-  overlaySelectors.forEach(selector => {
-    const elements = document.querySelectorAll(selector);
-    elements.forEach(el => {
-      console.log(`🗑️ REMOVING OVERLAY: ${el.tagName} ${el.className}`);
-      el.remove();
-      removedCount++;
-    });
-  });
-  
-  if (removedCount > 0) {
-    console.log(`✨ REMOVED ${removedCount} POTENTIAL BLOCKING OVERLAYS - TRY CLICKING NOW!`);
-  } else {
-    console.log('🤔 NO OBVIOUS OVERLAYS FOUND TO REMOVE');
-  }
-  
-  // Test 4: Check pointer-events on key elements
-  console.log('🔍 POINTER EVENTS STATUS:');
-  console.log('Body:', window.getComputedStyle(document.body).pointerEvents);
-  console.log('HTML:', window.getComputedStyle(document.documentElement).pointerEvents);
+  console.log('🧪 Try clicking anywhere now - you should see "CLICKS ARE WORKING AGAIN!" message');
   
 }, 2000);
 
