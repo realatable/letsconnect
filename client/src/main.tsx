@@ -37,9 +37,36 @@ if (!rootElement) {
 
 console.log("Let's Connect app initializing...");
 
-// DEBUG: Add native click detector to catch events before React
+// DEBUG: Add comprehensive click diagnostics
 document.addEventListener('click', (e) => {
   console.log('🟢 NATIVE CLICK CAPTURED (capture):', e.target, e.type);
+  
+  // Check for overlay elements that might be blocking clicks
+  const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
+  console.log('📍 ELEMENTS AT CLICK POINT:', elementsAtPoint.map(el => ({
+    tag: el.tagName,
+    classes: el.className,
+    id: el.id,
+    zIndex: window.getComputedStyle(el).zIndex
+  })));
+  
+  // Check for any high z-index elements that might be overlays
+  const allElements = document.querySelectorAll('*');
+  const highZIndexElements = Array.from(allElements).filter(el => {
+    const zIndex = window.getComputedStyle(el).zIndex;
+    return zIndex !== 'auto' && parseInt(zIndex) > 40;
+  });
+  
+  if (highZIndexElements.length > 0) {
+    console.log('🔺 HIGH Z-INDEX ELEMENTS FOUND:', highZIndexElements.map(el => ({
+      tag: el.tagName,
+      classes: el.className,
+      id: el.id,
+      zIndex: window.getComputedStyle(el).zIndex,
+      position: window.getComputedStyle(el).position,
+      display: window.getComputedStyle(el).display
+    })));
+  }
 }, true); // Capture phase - runs before React
 
 document.addEventListener('click', (e) => {
