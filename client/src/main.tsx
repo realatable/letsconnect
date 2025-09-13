@@ -4,21 +4,6 @@ import "./index.css";
 
 console.log("main.tsx loading...");
 
-// DEBUG: Add fetch logger to track all API calls
-const originalFetch = window.fetch;
-window.fetch = function(...args) {
-  const [url, options] = args;
-  const method = options?.method || 'GET';
-  console.log(`🔍 FETCH DEBUG: ${method} ${url}`, options);
-  
-  return originalFetch.apply(this, args).then(response => {
-    console.log(`✅ FETCH RESPONSE: ${method} ${url} -> ${response.status}`);
-    return response;
-  }).catch(error => {
-    console.error(`❌ FETCH ERROR: ${method} ${url}`, error);
-    throw error;
-  });
-};
 
 // Clear the loading screen immediately when this script runs
 const root = document.getElementById('root');
@@ -37,88 +22,41 @@ if (!rootElement) {
 
 console.log("Let's Connect app initializing...");
 
-// DEBUG: Add comprehensive click diagnostics
-document.addEventListener('click', (e) => {
-  console.log('🟢 NATIVE CLICK CAPTURED (capture):', e.target, e.type);
-  
-  // Check for overlay elements that might be blocking clicks
-  const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
-  console.log('📍 ELEMENTS AT CLICK POINT:', elementsAtPoint.map(el => ({
-    tag: el.tagName,
-    classes: el.className,
-    id: el.id,
-    zIndex: window.getComputedStyle(el).zIndex
-  })));
-  
-  // Check for any high z-index elements that might be overlays
-  const allElements = document.querySelectorAll('*');
-  const highZIndexElements = Array.from(allElements).filter(el => {
-    const zIndex = window.getComputedStyle(el).zIndex;
-    return zIndex !== 'auto' && parseInt(zIndex) > 40;
-  });
-  
-  if (highZIndexElements.length > 0) {
-    console.log('🔺 HIGH Z-INDEX ELEMENTS FOUND:', highZIndexElements.map(el => ({
-      tag: el.tagName,
-      classes: el.className,
-      id: el.id,
-      zIndex: window.getComputedStyle(el).zIndex,
-      position: window.getComputedStyle(el).position,
-      display: window.getComputedStyle(el).display
-    })));
-  }
-}, true); // Capture phase - runs before React
-
-document.addEventListener('click', (e) => {
-  console.log('🔵 NATIVE CLICK CAPTURED (bubble):', e.target, e.type);
-}, false); // Bubble phase - runs after React
-
-// AGGRESSIVE FIX: Remove the blocking OL element
+// Detect and warn about iframe click blocking
 setTimeout(() => {
-  console.log('🚨 REMOVING BLOCKING ELEMENT...');
+  const isInIframe = window.top !== window.self;
   
-  // Find and remove the specific blocking OL element
-  const allElements = Array.from(document.querySelectorAll('*'));
-  const blockingElements = allElements.filter(el => {
-    const style = window.getComputedStyle(el);
-    return (
-      el.tagName === 'OL' && 
-      style.position === 'fixed' &&
-      parseInt(style.zIndex) >= 100
-    );
-  });
-  
-  blockingElements.forEach(el => {
-    console.log(`🗑️ REMOVING BLOCKING OL: z-index:${window.getComputedStyle(el).zIndex}`);
-    el.remove();
-  });
-  
-  // Also remove any other suspicious fixed-position high z-index elements
-  const suspiciousElements = allElements.filter(el => {
-    const style = window.getComputedStyle(el);
-    return (
-      style.position === 'fixed' &&
-      parseInt(style.zIndex) >= 100 &&
-      style.display !== 'none'
-    );
-  });
-  
-  suspiciousElements.forEach(el => {
-    console.log(`🗑️ REMOVING SUSPICIOUS ELEMENT: ${el.tagName} z-index:${window.getComputedStyle(el).zIndex}`);
-    el.remove();
-  });
-  
-  console.log(`✨ REMOVED ${blockingElements.length + suspiciousElements.length} BLOCKING ELEMENTS`);
-  
-  // Test if clicks work now
-  const testClick = () => {
-    console.log('🎉 CLICKS ARE WORKING AGAIN!');
-  };
-  document.body.addEventListener('click', testClick, { capture: true, once: true });
-  
-  console.log('🧪 Try clicking anywhere now - you should see "CLICKS ARE WORKING AGAIN!" message');
-  
-}, 2000);
+  if (isInIframe) {
+    // Add warning banner for iframe click blocking
+    const banner = document.createElement('div');
+    banner.style.cssText = `
+      position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+      background: #dc2626; color: white; padding: 12px; text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+    `;
+    banner.innerHTML = '⚠️ Clicks may be blocked by iframe - Right-click and "Open in new tab" for full functionality';
+    
+    // Add close button
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '✕';
+    closeBtn.style.cssText = `
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: white; font-size: 18px;
+      cursor: pointer; padding: 4px; line-height: 1; opacity: 0.8;
+      border-radius: 2px; width: 24px; height: 24px; display: flex;
+      align-items: center; justify-content: center;
+    `;
+    closeBtn.style.setProperty('font-family', 'monospace');
+    closeBtn.onmouseover = () => closeBtn.style.opacity = '1';
+    closeBtn.onmouseout = () => closeBtn.style.opacity = '0.8';
+    closeBtn.onclick = () => banner.remove();
+    banner.appendChild(closeBtn);
+    
+    document.body.appendChild(banner);
+  }
+}, 1000);
 
 // Initialize the main app
 console.log("Starting main App component...");
