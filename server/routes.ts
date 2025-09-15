@@ -1355,17 +1355,18 @@ Submitted at: ${new Date().toISOString()}
   app.post("/api/create-setup-intent", async (req, res) => {
     try {
       // Detect production environment using domain detection
-      const isReplit = process.env.REPLIT_DOMAINS || process.env.REPL_SLUG || process.env.REPL_ID;
-      const isProdDomain = /\.replit\.app$/.test(process.env.REPLIT_DOMAINS || '');
-      const isDevelopment = process.env.NODE_ENV === 'development' && !isProdDomain;
-      const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
+      const domains = process.env.REPLIT_DOMAINS || '';
+      const isDevDomain = /\.replit\.dev$/.test(domains);
+      const isProdDomain = /\.replit\.app$/.test(domains);
+      // For now, use only card payments until Apple Pay/Google Pay domains are verified
+      const paymentMethodTypes = ['card'];
       
       console.log('🌍 ENVIRONMENT CHECK:', { 
         nodeEnv: process.env.NODE_ENV,
         domains: process.env.REPLIT_DOMAINS,
         replSlug: process.env.REPL_SLUG,
+        isDevDomain,
         isProdDomain,
-        isDevelopment, 
         paymentMethodTypes 
       });
       
@@ -1401,17 +1402,18 @@ Submitted at: ${new Date().toISOString()}
       const finalPrice = autoReload ? pack.autoReloadPrice : pack.price;
       
       // Detect production environment using domain detection
-      const isReplit = process.env.REPLIT_DOMAINS || process.env.REPL_SLUG || process.env.REPL_ID;
-      const isProdDomain = /\.replit\.app$/.test(process.env.REPLIT_DOMAINS || '');
-      const isDevelopment = process.env.NODE_ENV === 'development' && !isProdDomain;
-      const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
+      const domains = process.env.REPLIT_DOMAINS || '';
+      const isDevDomain = /\.replit\.dev$/.test(domains);
+      const isProdDomain = /\.replit\.app$/.test(domains);
+      // For now, use only card payments until Apple Pay/Google Pay domains are verified
+      const paymentMethodTypes = ['card'];
       
       console.log('🌍 ENVIRONMENT CHECK:', { 
         nodeEnv: process.env.NODE_ENV,
         domains: process.env.REPLIT_DOMAINS,
         replSlug: process.env.REPL_SLUG,
+        isDevDomain,
         isProdDomain,
-        isDevelopment, 
         paymentMethodTypes 
       });
       
