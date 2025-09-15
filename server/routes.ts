@@ -1354,13 +1354,17 @@ Submitted at: ${new Date().toISOString()}
   // Stripe setup intent for adding payment methods
   app.post("/api/create-setup-intent", async (req, res) => {
     try {
-      // Detect production environment more reliably
-      const isDevelopment = process.env.NODE_ENV === 'development' && !process.env.REPLIT_DEPLOYMENT;
+      // Detect production environment using domain detection
+      const isReplit = process.env.REPLIT_DOMAINS || process.env.REPL_SLUG || process.env.REPL_ID;
+      const isProdDomain = /\.replit\.app$/.test(process.env.REPLIT_DOMAINS || '');
+      const isDevelopment = process.env.NODE_ENV === 'development' && !isProdDomain;
       const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
       console.log('🌍 ENVIRONMENT CHECK:', { 
-        nodeEnv: process.env.NODE_ENV, 
-        hasDeployment: !!process.env.REPLIT_DEPLOYMENT,
+        nodeEnv: process.env.NODE_ENV,
+        domains: process.env.REPLIT_DOMAINS,
+        replSlug: process.env.REPL_SLUG,
+        isProdDomain,
         isDevelopment, 
         paymentMethodTypes 
       });
@@ -1396,13 +1400,17 @@ Submitted at: ${new Date().toISOString()}
       // Apply 10% discount for auto-reload using catalog prices
       const finalPrice = autoReload ? pack.autoReloadPrice : pack.price;
       
-      // Detect production environment more reliably
-      const isDevelopment = process.env.NODE_ENV === 'development' && !process.env.REPLIT_DEPLOYMENT;
+      // Detect production environment using domain detection
+      const isReplit = process.env.REPLIT_DOMAINS || process.env.REPL_SLUG || process.env.REPL_ID;
+      const isProdDomain = /\.replit\.app$/.test(process.env.REPLIT_DOMAINS || '');
+      const isDevelopment = process.env.NODE_ENV === 'development' && !isProdDomain;
       const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
       console.log('🌍 ENVIRONMENT CHECK:', { 
-        nodeEnv: process.env.NODE_ENV, 
-        hasDeployment: !!process.env.REPLIT_DEPLOYMENT,
+        nodeEnv: process.env.NODE_ENV,
+        domains: process.env.REPLIT_DOMAINS,
+        replSlug: process.env.REPL_SLUG,
+        isProdDomain,
         isDevelopment, 
         paymentMethodTypes 
       });
