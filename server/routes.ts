@@ -1354,9 +1354,16 @@ Submitted at: ${new Date().toISOString()}
   // Stripe setup intent for adding payment methods
   app.post("/api/create-setup-intent", async (req, res) => {
     try {
-      // Force development to only use card payments
-      const isDevelopment = process.env.NODE_ENV === 'development';
+      // Detect production environment more reliably
+      const isDevelopment = process.env.NODE_ENV === 'development' && !process.env.REPLIT_DEPLOYMENT;
       const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
+      
+      console.log('🌍 ENVIRONMENT CHECK:', { 
+        nodeEnv: process.env.NODE_ENV, 
+        hasDeployment: !!process.env.REPLIT_DEPLOYMENT,
+        isDevelopment, 
+        paymentMethodTypes 
+      });
       
       const setupIntent = await stripe.setupIntents.create({
         payment_method_types: paymentMethodTypes,
@@ -1389,9 +1396,16 @@ Submitted at: ${new Date().toISOString()}
       // Apply 10% discount for auto-reload using catalog prices
       const finalPrice = autoReload ? pack.autoReloadPrice : pack.price;
       
-      // Force development to only use card payments
-      const isDevelopment = process.env.NODE_ENV === 'development';
+      // Detect production environment more reliably
+      const isDevelopment = process.env.NODE_ENV === 'development' && !process.env.REPLIT_DEPLOYMENT;
       const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
+      
+      console.log('🌍 ENVIRONMENT CHECK:', { 
+        nodeEnv: process.env.NODE_ENV, 
+        hasDeployment: !!process.env.REPLIT_DEPLOYMENT,
+        isDevelopment, 
+        paymentMethodTypes 
+      });
       
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
