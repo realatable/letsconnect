@@ -280,7 +280,7 @@ export default function Billing() {
                   Set Up Payment Method
                 </Button>
                 <p className="text-xs text-amber-700 text-center">
-                  Supports Credit Cards, Apple Pay, and Google Pay via Stripe
+                  Supports Credit Cards via Stripe
                 </p>
               </div>
             </CardContent>
@@ -403,7 +403,7 @@ export default function Billing() {
           </p>
           <div className="flex items-center gap-2 text-xs text-[#ffffff]/80">
             <CreditCard className="h-4 w-4" />
-            <span>Secure payments via Stripe • Credit Cards, Apple Pay, Google Pay accepted</span>
+            <span>Secure payments via Stripe • Credit Cards accepted</span>
           </div>
 
           <div className="grid gap-4">
