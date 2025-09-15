@@ -279,9 +279,6 @@ export default function Billing() {
                   <CreditCard className="h-4 w-4 mr-2" />
                   Set Up Payment Method
                 </Button>
-                <p className="text-xs text-amber-700 text-center">
-                  Supports Credit Cards via Stripe
-                </p>
               </div>
             </CardContent>
           </Card>
@@ -401,10 +398,6 @@ export default function Billing() {
           <p className="text-sm text-[#ffffff]">
             Purchase scan credits that never expire. Use them whenever you need to scan business cards.
           </p>
-          <div className="flex items-center gap-2 text-xs text-[#ffffff]/80">
-            <CreditCard className="h-4 w-4" />
-            <span>Secure payments via Stripe • Credit Cards accepted</span>
-          </div>
 
           <div className="grid gap-4">
             {creditPacks.map((pack) => (
