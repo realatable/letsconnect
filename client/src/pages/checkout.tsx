@@ -113,7 +113,8 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
               wallets: {
                 applePay: 'auto',
                 googlePay: 'auto'
-              }
+              },
+              paymentMethodOrder: ['card', 'apple_pay', 'google_pay']
             }} 
           />
           <div className="flex gap-3">
