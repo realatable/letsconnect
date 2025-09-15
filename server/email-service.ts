@@ -39,7 +39,17 @@ export class EmailService {
   // Generate OAuth URLs
   async getGoogleAuthUrl(): Promise<string> {
     const oauth2Client = this.getGmailOAuth2Client();
-    return oauth2Client.generateAuthUrl({
+    
+    // Debug: Log the redirect URI being used
+    const baseUrl = process.env.REPLIT_DOMAINS 
+      ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+      : process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
+        : 'http://localhost:5000';
+    const redirectUri = `${baseUrl}/auth/google/callback`;
+    console.log('🔍 Gmail OAuth - Redirect URI being used:', redirectUri);
+    
+    const authUrl = oauth2Client.generateAuthUrl({
       access_type: 'offline',
       prompt: 'consent',
       scope: [
@@ -47,6 +57,9 @@ export class EmailService {
         'https://www.googleapis.com/auth/userinfo.email'
       ],
     });
+    
+    console.log('🔍 Gmail OAuth - Generated auth URL:', authUrl);
+    return authUrl;
   }
 
 
