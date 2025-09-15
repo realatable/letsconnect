@@ -107,16 +107,7 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <PaymentElement 
-            options={{
-              layout: "tabs",
-              wallets: {
-                applePay: 'auto',
-                googlePay: 'auto'
-              },
-              paymentMethodOrder: ['card', 'apple_pay', 'google_pay']
-            }} 
-          />
+          <PaymentElement />
           <div className="flex gap-3">
             <Link href="/billing">
               <Button variant="outline" className="flex-1">

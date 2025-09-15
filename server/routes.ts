@@ -1354,10 +1354,12 @@ Submitted at: ${new Date().toISOString()}
   // Stripe setup intent for adding payment methods
   app.post("/api/create-setup-intent", async (req, res) => {
     try {
+      // Determine available payment methods based on environment
+      const isTestMode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_');
+      const paymentMethodTypes = isTestMode ? ['card'] : ['card'];
+      
       const setupIntent = await stripe.setupIntents.create({
-        automatic_payment_methods: {
-          enabled: true,
-        },
+        payment_method_types: paymentMethodTypes,
         usage: 'off_session'
       });
       
@@ -1387,13 +1389,14 @@ Submitted at: ${new Date().toISOString()}
       // Apply 10% discount for auto-reload using catalog prices
       const finalPrice = autoReload ? pack.autoReloadPrice : pack.price;
       
+      // Determine available payment methods based on environment
+      const isTestMode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_');
+      const paymentMethodTypes = isTestMode ? ['card'] : ['card'];
+      
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
         currency: "usd",
-        automatic_payment_methods: {
-          enabled: true,
-          allow_redirects: 'never'
-        },
+        payment_method_types: paymentMethodTypes,
         metadata: {
           packId,
           packName: pack.name,
