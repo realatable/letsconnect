@@ -1354,18 +1354,15 @@ Submitted at: ${new Date().toISOString()}
   // Stripe setup intent for adding payment methods
   app.post("/api/create-setup-intent", async (req, res) => {
     try {
-      // Determine available payment methods based on environment
-      const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
-      const isTestMode = stripeSecretKey.includes('sk_test_');
+      // Force development to only use card payments
+      const isDevelopment = process.env.NODE_ENV === 'development';
+      const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
-      console.log('🔍 SETUP INTENT - STRIPE KEY CHECK:', { 
-        keyStart: stripeSecretKey.substring(0, 10) + '...', 
-        isTestMode, 
-        keyLength: stripeSecretKey.length 
+      console.log('🔍 SETUP INTENT - ENV CHECK:', { 
+        nodeEnv: process.env.NODE_ENV, 
+        isDevelopment, 
+        paymentMethodTypes 
       });
-      
-      const paymentMethodTypes = isTestMode ? ['card'] : ['card', 'apple_pay', 'google_pay'];
-      console.log('💳 SETUP INTENT - PAYMENT METHODS:', paymentMethodTypes);
       
       const setupIntent = await stripe.setupIntents.create({
         payment_method_types: paymentMethodTypes,
@@ -1398,18 +1395,15 @@ Submitted at: ${new Date().toISOString()}
       // Apply 10% discount for auto-reload using catalog prices
       const finalPrice = autoReload ? pack.autoReloadPrice : pack.price;
       
-      // Determine available payment methods based on environment
-      const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
-      const isTestMode = stripeSecretKey.includes('sk_test_');
+      // Force development to only use card payments
+      const isDevelopment = process.env.NODE_ENV === 'development';
+      const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
-      console.log('🔍 PAYMENT INTENT - STRIPE KEY CHECK:', { 
-        keyStart: stripeSecretKey.substring(0, 10) + '...', 
-        isTestMode, 
-        keyLength: stripeSecretKey.length 
+      console.log('🔍 PAYMENT INTENT - ENV CHECK:', { 
+        nodeEnv: process.env.NODE_ENV, 
+        isDevelopment, 
+        paymentMethodTypes 
       });
-      
-      const paymentMethodTypes = isTestMode ? ['card'] : ['card', 'apple_pay', 'google_pay'];
-      console.log('💳 PAYMENT INTENT - PAYMENT METHODS:', paymentMethodTypes);
       
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
