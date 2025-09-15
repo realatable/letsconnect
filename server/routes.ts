@@ -1358,12 +1358,6 @@ Submitted at: ${new Date().toISOString()}
       const isDevelopment = process.env.NODE_ENV === 'development';
       const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
-      console.log('🔍 SETUP INTENT - ENV CHECK:', { 
-        nodeEnv: process.env.NODE_ENV, 
-        isDevelopment, 
-        paymentMethodTypes 
-      });
-      
       const setupIntent = await stripe.setupIntents.create({
         payment_method_types: paymentMethodTypes,
         usage: 'off_session'
@@ -1398,12 +1392,6 @@ Submitted at: ${new Date().toISOString()}
       // Force development to only use card payments
       const isDevelopment = process.env.NODE_ENV === 'development';
       const paymentMethodTypes = isDevelopment ? ['card'] : ['card', 'apple_pay', 'google_pay'];
-      
-      console.log('🔍 PAYMENT INTENT - ENV CHECK:', { 
-        nodeEnv: process.env.NODE_ENV, 
-        isDevelopment, 
-        paymentMethodTypes 
-      });
       
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
