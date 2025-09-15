@@ -68,7 +68,15 @@ const SetupForm = () => {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <PaymentElement />
+          <PaymentElement 
+            options={{
+              layout: "tabs",
+              wallets: {
+                applePay: 'auto',
+                googlePay: 'auto'
+              }
+            }} 
+          />
           <div className="flex gap-3">
             <Link href="/billing">
               <Button variant="outline" className="flex-1">

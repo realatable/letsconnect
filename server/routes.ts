@@ -1356,7 +1356,7 @@ Submitted at: ${new Date().toISOString()}
     try {
       // Determine available payment methods based on environment
       const isTestMode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_');
-      const paymentMethodTypes = isTestMode ? ['card'] : ['card'];
+      const paymentMethodTypes = isTestMode ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
       const setupIntent = await stripe.setupIntents.create({
         payment_method_types: paymentMethodTypes,
@@ -1391,7 +1391,7 @@ Submitted at: ${new Date().toISOString()}
       
       // Determine available payment methods based on environment
       const isTestMode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_');
-      const paymentMethodTypes = isTestMode ? ['card'] : ['card'];
+      const paymentMethodTypes = isTestMode ? ['card'] : ['card', 'apple_pay', 'google_pay'];
       
       const paymentIntent = await stripe.paymentIntents.create({
         amount: finalPrice,
