@@ -57,9 +57,10 @@ export class EmailService {
     const oauth2Client = this.getGmailOAuth2Client();
     
     // Debug the exact parameters being sent
+    const actualRedirectUri = this.getGmailOAuth2Client()._redirectUri;
     console.log('Token exchange parameters:', {
       client_id: process.env.GOOGLE_CLIENT_ID,
-      redirect_uri: 'http://localhost:5000/auth/google/callback',
+      redirect_uri: actualRedirectUri,
       grant_type: 'authorization_code',
       code_length: code.length
     });
