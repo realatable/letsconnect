@@ -45,7 +45,6 @@ function Router() {
 }
 
 function App() {
-  console.log("App component rendering...");
   
   // Disable update notifications for now to prevent initialization issues
   const showNotification = false;
@@ -53,7 +52,6 @@ function App() {
   const handleDismiss = () => {};
 
   useEffect(() => {
-    console.log("App component mounted");
     
     // Initialize subscription on first load with better error handling
     fetch('/api/subscription').catch(error => {
@@ -61,10 +59,8 @@ function App() {
     });
     
     // Offline simulator completely disabled
-    console.log("Offline simulator disabled - not imported in production");
   }, []);
 
-  console.log("App component returning JSX...");
 
   return (
     <QueryClientProvider client={queryClient}>

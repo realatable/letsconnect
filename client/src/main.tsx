@@ -2,13 +2,11 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-console.log("main.tsx loading...");
 
 
 // Clear the loading screen immediately when this script runs
 const root = document.getElementById('root');
 if (root && root.innerHTML.includes('Loading JavaScript')) {
-  console.log("Clearing loading screen...");
   root.innerHTML = '<div id="react-root"></div>';
 }
 
@@ -20,7 +18,6 @@ if (!rootElement) {
   document.body.appendChild(rootElement);
 }
 
-console.log("Let's Connect app initializing...");
 
 // Detect and warn about iframe click blocking
 setTimeout(() => {
