@@ -35,17 +35,17 @@ const faqData = [
     questions: [
       {
         question: "📤 How do I send an email?",
-        answer: "Tap a saved contact → click \"Send Personalized Email.\" If you've connected your Gmail account in Settings, the email will be sent instantly using our pre-filled template. If not, the app will automatically use your device's default mailto option, allowing you to customize the email before sending.",
+        answer: "Tap a saved contact → click \"Send Personalized Email.\" The app will open your device's default email client with a pre-filled, personalized message that you can customize before sending.",
         actionButton: { text: "Email Settings", link: "/settings" }
       },
       {
         question: "🚫 Why didn't my email go through?",
-        answer: "If using Gmail integration, check your internet connection. For mailto links, ensure your default email app is configured. Double-check the recipient's email address.",
+        answer: "Ensure your default email app is configured on your device. Double-check the recipient's email address. If the email doesn't open, try setting a different app as your default email client.",
         actionButton: { text: "Contact Support", action: "support" }
       },
       {
         question: "✍️ Can I edit the email content?",
-        answer: "The message and inspirational quote are not customizable when using Gmail integration, as the app sends a pre-filled template automatically.\nIf you'd prefer to customize each email manually, we recommend using the default mailto option instead.",
+        answer: "The app opens your default email client with a personalized template that you can fully customize before sending. You can edit the subject, message, and inspirational quote to make it your own.",
         actionButton: { text: "📧 Go to Settings", link: "/settings" }
       }
     ]
@@ -103,7 +103,7 @@ const faqData = [
       },
       {
         question: "❌ Is my data shared with third parties?",
-        answer: "No. Your data is never shared with or sell to third parties. We use direct API integrations (Gmail) with no intermediaries accessing your personal information.",
+        answer: "No. Your data is never shared with or sold to third parties. The app uses your device's built-in email client, so no third-party services access your personal information.",
         actionButton: { text: "Privacy Settings", link: "/settings" }
       }
     ]
@@ -114,7 +114,7 @@ const faqData = [
     questions: [
       {
         question: "🎨 How do I change the inspirational quote in emails?",
-        answer: "The message and inspirational quote are not customizable when using Gmail integration, as the app sends a pre-filled template automatically.\nIf you'd prefer to customize each email manually, we recommend using the default mailto option instead.",
+        answer: "The app opens your default email client with a personalized template that you can fully customize before sending. You can edit the subject, message, and inspirational quote to make it your own.",
         actionButton: { text: "📧 Go to Settings", link: "/settings" }
       },
       {
