@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, Camera, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -482,24 +482,14 @@ Submitted at: ${new Date().toLocaleString()}`;
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     📷 Upload a screenshot (optional)
                   </label>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => document.getElementById('screenshot-input')?.click()}
-                      className="flex-1 flex items-center gap-2"
-                    >
-                      <Upload className="h-4 w-4" />
-                      Choose File
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => document.getElementById('screenshot-input')?.click()}
-                      className="flex-1 flex items-center gap-2"
-                    >
-                      <Camera className="h-4 w-4" />
-                      Take Photo
-                    </Button>
-                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => document.getElementById('screenshot-input')?.click()}
+                    className="w-full flex items-center gap-2"
+                  >
+                    <Upload className="h-4 w-4" />
+                    Choose File
+                  </Button>
                   <input
                     id="screenshot-input"
                     type="file"
