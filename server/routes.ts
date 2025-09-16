@@ -51,7 +51,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     resave: false,
     saveUninitialized: true,
     cookie: {
-      secure: false, // Allow session cookies over HTTP in Replit
+      secure: process.env.NODE_ENV === 'production', // Use HTTPS in production, HTTP in development
       httpOnly: true, // Prevent XSS attacks
       maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
     }
@@ -150,9 +150,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (isDevelopment) {
             // Development: Always use session data for webhook simulation
-            console.log('🔍 Looking for session data for PI:', verifiedPaymentIntent.id);
-            console.log('🔍 Session pendingPayment:', req.session?.pendingPayment);
-            console.log('🔍 Session userId:', req.session?.userId);
             
             if (req.session?.pendingPayment?.paymentIntentId === verifiedPaymentIntent.id) {
               paymentInfo = req.session.pendingPayment;
@@ -965,104 +962,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // OAuth Authentication Routes
-  app.get("/api/auth/google", async (req, res) => {
-    try {
-      const authUrl = await emailService.getGoogleAuthUrl();
-      res.json({ authUrl });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to generate Google auth URL" });
-    }
-  });
 
 
 
-  app.get("/auth/google/callback", async (req, res) => {
-    try {
-      const { code } = req.query;
-      if (!code) {
-        return res.status(400).send(`
-          <html>
-            <body>
-              <h2>OAuth Error</h2>
-              <p>Authorization code not provided</p>
-              <script>
-                if (window.opener) {
-                  window.opener.postMessage({ success: false, error: 'No authorization code' }, '*');
-                }
-                window.close();
-              </script>
-            </body>
-          </html>
-        `);
-      }
-      
-      const userId = req.session.userId!;
-      await emailService.handleGoogleCallback(code as string, userId);
-      res.send(`
-        <html>
-          <body>
-            <h2>Gmail Connected Successfully!</h2>
-            <p>You can now close this window and return to the app.</p>
-            <script>
-              if (window.opener) {
-                window.opener.postMessage({ success: true, provider: 'google' }, '*');
-              }
-              setTimeout(() => window.close(), 1000);
-            </script>
-          </body>
-        </html>
-      `);
-    } catch (error) {
-      console.error("Google OAuth error:", error);
-      res.status(500).send(`
-        <html>
-          <body>
-            <h2>Connection Failed</h2>
-            <p>Failed to connect Gmail account. Please try again.</p>
-            <script>
-              if (window.opener) {
-                window.opener.postMessage({ success: false, error: 'Connection failed' }, '*');
-              }
-              setTimeout(() => window.close(), 2000);
-            </script>
-          </body>
-        </html>
-      `);
-    }
-  });
-
-
-
-  // Email Accounts Management
-  app.get("/api/email-accounts", async (req, res) => {
-    try {
-      const userId = req.session.userId!;
-      const accounts = await storage.getEmailAccounts(userId);
-      // Don't send sensitive tokens to frontend
-      const safeAccounts = accounts.map(account => ({
-        id: account.id,
-        provider: account.provider,
-        email: account.email,
-        isActive: account.isActive,
-        createdAt: account.createdAt
-      }));
-      res.json(safeAccounts);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch email accounts" });
-    }
-  });
-
-  app.delete("/api/email-accounts/:id", async (req, res) => {
-    try {
-      const userId = req.session.userId!;
-      const id = parseInt(req.params.id);
-      await storage.deleteEmailAccount(userId, id);
-      res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to delete email account" });
-    }
-  });
 
   // Email sending with OAuth
   app.post("/api/contacts/:id/email", async (req, res) => {
@@ -1072,33 +974,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const contact = await storage.getContact(userId, id);
       const profile = await storage.getUserProfile(userId);
       
-      if (!contact || !profile) {
-        return res.status(404).json({ error: "Contact or profile not found" });
+      if (!contact) {
+        return res.status(404).json({ error: "Contact not found" });
       }
 
-      // Check credit balance for email sending
-      const subscription = await storage.getSubscription(userId);
-      const remainingCredits = subscription ? (10 - (subscription.scanCount || 0)) + (subscription.purchasedCredits || 0) : 0;
-      
-      if (remainingCredits <= 0) {
-        return res.status(403).json({ error: "No credits remaining. Purchase credit packs to send emails." });
-      }
+      // If profile doesn't exist, create a minimal fallback for email generation
+      const effectiveProfile = profile || {
+        fullName: 'Your Name',
+        email: '',
+        title: '',
+        company: '',
+        phone: '',
+        website: '',
+        linkedin: '',
+        leadMagnetUrl: '',
+        leadMagnetFile: null,
+        bookMeetingUrl: ''
+      };
+
+      // Note: No credit gating for mailto links since they don't consume server resources
+      // mailto URLs only open the user's local email client - no backend APIs are called
 
       // Generate AI quote (placeholder for now)
       const aiQuote = await generateAIQuote();
       
-      // Check if user has OAuth account connected
-      const hasOAuthAccount = !!(await storage.getActiveEmailAccount(userId));
+      // OAuth accounts no longer supported - always use mailto
+      const hasOAuthAccount = false;
 
       
       // Generate email content with meeting location context
-      const emailTemplate = generateEmailFromTemplate(contact, profile, aiQuote, hasOAuthAccount, contact.meetingLocation || undefined);
+      const emailTemplate = generateEmailFromTemplate(contact, effectiveProfile, aiQuote, hasOAuthAccount, contact.meetingLocation || undefined);
       
       // Prepare attachments - include both file and URL resources
       const attachments = [];
       
-      // Add file attachment if available
-      if (profile.leadMagnetFile) {
+      // Add file attachment if available (only if original profile exists)
+      if (profile && profile.leadMagnetFile) {
         try {
           // Try to read the file from the filesystem
           const fs = await import('fs');
@@ -1132,8 +1043,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
 
       
-      // Send email using OAuth or mailto fallback
-      const result = await emailService.sendEmail(emailContent, userId);
+      // Send email using mailto only
+      const result = await emailService.sendEmail(emailContent);
       
       if (result.method === 'mailto') {
         // Provide attachment details for manual attachment
@@ -2492,7 +2403,6 @@ ${aiQuote}`
 
 async function sendEmail(to: string, content: any) {
   // SendGrid completely removed - this app now uses OAuth email system only
-  console.log(`SendGrid removed. Email system now uses OAuth (Gmail) or mailto fallback only.`);
   console.log(`Would send email to ${to}:`, content);
   return { success: false, error: "SendGrid removed - use OAuth email system in contact details page" };
 }

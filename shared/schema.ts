@@ -82,18 +82,6 @@ export const emailTemplates = pgTable("email_templates", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const emailAccounts = pgTable("email_accounts", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  provider: text("provider").notNull(), // 'gmail' or 'outlook'
-  email: text("email").notNull(),
-  accessToken: text("access_token").notNull(),
-  refreshToken: text("refresh_token"),
-  tokenExpiry: timestamp("token_expiry"),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
 
 export const webhookEvents = pgTable("webhook_events", {
   id: serial("id").primaryKey(),
@@ -146,11 +134,6 @@ export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit
   createdAt: true,
 });
 
-export const insertEmailAccountSchema = createInsertSchema(emailAccounts).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
 
 export const insertWebhookEventSchema = createInsertSchema(webhookEvents).omit({
   id: true,
@@ -167,7 +150,5 @@ export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
-export type InsertEmailAccount = z.infer<typeof insertEmailAccountSchema>;
-export type EmailAccount = typeof emailAccounts.$inferSelect;
 export type InsertWebhookEvent = z.infer<typeof insertWebhookEventSchema>;
 export type WebhookEvent = typeof webhookEvents.$inferSelect;

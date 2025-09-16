@@ -6,19 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save, Check, Mail, Trash2, Plus, X, Lock } from "lucide-react";
+import { ArrowLeft, Save, Check, X, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
 import type { UserProfile } from "@/types/contact";
 
-interface EmailAccount {
-  id: number;
-  provider: string;
-  email: string;
-  isActive: boolean;
-  createdAt: string;
-}
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -114,9 +107,6 @@ export default function Settings() {
     queryKey: ['/api/subscription/balance'],
   });
 
-  const { data: emailAccounts = [] } = useQuery<EmailAccount[]>({
-    queryKey: ['/api/email-accounts'],
-  });
 
   useEffect(() => {
     if (profile) {
@@ -202,78 +192,10 @@ export default function Settings() {
     }
   });
 
-  const deleteEmailAccountMutation = useMutation({
-    mutationFn: async (accountId: number) => {
-      const response = await fetch(`/api/email-accounts/${accountId}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) throw new Error('Failed to delete email account');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
-      toast({ title: "Email account disconnected" });
-    },
-    onError: () => {
-      toast({ 
-        title: "Failed to disconnect email account", 
-        variant: "destructive" 
-      });
-    }
-  });
 
-  const connectGoogleAccount = async () => {
-    try {
-      const response = await fetch('/api/auth/google');
-      const { authUrl } = await response.json();
-      
-      // Open OAuth popup
-      const popup = window.open(authUrl, 'oauth', 'width=600,height=600');
-      
-      // Listen for messages from popup
-      const messageHandler = (event: MessageEvent) => {
-        if (event.source === popup) {
-          if (event.data.success) {
-            toast({ 
-              title: "Gmail connected successfully!",
-              description: "You can now send emails directly from the app."
-            });
-            // Refresh email accounts
-            queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
-          } else {
-            toast({ 
-              title: "Failed to connect Gmail", 
-              description: event.data.error || "Please try again.",
-              variant: "destructive" 
-            });
-          }
-          window.removeEventListener('message', messageHandler);
-        }
-      };
-      
-      window.addEventListener('message', messageHandler);
-      
-      // Fallback: Poll for popup close
-      const checkClosed = setInterval(() => {
-        if (popup?.closed) {
-          clearInterval(checkClosed);
-          window.removeEventListener('message', messageHandler);
-          // Refresh email accounts in case message was missed
-          queryClient.invalidateQueries({ queryKey: ['/api/email-accounts'] });
-        }
-      }, 1000);
-      
-    } catch (error) {
-      toast({ 
-        title: "Failed to connect Gmail", 
-        variant: "destructive" 
-      });
-    }
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("🔥 SETTINGS SAVE TRIGGERED - CALLING MUTATION");
     saveProfileMutation.mutate(formData);
   };
 
@@ -500,7 +422,7 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground mt-1">
                 Upload PDF, Word doc, images, or ZIP files (Max 10MB)
               </p>
-              <p className="text-xs text-amber-600 mt-1">Note: File attachments work automatically with connected Gmail accounts. With mailto, you'll need to manually attach the file before sending.</p>
+              <p className="text-xs text-amber-600 mt-1">Note: With mailto links, you'll need to manually attach the file before sending.</p>
               {formData.leadMagnetFile && (
                 <div className="flex items-center justify-between mt-2 p-2 bg-gray-50 rounded">
                   <p className="text-xs text-primary">
@@ -523,7 +445,7 @@ export default function Settings() {
                     className="text-red-500 hover:text-red-700 p-1 h-auto"
                     disabled={balance?.remainingCredits === 0}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <X className="h-4 w-4" />
                   </Button>
                 </div>
               )}
@@ -567,7 +489,7 @@ export default function Settings() {
                 </div>
                 <p className="font-bold mt-2">In case you needed to hear this today:<br /><span className="italic font-normal">"Your potential is limitless when you align your actions with your deepest values."</span></p>
               </div>
-              <p className="text-xs text-amber-600 mt-2">Note: The message and quotes are not customizable with Gmail integration. Use the mailto to customize emails manually.</p>
+              <p className="text-xs text-muted-foreground mt-2">Note: Using mailto links, you can customize the email message before sending.</p>
             </div>
           </div>
         </div>
@@ -602,73 +524,12 @@ export default function Settings() {
 
 
 
-        {/* Email Integration Section */}
-        <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
-            Email Integration
-          </h3>
-          <p className="text-sm text-gray-600 mb-6">
-            Connect your email account to send personalized emails directly from the app
-          </p>
-
-          {/* Connected Accounts */}
-          {emailAccounts.length > 0 && (
-            <div className="space-y-2 mb-4">
-              <Label>Connected Accounts</Label>
-              {emailAccounts.map((account) => (
-                <div key={account.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <Mail className="h-4 w-4" />
-                    <div>
-                      <p className="font-medium">{account.email}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Gmail{account.isActive && ' (Active)'}
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deleteEmailAccountMutation.mutate(account.id)}
-                    disabled={deleteEmailAccountMutation.isPending || balance?.remainingCredits === 0}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Connect New Account */}
-          <div className="space-y-3">
-            <Label>Connect Email Account</Label>
-            <div className="flex space-x-3">
-              <Button
-                variant="outline"
-                onClick={connectGoogleAccount}
-                className="flex items-center space-x-2"
-                disabled={balance?.remainingCredits === 0}
-              >
-                {balance?.remainingCredits === 0 ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                <span>Connect Gmail</span>
-              </Button>
-            </div>
-            {emailAccounts.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Connect your Gmail account to send emails directly. 
-                If no account is connected, the app will open your default email client.
-              </p>
-            )}
-          </div>
-        </div>
 
         {/* Save All Settings Button */}
         <div className="sticky bottom-4">
           <Button
             type="button"
             onClick={(e) => {
-              console.log("🔥 BUTTON CLICKED!");
-              console.log("🔥 EVENT:", e);
               e.preventDefault();
               e.stopPropagation();
               handleSubmit(e);

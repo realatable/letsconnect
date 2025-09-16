@@ -128,8 +128,6 @@ export default function MeetingLocationDialog({
             <Button 
               type="button"
               onClick={(e) => {
-                console.log("🔥 DIALOG SAVE CLICKED!");
-                console.log("🔥 DIALOG EVENT:", e);
                 e.preventDefault();
                 e.stopPropagation();
                 handleSubmit();

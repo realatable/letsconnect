@@ -4,7 +4,6 @@ import {
   contacts,
   subscriptions,
   emailTemplates,
-  emailAccounts,
   webhookEvents,
   type User, 
   type InsertUser,
@@ -16,8 +15,6 @@ import {
   type InsertSubscription,
   type EmailTemplate,
   type InsertEmailTemplate,
-  type EmailAccount,
-  type InsertEmailAccount,
   type WebhookEvent,
   type InsertWebhookEvent
 } from "@shared/schema";
@@ -56,12 +53,6 @@ export interface IStorage {
   getDefaultEmailTemplate(userId: number): Promise<EmailTemplate | undefined>;
   createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
   
-  // Email Accounts (OAuth)
-  getEmailAccounts(userId: number): Promise<EmailAccount[]>;
-  getActiveEmailAccount(userId: number): Promise<EmailAccount | undefined>;
-  createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount>;
-  updateEmailAccount(userId: number, id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount>;
-  deleteEmailAccount(userId: number, id: number): Promise<void>;
   
   // Webhook Events (for idempotency protection)
   isWebhookProcessed(eventId: string): Promise<boolean>;
@@ -266,42 +257,6 @@ export class DatabaseStorage implements IStorage {
     return newTemplate;
   }
 
-  async getEmailAccounts(userId: number): Promise<EmailAccount[]> {
-    return await db.select().from(emailAccounts).where(eq(emailAccounts.userId, userId)).orderBy(desc(emailAccounts.createdAt));
-  }
-
-  async getActiveEmailAccount(userId: number): Promise<EmailAccount | undefined> {
-    const [account] = await db.select().from(emailAccounts).where(
-      and(eq(emailAccounts.userId, userId), eq(emailAccounts.isActive, true))
-    );
-    return account || undefined;
-  }
-
-  async createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount> {
-    // Deactivate other accounts for this user when adding a new one
-    if (account.userId) {
-      await db.update(emailAccounts).set({ isActive: false }).where(eq(emailAccounts.userId, account.userId));
-    }
-    
-    const [emailAccount] = await db
-      .insert(emailAccounts)
-      .values({ ...account, isActive: true })
-      .returning();
-    return emailAccount;
-  }
-
-  async updateEmailAccount(userId: number, id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount> {
-    const [emailAccount] = await db
-      .update(emailAccounts)
-      .set({ ...account, updatedAt: new Date() })
-      .where(and(eq(emailAccounts.userId, userId), eq(emailAccounts.id, id)))
-      .returning();
-    return emailAccount;
-  }
-
-  async deleteEmailAccount(userId: number, id: number): Promise<void> {
-    await db.delete(emailAccounts).where(and(eq(emailAccounts.userId, userId), eq(emailAccounts.id, id)));
-  }
 
   async checkAutoReload(userId: number): Promise<boolean> {
     const subscription = await this.getSubscription(userId);
