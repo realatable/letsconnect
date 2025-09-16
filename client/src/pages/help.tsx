@@ -251,9 +251,9 @@ Category: ${category}
 Reply Email: ${userEmail}
 
 Description:
-${description}
+${description}${screenshot ? `
 
-${screenshot ? `Screenshot: ${screenshot.name}` : 'No screenshot attached'}
+Screenshot: ${screenshot.name}` : ''}
 
 Submitted at: ${new Date().toLocaleString()}`;
 
