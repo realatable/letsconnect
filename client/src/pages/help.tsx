@@ -242,26 +242,32 @@ export default function Help() {
     setIsSubmitting(true);
 
     try {
-      const formData = new FormData();
-      formData.append('category', category);
-      formData.append('description', description);
-      formData.append('email', email);
-      if (screenshot) {
-        formData.append('screenshot', screenshot);
-      }
+      // Generate mailto URL for support request
+      const userEmail = profile?.email || email.trim();
+      const subject = `[SUPPORT TICKET] ${category}`;
+      const body = `New Support Request
 
-      const response = await fetch('/api/support', {
-        method: 'POST',
-        body: formData,
-      });
+Category: ${category}
+Reply Email: ${userEmail}
 
-      if (!response.ok) {
-        throw new Error('Failed to submit support request');
-      }
+Description:
+${description}
+
+${screenshot ? `Screenshot attached: ${screenshot.name} (Note: Please attach this file when sending)` : 'No screenshot attached'}
+
+Submitted at: ${new Date().toLocaleString()}`;
+
+      // Create mailto URL
+      const encodedSubject = encodeURIComponent(subject);
+      const encodedBody = encodeURIComponent(body);
+      const mailtoUrl = `mailto:support@realatable.io?subject=${encodedSubject}&body=${encodedBody}`;
+
+      // Open mailto link
+      window.location.href = mailtoUrl;
 
       toast({
-        title: "Support request submitted!",
-        description: "We'll get back to you within 24 hours"
+        title: "Opening your email client...",
+        description: "Your support request is ready to send!"
       });
 
       // Reset form
@@ -277,8 +283,8 @@ export default function Help() {
     } catch (error) {
       console.error('Support request error:', error);
       toast({
-        title: "Failed to submit",
-        description: "Please try again later",
+        title: "Failed to open email",
+        description: "Please ensure you have an email client configured",
         variant: "destructive"
       });
     } finally {
