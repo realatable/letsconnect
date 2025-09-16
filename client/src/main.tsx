@@ -56,6 +56,4 @@ setTimeout(() => {
 }, 1000);
 
 // Initialize the main app
-console.log("Starting main App component...");
 createRoot(rootElement).render(<App />);
-console.log("Main app loaded successfully");

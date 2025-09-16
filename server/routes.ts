@@ -42,12 +42,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Configure session management FIRST for webhook access
   const PgSession = ConnectPgSimple(session);
   
+  // Ensure SESSION_SECRET is set in production
+  const sessionSecret = process.env.SESSION_SECRET || 
+    (process.env.NODE_ENV === 'production' 
+      ? (() => { throw new Error('SESSION_SECRET must be set in production'); })()
+      : 'dev-secret-change-in-production');
+  
   app.use(session({
     store: new PgSession({
       pool,
       tableName: 'session'
     }),
-    secret: process.env.SESSION_SECRET || 'dev-secret-change-in-production',
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: true,
     cookie: {
@@ -140,10 +146,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
           
-          console.log('Payment intent metadata:', verifiedPaymentIntent.metadata);
-          console.log('PaymentIntent full object keys:', Object.keys(verifiedPaymentIntent));
+          if (isDevelopment) {
+            console.log('Payment intent metadata:', verifiedPaymentIntent.metadata);
+            console.log('PaymentIntent full object keys:', Object.keys(verifiedPaymentIntent));
+            console.log('Session pendingPayment:', req.session?.pendingPayment);
+          }
           console.log('PaymentIntent ID:', verifiedPaymentIntent.id);
-          console.log('Session pendingPayment:', req.session?.pendingPayment);
           
           // Get payment info based on environment
           let paymentInfo = null;
@@ -153,12 +161,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             if (req.session?.pendingPayment?.paymentIntentId === verifiedPaymentIntent.id) {
               paymentInfo = req.session.pendingPayment;
-              console.log('✅ Found matching session payment info for development:', paymentInfo);
+              console.log('✅ Found matching session payment for development');
             } else {
               console.error('❌ No matching session payment found for PaymentIntent:', verifiedPaymentIntent.id);
-              console.log('❌ Available session pendingPayment ID:', req.session?.pendingPayment?.paymentIntentId);
-              console.log('❌ Looking for PI ID:', verifiedPaymentIntent.id);
-              console.log('❌ Full session:', JSON.stringify(req.session, null, 2));
+              if (isDevelopment) {
+                console.log('❌ Available session pendingPayment ID:', req.session?.pendingPayment?.paymentIntentId);
+                console.log('❌ Looking for PI ID:', verifiedPaymentIntent.id);
+                console.log('❌ Full session:', JSON.stringify(req.session, null, 2));
+              }
               const errorMsg = 'No matching payment session found';
               await storage.markWebhookProcessed(eventId, errorMsg);
               return res.status(400).json({ error: errorMsg });
@@ -172,7 +182,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               userId: metadata.userId,
               autoReload: metadata.autoReload === 'true'
             };
-            console.log('✅ Using metadata payment info for production:', paymentInfo);
+            console.log('✅ Using metadata payment info for production');
           }
           
           // Validate payment info from either source
