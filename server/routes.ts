@@ -21,6 +21,9 @@ import fs from 'fs';
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
+if (process.env.NODE_ENV === 'production' && !process.env.STRIPE_WEBHOOK_SECRET) {
+  throw new Error('Missing required Stripe secret: STRIPE_WEBHOOK_SECRET (required in production)');
+}
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 // Extend session data interface
@@ -72,7 +75,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/stripe/webhook", webhookMiddleware, async (req, res) => {
     const isDevelopment = process.env.NODE_ENV === 'development';
     
-    console.log(`🔧 Webhook called - isDevelopment: ${isDevelopment}, sessionID: ${req.session?.id}, userId: ${req.session?.userId}`);
+    if (isDevelopment) {
+      console.log(`🔧 Webhook called - isDevelopment: ${isDevelopment}, sessionID: ${req.session?.id}, userId: ${req.session?.userId}`);
+    }
     
     try {
       let event;
@@ -471,7 +476,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/profile", async (req, res) => {
     try {
       const userId = req.session.userId!;
-      console.log("Profile save request:", req.body);
+      if (process.env.NODE_ENV === 'development') {
+        console.log("Profile save request:", req.body);
+      }
       
       // Remove userId from body if present to avoid conflicts
       const { userId: _, ...profileData } = req.body;
@@ -479,7 +486,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Validate profile data with proper error handling
       const validatedProfile = insertUserProfileSchema.parse(profileData);
       const savedProfile = await storage.updateUserProfile(userId, validatedProfile);
-      console.log("Profile saved successfully:", savedProfile);
+      if (process.env.NODE_ENV === 'development') {
+        console.log("Profile saved successfully:", savedProfile);
+      } else {
+        console.log("Profile saved successfully");
+      }
       
       res.json(savedProfile);
     } catch (error) {
@@ -606,14 +617,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       finalUrl = response.url; // Get the final URL after redirects
       const html = await response.text();
       
-      console.log('Original URL:', url);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Original URL:', url);
+      }
       console.log('Final URL after redirects:', finalUrl);
       
       // Extract contact information from HTML
       const extractedData = extractContactFromHTML(html, finalUrl, url);
       
       console.log('HTML content length:', html.length);
-      console.log('Extracted contact data:', JSON.stringify(extractedData, null, 2));
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Extracted contact data:', JSON.stringify(extractedData, null, 2));
+      }
       
       res.json({
         success: true,
@@ -854,10 +869,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const contactWithUserId = { ...contactData, userId };
-      console.log("Creating contact with data:", contactWithUserId);
+      if (process.env.NODE_ENV === 'development') {
+        console.log("Creating contact with data:", contactWithUserId);
+      }
       
       const contact = await storage.createContact(contactWithUserId);
-      console.log("Contact created successfully:", contact);
+      if (process.env.NODE_ENV === 'development') {
+        console.log("Contact created successfully:", contact);
+      } else {
+        console.log("Contact created successfully");
+      }
       
       await storage.incrementScanCount(userId);
       
@@ -922,8 +943,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const extractedData = extractContactFields(text);
       
       // Debug logging for address extraction
-      console.log('Raw OCR text for debugging:', text);
-      console.log('Extracted contact data:', extractedData);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Raw OCR text for debugging:', text);
+      }
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Extracted contact data:', extractedData);
+      }
       
       res.json({
         extractedData,
@@ -1927,7 +1952,9 @@ function extractContactFields(text: string) {
   
   // Enhanced pattern matching - look for names using multiple strategies
   console.log('=== OCR TEXT ANALYSIS ===');
-  console.log('Raw OCR text length:', text.length);
+  if (process.env.NODE_ENV === 'development') {
+    console.log('Raw OCR text length:', text.length);
+  }
   console.log('Full text sample (first 500 chars):', text.substring(0, 500));
   
   // Split text into lines and words for better analysis
@@ -2072,9 +2099,11 @@ function extractContactFields(text: string) {
   
   // Final summary
   console.log('=== EXTRACTION SUMMARY ===');
-  console.log('Name:', extracted.name || 'NOT FOUND');
-  console.log('Phone:', extracted.phone || 'NOT FOUND');
-  console.log('Email:', extracted.email || 'NOT FOUND');
+  if (process.env.NODE_ENV === 'development') {
+    console.log('Name:', extracted.name || 'NOT FOUND');
+    console.log('Phone:', extracted.phone || 'NOT FOUND');
+    console.log('Email:', extracted.email || 'NOT FOUND');
+  }
   console.log('Address:', extracted.address || 'NOT FOUND');
 
   return extracted;
