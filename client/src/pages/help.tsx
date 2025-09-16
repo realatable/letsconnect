@@ -253,7 +253,7 @@ Reply Email: ${userEmail}
 Description:
 ${description}
 
-${screenshot ? `Screenshot attached: ${screenshot.name} (Note: Please attach this file when sending)` : 'No screenshot attached'}
+${screenshot ? `Screenshot: ${screenshot.name}` : 'No screenshot attached'}
 
 Submitted at: ${new Date().toLocaleString()}`;
 
@@ -481,6 +481,9 @@ Submitted at: ${new Date().toLocaleString()}`;
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     📷 Upload a screenshot (optional)
+                    <span className="block text-xs text-gray-500 font-normal mt-1">
+                      Note: You'll need to manually attach this file when your email opens
+                    </span>
                   </label>
                   <Button
                     variant="outline"
