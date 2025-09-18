@@ -623,10 +623,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Deployment version endpoint for cache debugging
   app.get("/api/deployment/version", (req, res) => {
     const deploymentInfo = {
-      version: process.env.DEPLOYMENT_VERSION || Date.now().toString(),
+      version: process.env.DEPLOYMENT_VERSION || 'v2.1.4-deployment-fix',
       timestamp: new Date().toISOString(),
       environment: process.env.NODE_ENV || 'development',
-      serverStart: new Date().toISOString()
+      serverStart: new Date().toISOString(),
+      buildTime: '2025-09-18T22:26:00.000Z',
+      fixes: ['typescript-iterator-fix', 'pwa-session-persistence', 'debug-endpoint']
     };
     res.json(deploymentInfo);
   });
