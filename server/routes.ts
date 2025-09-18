@@ -575,6 +575,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Session debug endpoint for production troubleshooting
+  app.get('/api/debug/session', (req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`🔧 SESSION DEBUG: ${req.method} ${req.originalUrl} at ${timestamp}`);
+    console.log(`🔧 Session ID: ${req.session?.id}`);
+    console.log(`🔧 User ID: ${req.session?.userId}`);
+    console.log(`🔧 Has session cookie: ${!!req.cookies['connect.sid']}`);
+    
+    res.json({
+      timestamp,
+      sessionId: req.session?.id,
+      userId: req.session?.userId,
+      hasSessionCookie: !!req.cookies['connect.sid'],
+      cookieKeys: Object.keys(req.cookies || {}),
+      message: 'Session debug successful!'
+    });
+  });
+
   // Apply middlewares to all OTHER API routes
   app.use('/api', handleHead, ensureUser);
 
@@ -645,6 +663,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/profile", async (req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`🔧 PROFILE SAVE: ${req.method} ${req.originalUrl} at ${timestamp}`);
+    console.log(`🔧 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
+    console.log(`🔧 Request body keys: ${Object.keys(req.body || {}).join(', ')}`);
+    console.log(`🔧 Content-Type: ${req.get('Content-Type')}`);
+    
     try {
       const userId = req.session.userId!;
       if (process.env.NODE_ENV === 'development') {
