@@ -16,6 +16,7 @@ import Stripe from "stripe";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -313,108 +314,243 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Session management now configured at top of file for webhook access
 
-  // Session creation locks to prevent race conditions
-  const sessionLocks = new Map<string, Promise<void>>();
+  // Secure client creation locks with TTL to prevent race conditions
+  const clientCreationLocks = new Map<string, {
+    promise: Promise<number>;
+    createdAt: number;
+  }>();
   
-  // Middleware to ensure user session
-  const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    // Generate stable lock key for concurrent requests from same client
-    const clientFingerprint = `${req.ip}-${req.headers['user-agent']?.substring(0, 100) || 'unknown'}`;
+  // First-contact locks for initial deduplication (short-lived)
+  const firstContactLocks = new Map<string, {
+    promise: Promise<number>;
+    createdAt: number;
+  }>();
+  
+  // Cleanup expired locks every minute for both maps
+  setInterval(() => {
+    const now = Date.now();
+    const fiveMinutes = 5 * 60 * 1000;
+    const fiveSeconds = 5 * 1000;
     
-    if (!req.session.userId) {
-      // ATOMIC LOCK CHECK AND SET - prevents race conditions
-      let userCreationPromise = sessionLocks.get(clientFingerprint);
-      
-      if (!userCreationPromise) {
-        // No existing lock - create new one atomically
-        userCreationPromise = (async (): Promise<void> => {
-          try {
-            // Double-check after acquiring lock (another request might have succeeded)
-            if (req.session.userId) {
-              return;
-            }
-            
-            console.log(`🔒 Creating user for client: ${clientFingerprint}`);
-            
-            // Create a new anonymous user
-            const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-            const user = await storage.createUser({
-              username,
-              password: 'anonymous'
-            });
-            
-            // Set userId and save session atomically
-            req.session.userId = user.id;
-            await new Promise<void>((resolve, reject) => {
-              req.session.save((err) => {
-                if (err) {
-                  console.error('Session save error:', err);
-                  reject(err);
-                } else {
-                  console.log(`✅ User created and session saved - userId: ${user.id}, client: ${clientFingerprint}`);
-                  resolve();
-                }
-              });
-            });
-            
-            // Initialize user profile
-            await storage.createUserProfile({
-              userId: user.id,
-              fullName: '',
-              email: '',
-              title: '',
-              company: '',
-              phone: '',
-              website: '',
-              linkedin: '',
-              leadMagnetUrl: '',
-              leadMagnetFile: '',
-              bookMeetingUrl: ''
-            });
-            
-            // Create default subscription with 10 free credits
-            const trialStart = new Date();
-            const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
-            
-            await storage.createSubscription({
-              userId: user.id,
-              isPro: true, // 7-day trial with full access
-              trialStartDate: trialStart,
-              trialEndDate: trialEnd,
-              scanCount: 0,
-              exportCount: 0,
-              plan: null,
-              isEnterprise: false
-            });
-            
-          } catch (error) {
-            console.error('Error creating user:', error);
-            throw error;
-          } finally {
-            // Clean up lock
-            sessionLocks.delete(clientFingerprint);
-          }
-        })();
-        
-        // Set lock IMMEDIATELY after creation (atomic)
-        sessionLocks.set(clientFingerprint, userCreationPromise);
+    // Clean up client creation locks (longer TTL)
+    for (const [key, value] of clientCreationLocks.entries()) {
+      if (now - value.createdAt > fiveMinutes) {
+        clientCreationLocks.delete(key);
       }
-      
-      // Wait for user creation to complete
-      await userCreationPromise;
-      
-      // Re-check session after user creation completes
-      if (!req.session.userId) {
-        // This should not happen, but handle gracefully
-        console.error(`❌ User creation completed but session still has no userId. Client: ${clientFingerprint}`);
-        return res.status(500).json({ error: 'Failed to initialize user session' });
+    }
+    
+    // Clean up first-contact locks (short TTL)
+    for (const [key, value] of firstContactLocks.entries()) {
+      if (now - value.createdAt > fiveSeconds) {
+        firstContactLocks.delete(key);
+      }
+    }
+  }, 60 * 1000);
+  
+  // Generate secure client ID for deduplication
+  const getClientId = (req: express.Request): string => {
+    // Use existing client cookie if present
+    const existingClientId = req.cookies?.['client-id'];
+    if (existingClientId) {
+      return existingClientId;
+    }
+    
+    // Generate new secure client ID for this request
+    return crypto.randomUUID();
+  };
+  
+  // Get first-contact lock key for initial deduplication
+  const getFirstContactKey = (req: express.Request): string => {
+    return `${req.ip}-${req.headers['user-agent']?.substring(0, 100) || 'unknown'}`;
+  };
+  
+  // Handle HEAD requests without creating sessions
+  const handleHead = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.method === 'HEAD') {
+      // HEAD requests are often health checks - don't create user sessions
+      if (req.session.userId) {
+        return res.status(200).end();
+      } else {
+        return res.status(200).end(); // Return OK even without session for HEAD
       }
     }
     next();
   };
+  
+  // Middleware to ensure user session
+  const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    // If session already has userId, we're good
+    if (req.session.userId) {
+      next();
+      return;
+    }
+    
+    // Get secure client ID for deduplication
+    const clientId = getClientId(req);
+    
+    // Set client ID cookie for future requests (if not already set)
+    if (!req.cookies?.['client-id']) {
+      res.cookie('client-id', clientId, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      });
+    }
+    
+    // Check if user creation is already in progress for this client
+    const existingLock = clientCreationLocks.get(clientId);
+    if (existingLock) {
+      console.log(`⏳ Waiting for user creation to complete for client: ${clientId}`);
+      try {
+        const userId = await existingLock.promise;
+        req.session.userId = userId;
+        await new Promise<void>((resolve, reject) => {
+          req.session.save((err) => {
+            if (err) {
+              console.error('Session save error for waiting request:', err);
+              reject(err);
+            } else {
+              console.log(`✅ Session created from concurrent request - userId: ${userId}, client: ${clientId}`);
+              resolve();
+            }
+          });
+        });
+        next();
+        return;
+      } catch (error) {
+        console.error('Error waiting for user creation:', error);
+        return res.status(500).json({ error: 'Failed to initialize user session' });
+      }
+    }
+    
+    // For first-time requests without cookies, use first-contact locking
+    if (!req.cookies?.['client-id']) {
+      const firstContactKey = getFirstContactKey(req);
+      const existingFirstContactLock = firstContactLocks.get(firstContactKey);
+      
+      if (existingFirstContactLock) {
+        console.log(`⏳ Waiting for first-contact user creation: ${firstContactKey}`);
+        try {
+          const userId = await existingFirstContactLock.promise;
+          req.session.userId = userId;
+          await new Promise<void>((resolve, reject) => {
+            req.session.save((err) => {
+              if (err) {
+                console.error('Session save error for first-contact waiting request:', err);
+                reject(err);
+              } else {
+                console.log(`✅ Session created from first-contact concurrent request - userId: ${userId}, key: ${firstContactKey}`);
+                resolve();
+              }
+            });
+          });
+          next();
+          return;
+        } catch (error) {
+          console.error('Error waiting for first-contact user creation:', error);
+          return res.status(500).json({ error: 'Failed to initialize user session' });
+        }
+      }
+    }
+    
+    console.log(`🔒 Creating user for client: ${clientId}`);
+    
+    // Create user creation promise
+    const creationPromise = (async (): Promise<number> => {
+      try {
+        // Create a new anonymous user
+        const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const user = await storage.createUser({
+          username,
+          password: 'anonymous'
+        });
+        
+        // Initialize user profile
+        await storage.createUserProfile({
+          userId: user.id,
+          fullName: '',
+          email: '',
+          title: '',
+          company: '',
+          phone: '',
+          website: '',
+          linkedin: '',
+          leadMagnetUrl: '',
+          leadMagnetFile: '',
+          bookMeetingUrl: ''
+        });
+        
+        // Create default subscription with 10 free credits
+        const trialStart = new Date();
+        const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+        
+        await storage.createSubscription({
+          userId: user.id,
+          isPro: true, // 7-day trial with full access
+          trialStartDate: trialStart,
+          trialEndDate: trialEnd,
+          scanCount: 0,
+          exportCount: 0,
+          plan: null,
+          isEnterprise: false
+        });
+        
+        return user.id;
+      } finally {
+        // Always clean up locks after completion
+        clientCreationLocks.delete(clientId);
+        if (!req.cookies?.['client-id']) {
+          firstContactLocks.delete(getFirstContactKey(req));
+        }
+      }
+    })();
+    
+    // Store creation promise with timestamp in appropriate lock map
+    clientCreationLocks.set(clientId, {
+      promise: creationPromise,
+      createdAt: Date.now()
+    });
+    
+    // Also store in first-contact locks if this is a new client
+    if (!req.cookies?.['client-id']) {
+      firstContactLocks.set(getFirstContactKey(req), {
+        promise: creationPromise,
+        createdAt: Date.now()
+      });
+    }
+    
+    try {
+      // Wait for user creation
+      const userId = await creationPromise;
+      
+      // Set userId in session and save
+      req.session.userId = userId;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) {
+            console.error('Session save error:', err);
+            reject(err);
+          } else {
+            console.log(`✅ User created and session saved - userId: ${userId}, client: ${clientId}`);
+            resolve();
+          }
+        });
+      });
+      
+      next();
+    } catch (error) {
+      console.error('Error creating user:', error);
+      clientCreationLocks.delete(clientId); // Clean up on error
+      if (!req.cookies?.['client-id']) {
+        firstContactLocks.delete(getFirstContactKey(req));
+      }
+      return res.status(500).json({ error: 'Failed to initialize user session' });
+    }
+  };
 
-  // Apply user middleware to all API routes
-  app.use('/api', ensureUser);
+  // Apply middlewares to all API routes
+  app.use('/api', handleHead, ensureUser);
 
   // Configure multer for file uploads
   const uploadDir = path.join(process.cwd(), 'uploads');
