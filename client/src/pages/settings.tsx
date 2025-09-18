@@ -224,35 +224,6 @@ export default function Settings() {
             Profile Information
           </h3>
           
-          {/* TEMPORARY DEBUG TEST - REMOVE AFTER TESTING */}
-          <Button
-            type="button"
-            onClick={async () => {
-              console.log('🔍 DIRECT POST TEST STARTING...');
-              try {
-                const response = await fetch('/api/profile', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    fullName: 'DEBUG TEST ' + Date.now(),
-                    email: 'debug@test.com',
-                    company: 'Test Company'
-                  }),
-                  credentials: 'include'
-                });
-                console.log('✅ Response received:', response.status);
-                const data = await response.text();
-                console.log('📋 Response data:', data);
-                alert(`POST test result: ${response.status} - Check browser console for details`);
-              } catch (error) {
-                console.error('💥 POST test failed:', error);
-                alert(`POST test failed: ${error.message}`);
-              }
-            }}
-            className="mb-4 bg-red-500 hover:bg-red-600"
-          >
-            🔍 DEBUG: Test Direct POST
-          </Button>
           
           {balance?.remainingCredits === 0 && (
             <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
