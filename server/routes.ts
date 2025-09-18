@@ -338,14 +338,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const fiveSeconds = 5 * 1000;
     
     // Clean up client creation locks (longer TTL)
-    for (const [key, value] of clientCreationLocks.entries()) {
+    for (const [key, value] of Array.from(clientCreationLocks.entries())) {
       if (now - value.createdAt > fiveMinutes) {
         clientCreationLocks.delete(key);
       }
     }
     
     // Clean up first-contact locks (short TTL)
-    for (const [key, value] of firstContactLocks.entries()) {
+    for (const [key, value] of Array.from(firstContactLocks.entries())) {
       if (now - value.createdAt > fiveSeconds) {
         firstContactLocks.delete(key);
       }
