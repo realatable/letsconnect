@@ -593,6 +593,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // PWA Profile Save Test Endpoint - bypasses all caching
+  app.post('/api/profile/save-test', async (req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`🚀 PROFILE SAVE TEST: ${req.method} ${req.originalUrl} at ${timestamp}`);
+    console.log(`🚀 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
+    console.log(`🚀 Request body keys: ${Object.keys(req.body || {}).join(', ')}`);
+    
+    // Same logic as regular profile save but with different endpoint
+    try {
+      if (!req.session?.userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
+      }
+      
+      const userId = req.session.userId;
+      const profile = await storage.updateUserProfile(userId, req.body);
+      
+      console.log(`🚀 Profile saved successfully for user ${userId}`);
+      res.json(profile);
+    } catch (error) {
+      console.error('Profile save test error:', error);
+      res.status(500).json({ error: 'Failed to save profile' });
+    }
+  });
+
   // Apply middlewares to all OTHER API routes
   app.use('/api', handleHead, ensureUser);
 

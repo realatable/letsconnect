@@ -32,7 +32,8 @@ self.addEventListener('fetch', function(event) {
   // CRITICAL: NEVER intercept non-GET methods OR any /api/* paths
   if (req.method !== 'GET' || url.pathname.startsWith('/api/')) {
     console.log(`SW: Bypassing cache for ${req.method} ${url.pathname}`);
-    return; // Don't intercept — let network handle it directly
+    // Explicitly do NOT call event.respondWith - let browser handle directly
+    return;
   }
   
   // Only handle static GET assets below - no API traffic whatsoever
