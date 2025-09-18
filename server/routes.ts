@@ -320,93 +320,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     // Generate stable lock key for concurrent requests from same client
     const clientFingerprint = `${req.ip}-${req.headers['user-agent']?.substring(0, 100) || 'unknown'}`;
-    const sessionId = req.session?.id || clientFingerprint;
     
     if (!req.session.userId) {
-      // Prevent concurrent user creation for the same client/session
-      if (sessionLocks.has(sessionId) || sessionLocks.has(clientFingerprint)) {
-        const lockPromise = sessionLocks.get(sessionId) || sessionLocks.get(clientFingerprint);
-        await lockPromise;
-        // After waiting, check again if userId was set
-        if (req.session.userId) {
-          return next();
-        }
+      // ATOMIC LOCK CHECK AND SET - prevents race conditions
+      let userCreationPromise = sessionLocks.get(clientFingerprint);
+      
+      if (!userCreationPromise) {
+        // No existing lock - create new one atomically
+        userCreationPromise = (async (): Promise<void> => {
+          try {
+            // Double-check after acquiring lock (another request might have succeeded)
+            if (req.session.userId) {
+              return;
+            }
+            
+            console.log(`🔒 Creating user for client: ${clientFingerprint}`);
+            
+            // Create a new anonymous user
+            const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            const user = await storage.createUser({
+              username,
+              password: 'anonymous'
+            });
+            
+            // Set userId and save session atomically
+            req.session.userId = user.id;
+            await new Promise<void>((resolve, reject) => {
+              req.session.save((err) => {
+                if (err) {
+                  console.error('Session save error:', err);
+                  reject(err);
+                } else {
+                  console.log(`✅ User created and session saved - userId: ${user.id}, client: ${clientFingerprint}`);
+                  resolve();
+                }
+              });
+            });
+            
+            // Initialize user profile
+            await storage.createUserProfile({
+              userId: user.id,
+              fullName: '',
+              email: '',
+              title: '',
+              company: '',
+              phone: '',
+              website: '',
+              linkedin: '',
+              leadMagnetUrl: '',
+              leadMagnetFile: '',
+              bookMeetingUrl: ''
+            });
+            
+            // Create default subscription with 10 free credits
+            const trialStart = new Date();
+            const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+            
+            await storage.createSubscription({
+              userId: user.id,
+              isPro: true, // 7-day trial with full access
+              trialStartDate: trialStart,
+              trialEndDate: trialEnd,
+              scanCount: 0,
+              exportCount: 0,
+              plan: null,
+              isEnterprise: false
+            });
+            
+          } catch (error) {
+            console.error('Error creating user:', error);
+            throw error;
+          } finally {
+            // Clean up lock
+            sessionLocks.delete(clientFingerprint);
+          }
+        })();
+        
+        // Set lock IMMEDIATELY after creation (atomic)
+        sessionLocks.set(clientFingerprint, userCreationPromise);
       }
       
-      const userCreationPromise = (async () => {
-        try {
-          // Double-check after acquiring lock
-          if (req.session.userId) {
-            return;
-          }
-          
-          // Create a new anonymous user
-          const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const user = await storage.createUser({
-            username,
-            password: 'anonymous'
-          });
-          
-          // Set userId and save session atomically
-          req.session.userId = user.id;
-          await new Promise<void>((resolve, reject) => {
-            req.session.save((err) => {
-              if (err) {
-                console.error('Session save error:', err);
-                reject(err);
-              } else {
-                console.log(`✅ User created and session saved - userId: ${user.id}, client: ${clientFingerprint}`);
-                resolve();
-              }
-            });
-          });
-          
-          // Initialize user profile
-          await storage.createUserProfile({
-            userId: user.id,
-            fullName: '',
-            email: '',
-            title: '',
-            company: '',
-            phone: '',
-            website: '',
-            linkedin: '',
-            leadMagnetUrl: '',
-            leadMagnetFile: '',
-            bookMeetingUrl: ''
-          });
-          
-          // Create default subscription with 10 free credits
-          const trialStart = new Date();
-          const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
-          
-          await storage.createSubscription({
-            userId: user.id,
-            isPro: true, // 7-day trial with full access
-            trialStartDate: trialStart,
-            trialEndDate: trialEnd,
-            scanCount: 0,
-            exportCount: 0,
-            plan: null,
-            isEnterprise: false
-          });
-        } catch (error) {
-          console.error('Error creating user:', error);
-          throw error;
-        } finally {
-          // Clean up locks for both session and client fingerprint
-          sessionLocks.delete(sessionId);
-          sessionLocks.delete(clientFingerprint);
-        }
-      })();
+      // Wait for user creation to complete
+      await userCreationPromise;
       
-      // Set lock for both session ID and client fingerprint
-      sessionLocks.set(sessionId, userCreationPromise);
-      sessionLocks.set(clientFingerprint, userCreationPromise);
-      
-      try {
-        await userCreationPromise;
-      } catch (error) {
+      // Re-check session after user creation completes
+      if (!req.session.userId) {
+        // This should not happen, but handle gracefully
+        console.error(`❌ User creation completed but session still has no userId. Client: ${clientFingerprint}`);
         return res.status(500).json({ error: 'Failed to initialize user session' });
       }
     }

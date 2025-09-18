@@ -4,6 +4,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer utilities {
+  .pt-safe-area-inset-top {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
 :root {
   /* Brand Colors from Design Mockup */
   --oswald-teal: hsl(180, 100%, 25%);      /* Deep teal/dark cyan */

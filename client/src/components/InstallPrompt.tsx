@@ -10,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showPrompt, setShowPrompt] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(true); // Default to true, hide only if installed
   const [isIOS, setIsIOS] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
 
@@ -21,6 +21,7 @@ export function InstallPrompt() {
     
     if (isRunningStandalone) {
       setIsInstalled(true);
+      setShowPrompt(false); // Hide if already installed
       return;
     }
 
@@ -32,21 +33,9 @@ export function InstallPrompt() {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
-      
-      // Show prompt after user has used app for a bit
-      setTimeout(() => {
-        setShowPrompt(true);
-      }, 10000); // Show after 10 seconds
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    // Show iOS prompt after delay
-    if (iOS) {
-      setTimeout(() => {
-        setShowPrompt(true);
-      }, 15000); // Show after 15 seconds on iOS
-    }
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -70,10 +59,10 @@ export function InstallPrompt() {
     localStorage.setItem('installPromptDismissed', Date.now().toString());
   };
 
-  // Don't show if dismissed recently
+  // Don't show if dismissed recently (but don't check during development)
   useEffect(() => {
     const dismissed = localStorage.getItem('installPromptDismissed');
-    if (dismissed) {
+    if (dismissed && import.meta.env.PROD) {
       const dismissedTime = parseInt(dismissed);
       const dayInMs = 24 * 60 * 60 * 1000;
       if (Date.now() - dismissedTime < dayInMs) {
@@ -87,47 +76,68 @@ export function InstallPrompt() {
   }
 
   return (
-    <Card className="fixed bottom-4 left-4 right-4 z-50 p-4 bg-white dark:bg-gray-900 shadow-lg border border-teal-200 dark:border-teal-800">
-      <div className="flex items-start gap-3">
-        <div className="flex-shrink-0">
-          <div className="w-10 h-10 bg-teal-600 rounded-lg flex items-center justify-center">
-            <Download className="w-5 h-5 text-white" />
+    <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-teal-600 to-teal-700 text-white shadow-lg pt-safe-area-inset-top" data-testid="install-banner">
+      <div className="max-w-sm mx-auto px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex-shrink-0">
+            <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+              <Download className="w-4 h-4 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold text-gray-900 dark:text-white">
-            Install Let's Connect
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-            {isIOS 
-              ? 'Add to your home screen for quick access and offline scanning'
-              : 'Get the full app experience with offline scanning'
-            }
-          </p>
-          <div className="flex gap-2 mt-3">
-            {isIOS ? (
-              <div className="text-xs text-gray-500 dark:text-gray-400">
-                Tap <Share className="inline w-3 h-3" /> then "Add to Home Screen" <Plus className="inline w-3 h-3" />
-              </div>
-            ) : (
-              <Button onClick={handleInstall} size="sm" className="bg-teal-600 hover:bg-teal-700">
-                Install App
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-white text-sm">
+              Install Let's Connect - Keep Your Data Safe
+            </h3>
+            <p className="text-xs text-teal-100 mt-0.5">
+              {isIOS 
+                ? 'Add to Home Screen to securely save all contacts & business cards'
+                : 'Install to securely save all contacts & business cards'
+              }
+            </p>
+            <div className="flex gap-2 mt-2">
+              {isIOS ? (
+                <div className="flex items-center gap-1 text-xs text-teal-100">
+                  <Share className="w-3 h-3" />
+                  <span>→</span>
+                  <Plus className="w-3 h-3" />
+                  <span>Add to Home</span>
+                </div>
+              ) : deferredPrompt ? (
+                <Button 
+                  onClick={handleInstall} 
+                  size="sm" 
+                  className="bg-white text-teal-700 hover:bg-teal-50 h-7 text-xs font-medium"
+                  data-testid="button-install-app"
+                >
+                  Install App
+                </Button>
+              ) : (
+                <div className="text-xs text-teal-100">
+                  Install via browser menu
+                </div>
+              )}
+              <Button 
+                onClick={handleDismiss} 
+                variant="ghost" 
+                size="sm" 
+                className="text-teal-100 hover:text-white hover:bg-white/10 h-7 text-xs"
+                data-testid="button-maybe-later"
+              >
+                Later
               </Button>
-            )}
-            <Button onClick={handleDismiss} variant="ghost" size="sm">
-              Maybe Later
-            </Button>
+            </div>
           </div>
+          <Button
+            onClick={handleDismiss}
+            variant="ghost"
+            size="sm"
+            className="flex-shrink-0 p-1 text-teal-100 hover:text-white hover:bg-white/10"
+            data-testid="button-close-banner"
+          >
+            <X className="w-4 h-4" />
+          </Button>
         </div>
-        <Button
-          onClick={handleDismiss}
-          variant="ghost"
-          size="sm"
-          className="flex-shrink-0 p-1"
-        >
-          <X className="w-4 h-4" />
-        </Button>
       </div>
-    </Card>
+    </div>
   );
 }
