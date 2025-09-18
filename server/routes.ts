@@ -318,12 +318,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Middleware to ensure user session
   const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const sessionId = req.session?.id;
+    // Generate stable lock key for concurrent requests from same client
+    const clientFingerprint = `${req.ip}-${req.headers['user-agent']?.substring(0, 100) || 'unknown'}`;
+    const sessionId = req.session?.id || clientFingerprint;
     
     if (!req.session.userId) {
-      // Prevent concurrent user creation for the same session
-      if (sessionLocks.has(sessionId)) {
-        await sessionLocks.get(sessionId);
+      // Prevent concurrent user creation for the same client/session
+      if (sessionLocks.has(sessionId) || sessionLocks.has(clientFingerprint)) {
+        const lockPromise = sessionLocks.get(sessionId) || sessionLocks.get(clientFingerprint);
+        await lockPromise;
         // After waiting, check again if userId was set
         if (req.session.userId) {
           return next();
@@ -352,6 +355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 console.error('Session save error:', err);
                 reject(err);
               } else {
+                console.log(`✅ User created and session saved - userId: ${user.id}, client: ${clientFingerprint}`);
                 resolve();
               }
             });
@@ -390,12 +394,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error('Error creating user:', error);
           throw error;
         } finally {
-          // Clean up lock
+          // Clean up locks for both session and client fingerprint
           sessionLocks.delete(sessionId);
+          sessionLocks.delete(clientFingerprint);
         }
       })();
       
+      // Set lock for both session ID and client fingerprint
       sessionLocks.set(sessionId, userCreationPromise);
+      sessionLocks.set(clientFingerprint, userCreationPromise);
       
       try {
         await userCreationPromise;
