@@ -554,7 +554,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   };
 
-  // Apply middlewares to all API routes
+  // Debug endpoint to test PWA connectivity (BEFORE middleware)
+  app.get('/api/debug/ping', (req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`🔧 DEBUG PING: ${req.method} ${req.originalUrl} at ${timestamp}`);
+    console.log(`🔧 User-Agent: ${req.get('User-Agent')?.substring(0, 100)}`);
+    console.log(`🔧 Cookies present: ${Object.keys(req.cookies || {}).join(', ')}`);
+    console.log(`🔧 Session ID: ${req.session?.id}`);
+    console.log(`🔧 User ID: ${req.session?.userId}`);
+    
+    res.json({
+      timestamp,
+      method: req.method,
+      path: req.originalUrl,
+      userAgent: req.get('User-Agent')?.substring(0, 100),
+      cookieKeys: Object.keys(req.cookies || {}),
+      sessionId: req.session?.id,
+      userId: req.session?.userId,
+      message: 'PWA debug ping successful!'
+    });
+  });
+
+  // Apply middlewares to all OTHER API routes
   app.use('/api', handleHead, ensureUser);
 
   // Configure multer for file uploads

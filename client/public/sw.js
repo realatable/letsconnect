@@ -1,5 +1,5 @@
 // Production-safe service worker for Let's Connect Business Card Scanner
-const CACHE_NAME = 'lets-connect-v2.1.2-ios-pwa-session-fix';
+const CACHE_NAME = 'lets-connect-v2.1.3-aggressive-cache-bust';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -31,10 +31,12 @@ self.addEventListener('fetch', function(event) {
   
   // CRITICAL: NEVER intercept non-GET methods OR any /api/* paths
   if (req.method !== 'GET' || url.pathname.startsWith('/api/')) {
+    console.log(`SW: Bypassing cache for ${req.method} ${url.pathname}`);
     return; // Don't intercept — let network handle it directly
   }
   
   // Only handle static GET assets below - no API traffic whatsoever
+  console.log(`SW: Handling GET request for ${url.pathname}`);
 
   event.respondWith(
     caches.match(event.request)
