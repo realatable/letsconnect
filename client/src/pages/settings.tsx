@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Save, Check, X, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
 import type { UserProfile } from "@/types/contact";
 
@@ -132,32 +132,13 @@ export default function Settings() {
         ])
       );
       
-      const response = await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cleanedData),
-        credentials: 'include', // CRITICAL: Include session cookie for authentication
-      });
-      
-      const responseText = await response.text();
-      console.log("Profile save response:", response.status, responseText);
-      
-      if (!response.ok) {
-        let errorData;
-        try {
-          errorData = JSON.parse(responseText);
-        } catch {
-          errorData = { error: responseText };
-        }
-        throw new Error(errorData.error || 'Failed to save profile');
-      }
-      
-      return JSON.parse(responseText);
+      const response = await apiRequest('POST', '/api/profile', cleanedData);
+      return response.json();
     },
     onSuccess: (data, variables) => {
       // Refresh cache and reset dirty state with saved data to avoid race conditions
       queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
-      setInitialData(variables as UserProfile); // Use the actual saved data
+      setInitialData(data as UserProfile); // Use server response to ensure server-normalized data
       
       // Always show success toast for explicit saves
       toast({ title: "Settings saved successfully!" });
