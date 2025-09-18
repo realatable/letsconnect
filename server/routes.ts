@@ -17,6 +17,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import cookieParser from 'cookie-parser';
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -43,7 +44,10 @@ declare module 'express-session' {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Configure session management FIRST for webhook access
+  // Add cookie parser middleware FIRST to populate req.cookies
+  app.use(cookieParser());
+  
+  // Configure session management for webhook access
   const PgSession = ConnectPgSimple(session);
   
   // Ensure SESSION_SECRET is set in production
@@ -63,7 +67,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     cookie: {
       secure: process.env.NODE_ENV === 'production', // Use HTTPS in production, HTTP in development
       httpOnly: true, // Prevent XSS attacks
-      maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+      sameSite: 'lax' // Explicit sameSite for iOS PWA compatibility
     }
   }));
 
