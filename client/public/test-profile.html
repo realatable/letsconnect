@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Test</title>
+</head>
+<body>
+    <h1>Direct Profile Save Test</h1>
+    <button onclick="testDirectSave()">Test Direct Profile Save</button>
+    <div id="results"></div>
+
+    <script>
+        async function testDirectSave() {
+            const results = document.getElementById('results');
+            results.innerHTML = 'Testing...';
+            
+            try {
+                console.log('🔍 STARTING DIRECT PROFILE SAVE TEST');
+                
+                const response = await fetch('/api/profile', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        fullName: 'TEST USER ' + Date.now(),
+                        email: 'test@example.com',
+                        company: 'Test Co',
+                        position: 'Tester'
+                    }),
+                    credentials: 'include'
+                });
+                
+                console.log('📡 Response received:', response.status, response.statusText);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ SUCCESS:', data);
+                    results.innerHTML = `<div style="color: green;">SUCCESS: ${JSON.stringify(data)}</div>`;
+                } else {
+                    const error = await response.text();
+                    console.log('❌ FAILED:', error);
+                    results.innerHTML = `<div style="color: red;">FAILED: ${error}</div>`;
+                }
+                
+            } catch (error) {
+                console.log('💥 ERROR:', error);
+                results.innerHTML = `<div style="color: red;">ERROR: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
