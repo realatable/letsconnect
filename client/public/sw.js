@@ -1,5 +1,5 @@
 // Production-safe service worker for Let's Connect Business Card Scanner
-const CACHE_NAME = 'lets-connect-v2.1.4-profile-fix-sw-update';
+const CACHE_NAME = 'lets-connect-v2.1.5-post-fix-debug';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -9,11 +9,11 @@ const urlsToCache = [
 
 // Install event - cache essential resources
 self.addEventListener('install', function(event) {
-  console.log('Service Worker installing');
+  console.log('🔧 SW v2.1.5: Installing NEW service worker - POST fix version');
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(function(cache) {
-        console.log('Opened cache');
+        console.log('🔧 SW v2.1.5: Cache opened successfully');
         return cache.addAll(urlsToCache.filter(url => url !== '/'));
       })
       .catch(function(error) {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', function(event) {
   
   // CRITICAL: NEVER intercept non-GET methods OR any /api/* paths
   if (req.method !== 'GET' || url.pathname.startsWith('/api/')) {
-    console.log(`SW: Bypassing cache for ${req.method} ${url.pathname}`);
+    console.log(`SW v2.1.5: BYPASSING ${req.method} ${url.pathname} - NOT INTERCEPTING`);
     // Explicitly do NOT call event.respondWith - let browser handle directly
     return;
   }
@@ -65,13 +65,13 @@ self.addEventListener('fetch', function(event) {
 
 // Activate event - clean up old caches
 self.addEventListener('activate', function(event) {
-  console.log('Service Worker activating');
+  console.log('✅ SW v2.1.5: ACTIVATING - POST requests should work now');
   event.waitUntil(
     caches.keys().then(function(cacheNames) {
       return Promise.all(
         cacheNames.map(function(cacheName) {
           if (cacheName !== CACHE_NAME) {
-            console.log('Deleting old cache:', cacheName);
+            console.log('🗑️ SW v2.1.5: Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
         })
