@@ -54,32 +54,40 @@
     </div>
     <script type="module" src="/src/main.tsx"></script>
   
-  <!-- CRITICAL FIX: Clear ALL caches and unregister service workers -->
+  <!-- Cache clearing script - only run once if needed -->
   <script>
     if ('serviceWorker' in navigator && 'caches' in window) {
-      // Clear all caches first
-      caches.keys().then(function(cacheNames) {
-        return Promise.all(
-          cacheNames.map(function(cacheName) {
-            console.log('Deleting cache:', cacheName);
-            return caches.delete(cacheName);
-          })
-        );
-      }).then(function() {
-        // Then unregister all service workers
-        return navigator.serviceWorker.getRegistrations();
-      }).then(function(registrations) {
-        for(let registration of registrations) {
-          registration.unregister().then(function(boolean) {
-            console.log('Service worker unregistered:', boolean);
-          });
-        }
-        // Reload once after clearing everything
-        if (registrations.length > 0) {
-          console.log('Cleared caches and service workers, reloading...');
-          setTimeout(() => location.reload(), 500);
-        }
-      });
+      // Only clear caches if we need to update (check localStorage flag)
+      const needsCacheUpdate = !localStorage.getItem('sw-v2.1.5-updated');
+      if (needsCacheUpdate) {
+        console.log('🔧 One-time cache update for v2.1.5...');
+        // Clear all caches first
+        caches.keys().then(function(cacheNames) {
+          return Promise.all(
+            cacheNames.map(function(cacheName) {
+              console.log('🗑️ Deleting old cache:', cacheName);
+              return caches.delete(cacheName);
+            })
+          );
+        }).then(function() {
+          // Then unregister all service workers
+          return navigator.serviceWorker.getRegistrations();
+        }).then(function(registrations) {
+          for(let registration of registrations) {
+            registration.unregister().then(function(boolean) {
+              console.log('🗑️ Service worker unregistered:', boolean);
+            });
+          }
+          // Mark as updated
+          localStorage.setItem('sw-v2.1.5-updated', 'true');
+          
+          // Reload once after clearing everything
+          if (registrations.length > 0) {
+            console.log('✅ Cleared old caches, reloading for fresh start...');
+            setTimeout(() => location.reload(), 500);
+          }
+        });
+      }
     }
   </script>
     
@@ -97,20 +105,35 @@
     
     <!-- PWA Service Worker Registration -->
     <script>
-      // TEMPORARILY DISABLED - SERVICE WORKER REGISTRATION
-      /*
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js')
+          // Add cache-busting query param to force update
+          const swUrl = '/sw.js?v=2.1.5-' + Date.now();
+          navigator.serviceWorker.register(swUrl)
             .then(function(registration) {
-              console.log('SW registered: ', registration);
+              console.log('✅ SW v2.1.5 registered successfully:', registration);
+              
+              // Handle updates
+              registration.addEventListener('updatefound', function() {
+                const newWorker = registration.installing;
+                console.log('🔄 SW v2.1.5: New service worker installing...');
+                
+                newWorker.addEventListener('statechange', function() {
+                  if (newWorker.state === 'installed') {
+                    if (navigator.serviceWorker.controller) {
+                      console.log('🔄 SW v2.1.5: New service worker installed, will activate soon');
+                    } else {
+                      console.log('✅ SW v2.1.5: Service worker activated for first time');
+                    }
+                  }
+                });
+              });
             })
             .catch(function(registrationError) {
-              console.warn('SW registration warning (non-critical): ', registrationError);
+              console.warn('⚠️ SW registration failed (PWA disabled):', registrationError);
             });
         });
       }
-      */
     </script>
   </body>
 </html>
