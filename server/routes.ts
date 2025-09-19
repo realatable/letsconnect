@@ -715,7 +715,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/profile", async (req, res) => {
+  // PUT route to bypass POST blocking at network level
+  app.put("/api/profile", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`🔧 PROFILE SAVE: ${req.method} ${req.originalUrl} at ${timestamp}`);
     console.log(`🔧 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
@@ -743,6 +744,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(savedProfile);
     } catch (error) {
       console.error("Profile save error:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          error: "Invalid profile data", 
+          details: error.errors.map(err => ({ field: err.path.join('.'), message: err.message }))
+        });
+      } else {
+        res.status(500).json({ error: "Failed to save profile" });
+      }
+    }
+  });
+
+  // Keep legacy POST route for backward compatibility during transition
+  app.post("/api/profile", async (req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`⚠️ LEGACY POST PROFILE: ${req.method} ${req.originalUrl} at ${timestamp} - Consider using PUT`);
+    console.log(`⚠️ Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
+    
+    try {
+      const userId = req.session.userId!;
+      
+      // Remove userId from body if present to avoid conflicts
+      const { userId: _, ...profileData } = req.body;
+      
+      // Validate profile data with proper error handling
+      const validatedProfile = insertUserProfileSchema.parse(profileData);
+      const savedProfile = await storage.updateUserProfile(userId, validatedProfile);
+      console.log("Legacy POST profile saved successfully");
+      
+      res.json(savedProfile);
+    } catch (error) {
+      console.error("Legacy POST profile save error:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ 
           error: "Invalid profile data", 

@@ -132,7 +132,7 @@ export default function Settings() {
         ])
       );
       
-      const response = await apiRequest('POST', '/api/profile', cleanedData);
+      const response = await apiRequest('PUT', '/api/profile', cleanedData);
       return response.json();
     },
     onSuccess: (data, variables) => {
@@ -665,11 +665,11 @@ export default function Settings() {
                   console.error('apiRequest Error:', results.apiRequest);
                 }
                 
-                // 6. Test actual profile saving
-                console.log('📋 STEP 6: Profile Save Simulation');
+                // 6. Test actual profile saving with PUT method (bypasses POST blocking)
+                console.log('📋 STEP 6: Profile Save Simulation (PUT method)');
                 try {
                   const profileStart = performance.now();
-                  const profileResponse = await apiRequest('POST', '/api/profile', {
+                  const profileResponse = await apiRequest('PUT', '/api/profile', {
                     fullName: 'Debug Test User',
                     email: 'debug@test.com',
                     jobTitle: 'Debug Engineer',
