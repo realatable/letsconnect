@@ -270,10 +270,16 @@ export default function Camera() {
 
       const savedContact = await response.json();
       
-      // Force comprehensive cache refresh for production reliability
-      await queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/contacts'] });
-      await queryClient.removeQueries({ queryKey: ['/api/contacts'] });
+      // Force comprehensive cache refresh for production reliability - invalidate ALL contact queries
+      await queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === '/api/contacts'
+      });
+      await queryClient.refetchQueries({ 
+        predicate: (query) => query.queryKey[0] === '/api/contacts'
+      });
+      await queryClient.removeQueries({ 
+        predicate: (query) => query.queryKey[0] === '/api/contacts'
+      });
       
       await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
       await queryClient.refetchQueries({ queryKey: ['/api/subscription/balance'] });
@@ -310,10 +316,16 @@ export default function Camera() {
 
       const savedContact = await response.json();
       
-      // Force comprehensive cache refresh for production reliability
-      await queryClient.invalidateQueries({ queryKey: ['/api/contacts'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/contacts'] });
-      await queryClient.removeQueries({ queryKey: ['/api/contacts'] });
+      // Force comprehensive cache refresh for production reliability - invalidate ALL contact queries
+      await queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === '/api/contacts'
+      });
+      await queryClient.refetchQueries({ 
+        predicate: (query) => query.queryKey[0] === '/api/contacts'
+      });
+      await queryClient.removeQueries({ 
+        predicate: (query) => query.queryKey[0] === '/api/contacts'
+      });
       
       await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
       await queryClient.refetchQueries({ queryKey: ['/api/subscription/balance'] });
