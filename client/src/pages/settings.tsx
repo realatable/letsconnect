@@ -519,13 +519,33 @@ export default function Settings() {
             className="w-full"
             onClick={async () => {
               try {
-                console.log('🔍 Testing POST request...');
-                const response = await apiRequest('POST', '/api/debug/test-post', { test: 'data', timestamp: Date.now() });
+                console.log('🔍 STARTING POST test - checking browser capabilities...');
+                console.log('🔍 Navigator online:', navigator.onLine);
+                console.log('🔍 Current URL:', window.location.href);
+                console.log('🔍 User agent:', navigator.userAgent);
+                
+                // Test basic fetch capabilities first
+                console.log('🔍 Testing basic fetch...');
+                const basicTest = await fetch('/api/subscription/balance', { credentials: 'include' });
+                console.log('🔍 Basic GET works:', basicTest.ok, basicTest.status);
+                
+                console.log('🔍 Now testing POST with raw fetch...');
+                const rawPost = await fetch('/api/debug/test-post', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ test: 'raw-fetch', timestamp: Date.now() }),
+                  credentials: 'include'
+                });
+                console.log('🔍 Raw POST result:', rawPost.ok, rawPost.status, rawPost.statusText);
+                
+                console.log('🔍 Now testing with apiRequest utility...');
+                const response = await apiRequest('POST', '/api/debug/test-post', { test: 'api-request', timestamp: Date.now() });
                 const result = await response.json();
                 console.log('✅ POST request successful:', result);
                 toast({ title: "POST request works!", description: "Check console for details" });
               } catch (error: any) {
-                console.error('❌ POST request failed:', error);
+                console.error('❌ POST request failed at step:', error);
+                console.error('❌ Error details:', error.message, error.stack);
                 toast({ title: "POST request failed", description: error.message, variant: "destructive" });
               }
             }}
