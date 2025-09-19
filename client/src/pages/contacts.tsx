@@ -51,7 +51,9 @@ export default function Contacts() {
       const url = searchQuery 
         ? `/api/contacts?search=${encodeURIComponent(searchQuery)}`
         : '/api/contacts';
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        credentials: 'include' // CRITICAL: Include session cookie for authentication
+      });
       if (!response.ok) throw new Error('Failed to fetch contacts');
       return response.json();
     }

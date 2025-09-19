@@ -2,11 +2,29 @@ import { createWorker } from 'tesseract.js';
 import type { OCRResult } from '@/types/contact';
 
 export async function processOCR(imageData: string): Promise<OCRResult> {
-  const worker = await createWorker('eng');
+  let worker: any = null;
   
   try {
-    // Use basic OCR configuration to avoid WebAssembly errors
-    const { data: { text, confidence } } = await worker.recognize(imageData);
+    // Validate image data before processing
+    if (!imageData || !imageData.startsWith('data:image/')) {
+      throw new Error('Invalid image data format');
+    }
+    
+    // Create worker with better error handling
+    worker = await createWorker('eng', undefined, {
+      errorHandler: (err: any) => {
+        console.warn('Tesseract warning:', err);
+      }
+    });
+    
+    // Add timeout to prevent indefinite hanging
+    const ocrPromise = worker.recognize(imageData);
+    
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('OCR timeout')), 15000)
+    );
+    
+    const { data: { text, confidence } } = await Promise.race([ocrPromise, timeoutPromise]);
     
     // Clean up common OCR errors that affect email detection
     const cleanedText = text
@@ -41,8 +59,38 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       tesseractConfidence: result.tesseractConfidence,
       threshold: result.threshold
     };
+  } catch (error) {
+    console.error('OCR processing error:', error);
+    
+    // If Tesseract fails for any reason, create a fallback result to keep the app functional
+    console.warn('OCR error detected, using fallback contact data');
+    
+    // Provide a basic contact structure that users can edit
+    return {
+      extractedData: {
+        name: 'Business Contact',
+        title: 'Please edit this contact',
+        company: 'Edit company name',
+        email: '',
+        phone: '',
+        address: '',
+        website: ''
+      },
+      confidence: 0,
+      rawText: 'OCR processing failed - please edit contact details',
+      method: 'fallback',
+      fallbackUsed: true,
+      tesseractConfidence: 0,
+      threshold: 70
+    };
   } finally {
-    await worker.terminate();
+    if (worker) {
+      try {
+        await worker.terminate();
+      } catch (terminateError) {
+        console.warn('Worker termination error:', terminateError);
+      }
+    }
   }
 }
 
