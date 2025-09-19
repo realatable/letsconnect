@@ -507,6 +507,33 @@ export default function Settings() {
 
 
 
+        {/* DEBUG: Test POST Request */}
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
+            Debug Tools
+          </h3>
+          <Button
+            type="button"
+            data-testid="button-test-post"
+            variant="outline"
+            className="w-full"
+            onClick={async () => {
+              try {
+                console.log('🔍 Testing POST request...');
+                const response = await apiRequest('POST', '/api/debug/test-post', { test: 'data', timestamp: Date.now() });
+                const result = await response.json();
+                console.log('✅ POST request successful:', result);
+                toast({ title: "POST request works!", description: "Check console for details" });
+              } catch (error: any) {
+                console.error('❌ POST request failed:', error);
+                toast({ title: "POST request failed", description: error.message, variant: "destructive" });
+              }
+            }}
+          >
+            🔍 Test POST Request
+          </Button>
+        </div>
+
         {/* Save All Settings Button */}
         <div className="sticky bottom-4">
           <Button

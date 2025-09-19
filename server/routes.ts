@@ -593,6 +593,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // POST REQUEST DEBUG ENDPOINT - Test if POST requests work at all
+  app.post('/api/debug/test-post', async (req, res) => {
+    const timestamp = new Date().toISOString();
+    console.log(`🟢 POST REQUEST TEST SUCCESSFUL: ${req.method} ${req.originalUrl} at ${timestamp}`);
+    console.log(`🟢 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
+    console.log(`🟢 Request body: ${JSON.stringify(req.body)}`);
+    console.log(`🟢 Headers: ${JSON.stringify(req.headers)}`);
+    
+    res.json({ 
+      success: true, 
+      message: 'POST request works!',
+      timestamp,
+      sessionUserId: req.session?.userId,
+      bodyReceived: req.body
+    });
+  });
+
   // PWA Profile Save Test Endpoint - bypasses all caching
   app.post('/api/profile/save-test', async (req, res) => {
     const timestamp = new Date().toISOString();
