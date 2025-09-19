@@ -575,76 +575,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Session debug endpoint for production troubleshooting
-  app.get('/api/debug/session', (req, res) => {
-    const timestamp = new Date().toISOString();
-    console.log(`🔧 SESSION DEBUG: ${req.method} ${req.originalUrl} at ${timestamp}`);
-    console.log(`🔧 Session ID: ${req.session?.id}`);
-    console.log(`🔧 User ID: ${req.session?.userId}`);
-    console.log(`🔧 Has session cookie: ${!!req.cookies['connect.sid']}`);
-    
-    res.json({
-      timestamp,
-      sessionId: req.session?.id,
-      userId: req.session?.userId,
-      hasSessionCookie: !!req.cookies['connect.sid'],
-      cookieKeys: Object.keys(req.cookies || {}),
-      message: 'Session debug successful!'
-    });
-  });
 
-  // DEFINITIVE POST REQUEST DEBUG ENDPOINT - Proves POST requests reach Express
-  app.post('/api/debug/test-post', async (req, res) => {
-    const timestamp = new Date().toISOString();
-    console.log(`🟢 DEFINITIVE POST TEST: ${req.method} ${req.originalUrl} at ${timestamp}`);
-    console.log(`🟢 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
-    console.log(`🟢 Request body: ${JSON.stringify(req.body)}`);
-    console.log(`🟢 Headers subset: ${JSON.stringify({
-      'content-type': req.headers['content-type'],
-      'x-debug-source': req.headers['x-debug-source']
-    })}`);
-    
-    res.json({ 
-      reached: true,  // CRITICAL: This proves the request reached Express
-      method: req.method,
-      url: req.originalUrl,
-      timestamp,
-      sessionId: req.session?.id,
-      userId: req.session?.userId,
-      headers: {
-        'content-type': req.headers['content-type'],
-        'x-debug-source': req.headers['x-debug-source'],
-        'user-agent': req.headers['user-agent']?.substring(0, 50)
-      },
-      body: req.body,
-      success: true,
-      message: 'POST request definitively reached Express server!'
-    });
-  });
 
-  // PWA Profile Save Test Endpoint - bypasses all caching
-  app.post('/api/profile/save-test', async (req, res) => {
-    const timestamp = new Date().toISOString();
-    console.log(`🚀 PROFILE SAVE TEST: ${req.method} ${req.originalUrl} at ${timestamp}`);
-    console.log(`🚀 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
-    console.log(`🚀 Request body keys: ${Object.keys(req.body || {}).join(', ')}`);
-    
-    // Same logic as regular profile save but with different endpoint
-    try {
-      if (!req.session?.userId) {
-        return res.status(401).json({ error: 'User not authenticated' });
-      }
-      
-      const userId = req.session.userId;
-      const profile = await storage.updateUserProfile(userId, req.body);
-      
-      console.log(`🚀 Profile saved successfully for user ${userId}`);
-      res.json(profile);
-    } catch (error) {
-      console.error('Profile save test error:', error);
-      res.status(500).json({ error: 'Failed to save profile' });
-    }
-  });
 
   // Apply middlewares to all OTHER API routes
   app.use('/api', handleHead, ensureUser);
