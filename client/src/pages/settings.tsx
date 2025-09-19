@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -96,6 +96,10 @@ export default function Settings() {
     leadMagnetFile: '',
     bookMeetingUrl: ''
   });
+  
+  // Guards to prevent form reset during save operations
+  const hasHydratedRef = useRef(false);
+  const isSavingRef = useRef(false);
 
 
 
@@ -108,20 +112,36 @@ export default function Settings() {
   });
 
 
+  // Helper function to normalize data for comparison
+  const normalizeData = (data: UserProfile): UserProfile => {
+    const normalized = { ...data };
+    Object.keys(normalized).forEach(key => {
+      const value = normalized[key as keyof UserProfile];
+      if (typeof value === 'string') {
+        (normalized as any)[key] = value.trim();
+      }
+    });
+    return normalized;
+  };
+
   useEffect(() => {
-    if (profile) {
-      setFormData(profile);
-      setInitialData(profile);
+    // Only hydrate if we haven't hydrated yet, or if we're not saving
+    if (profile && (!hasHydratedRef.current || !isSavingRef.current)) {
+      const normalizedProfile = normalizeData(profile);
+      setFormData(normalizedProfile);
+      setInitialData(normalizedProfile);
+      hasHydratedRef.current = true;
     }
   }, [profile]);
   
-  // Check if form has unsaved changes
-  const isDirty = JSON.stringify(formData) !== JSON.stringify(initialData);
+  // Check if form has unsaved changes using normalized data
+  const isDirty = JSON.stringify(normalizeData(formData)) !== JSON.stringify(normalizeData(initialData));
   
   
 
   const saveProfileMutation = useMutation({
     mutationFn: async (profileData: UserProfile) => {
+      isSavingRef.current = true;
       console.log("Saving profile data:", profileData);
       
       // Ensure all string fields are properly formatted
@@ -136,15 +156,21 @@ export default function Settings() {
       return response.json();
     },
     onSuccess: (data, variables) => {
-      // Refresh cache and reset dirty state with saved data to avoid race conditions
-      queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
-      setInitialData(data as UserProfile); // Use server response to ensure server-normalized data
+      const normalizedData = normalizeData(data as UserProfile);
+      
+      // Update local state manually to prevent race conditions
+      queryClient.setQueryData(['/api/profile'], normalizedData);
+      setFormData(normalizedData);
+      setInitialData(normalizedData);
+      
+      isSavingRef.current = false;
       
       // Always show success toast for explicit saves
       toast({ title: "Settings saved successfully!" });
       console.log("✅ Profile saved successfully");
     },
     onError: (error: any) => {
+      isSavingRef.current = false;
       console.error("Profile save error:", error);
       
       let errorMessage = "Please check your input and try again";
