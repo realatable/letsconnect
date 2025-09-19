@@ -384,18 +384,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Middleware to ensure user session
   const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    // If session already has userId, we're good
+    // Check for existing userId in session first
     if (req.session.userId) {
       next();
       return;
     }
+
+    // PWA SESSION FIX: Check for persistent user identification
+    // 1. Check for persistent user_sid cookie (long-lived, survives app close/reopen)
+    const persistentUserSid = req.cookies.user_sid;
     
-    // Get secure client ID for deduplication
-    const clientId = getClientId(req);
+    // 2. Check for clientId from frontend localStorage (sent as header)
+    const frontendClientId = req.headers['x-client-id'] as string;
+    
+    if (persistentUserSid || frontendClientId) {
+      try {
+        // Try to find existing user by persistent identifier
+        let existingUserId: number | null = null;
+        
+        // TODO: Implement persistent user lookup methods
+        console.log(`🔄 PERSISTENT SESSION: Checking for persistentUserSid: ${persistentUserSid}, frontendClientId: ${frontendClientId}`);
+        // For now, let the system create a new user and we'll implement clientId on frontend
+        existingUserId = null;
+        
+        if (existingUserId) {
+          // Restore session for existing user
+          req.session.userId = existingUserId;
+          
+          // TODO: Implement persistent mechanism sync
+          console.log(`🔄 PERSISTENT SESSION: Would sync mechanisms for user ${existingUserId}`);
+          
+          next();
+          return;
+        }
+      } catch (error) {
+        console.error('❌ Error checking persistent user identification:', error);
+        // Fall through to create new user
+      }
+    }
+    
+    // PWA SESSION FIX: Set up new user with persistent identifiers
+    const newPersistentId = crypto.randomUUID();
+    const newClientId = frontendClientId || crypto.randomUUID();
+    
+    // Set persistent cookie for new user
+    res.cookie('user_sid', newPersistentId, {
+      maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/'
+    });
     
     // Set client ID cookie for future requests (if not already set)
     if (!req.cookies?.['client-id']) {
-      res.cookie('client-id', clientId, {
+      res.cookie('client-id', newClientId, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
@@ -404,9 +447,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     // Check if user creation is already in progress for this client
-    const existingLock = clientCreationLocks.get(clientId);
+    const existingLock = clientCreationLocks.get(newClientId);
     if (existingLock) {
-      console.log(`⏳ Waiting for user creation to complete for client: ${clientId}`);
+      console.log(`⏳ Waiting for user creation to complete for client: ${newClientId}`);
       try {
         const userId = await existingLock.promise;
         req.session.userId = userId;
@@ -416,7 +459,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.error('Session save error for waiting request:', err);
               reject(err);
             } else {
-              console.log(`✅ Session created from concurrent request - userId: ${userId}, client: ${clientId}`);
+              console.log(`✅ Session created from concurrent request - userId: ${userId}, client: ${newClientId}`);
               resolve();
             }
           });
@@ -459,7 +502,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
     
-    console.log(`🔒 Creating user for client: ${clientId}`);
+    console.log(`🔒 Creating user for client: ${newClientId}`);
     
     // Create user creation promise
     const creationPromise = (async (): Promise<number> => {
@@ -504,7 +547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return user.id;
       } finally {
         // Always clean up locks after completion
-        clientCreationLocks.delete(clientId);
+        clientCreationLocks.delete(newClientId);
         if (!req.cookies?.['client-id']) {
           firstContactLocks.delete(getFirstContactKey(req));
         }
@@ -512,7 +555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     })();
     
     // Store creation promise with timestamp in appropriate lock map
-    clientCreationLocks.set(clientId, {
+    clientCreationLocks.set(newClientId, {
       promise: creationPromise,
       createdAt: Date.now()
     });
@@ -537,7 +580,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.error('Session save error:', err);
             reject(err);
           } else {
-            console.log(`✅ User created and session saved - userId: ${userId}, client: ${clientId}`);
+            console.log(`✅ User created and session saved - userId: ${userId}, client: ${newClientId}`);
             resolve();
           }
         });
@@ -546,7 +589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       next();
     } catch (error) {
       console.error('Error creating user:', error);
-      clientCreationLocks.delete(clientId); // Clean up on error
+      clientCreationLocks.delete(newClientId); // Clean up on error
       if (!req.cookies?.['client-id']) {
         firstContactLocks.delete(getFirstContactKey(req));
       }

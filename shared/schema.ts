@@ -6,6 +6,8 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  persistentId: text("persistent_id"), // PWA session persistence: long-lived identifier 
+  clientId: text("client_id"), // PWA session persistence: frontend-generated identifier
 });
 
 export const userProfiles = pgTable("user_profiles", {
