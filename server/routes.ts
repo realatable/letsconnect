@@ -2024,19 +2024,34 @@ ${currentMembers.map(m =>
     }
   });
 
-  // Version endpoint for PWA update checking
-  app.get("/api/version", (_req, res) => {
+  // Version endpoint for PWA update checking and deployment verification
+  app.get("/api/version", (req, res) => {
+    console.log('🔍 SERVER REQUEST: GET /api/version - DEPLOYMENT VERIFICATION');
     try {
       const packageJson = require("../package.json");
       const version = `${packageJson.version}-${Date.now()}`;
       res.json({ 
         version,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        deploymentInfo: {
+          codeVersion: "2025-09-19-POST-FIX-v2.1.5",
+          serviceWorkerVersion: "v2.1.5-post-fix-debug",
+          environment: process.env.NODE_ENV || 'development',
+          postFixDeployed: true,
+          message: "✅ Profile POST fix is deployed - latest code running"
+        }
       });
     } catch (error) {
       res.json({ 
         version: `1.0.0-${Date.now()}`,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        deploymentInfo: {
+          codeVersion: "2025-09-19-POST-FIX-v2.1.5",
+          serviceWorkerVersion: "v2.1.5-post-fix-debug",
+          environment: process.env.NODE_ENV || 'development',
+          postFixDeployed: true,
+          message: "✅ Profile POST fix is deployed - fallback version"
+        }
       });
     }
   });
