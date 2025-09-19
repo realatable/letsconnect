@@ -105,6 +105,8 @@ export default function Settings() {
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/profile'],
+    refetchOnWindowFocus: false, // Prevent refetch during editing
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   const { data: balance } = useQuery<CreditsBalance>({
@@ -119,23 +121,30 @@ export default function Settings() {
       const value = normalized[key as keyof UserProfile];
       if (typeof value === 'string') {
         (normalized as any)[key] = value.trim();
+      } else if (value === undefined || value === null) {
+        // Coerce falsy values to empty string for stable comparison
+        (normalized as any)[key] = '';
       }
     });
     return normalized;
   };
 
-  useEffect(() => {
-    // Only hydrate if we haven't hydrated yet, or if we're not saving
-    if (profile && (!hasHydratedRef.current || !isSavingRef.current)) {
-      const normalizedProfile = normalizeData(profile);
-      setFormData(normalizedProfile);
-      setInitialData(normalizedProfile);
-      hasHydratedRef.current = true;
-    }
-  }, [profile]);
-  
   // Check if form has unsaved changes using normalized data
   const isDirty = JSON.stringify(normalizeData(formData)) !== JSON.stringify(normalizeData(initialData));
+
+  useEffect(() => {
+    // Only hydrate if:
+    // 1. We have profile data
+    // 2. We haven't hydrated yet OR (we're not saving AND user has no unsaved changes)
+    if (!profile) return;
+    if (isSavingRef.current) return; // Don't hydrate during save operations
+    if (hasHydratedRef.current && isDirty) return; // Don't overwrite user edits
+    
+    const normalizedProfile = normalizeData(profile);
+    setFormData(normalizedProfile);
+    setInitialData(normalizedProfile);
+    hasHydratedRef.current = true;
+  }, [profile, isDirty]);
   
   
 
