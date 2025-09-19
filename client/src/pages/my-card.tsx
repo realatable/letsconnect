@@ -90,8 +90,15 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
                 size="xl"
                 editable={true}
                 uploadEndpoint="/api/profile/image"
-                onImageUpdate={() => {
-                  queryClient.invalidateQueries({ queryKey: ['/api/profile'] });
+                onImageUpdate={(filename) => {
+                  // Update cache directly without invalidating to avoid conflicts with settings page protection
+                  const currentProfile = queryClient.getQueryData<UserProfile>(['/api/profile']);
+                  if (currentProfile) {
+                    queryClient.setQueryData<UserProfile>(['/api/profile'], {
+                      ...currentProfile,
+                      profileImage: filename
+                    });
+                  }
                 }}
                 className="bg-white/20 text-primary-foreground border-2 border-white/30"
               />

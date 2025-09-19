@@ -266,6 +266,7 @@ export default function Camera() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // CRITICAL: Include session cookie for authentication
         body: JSON.stringify({
           ...ocrResult.extractedData,
           meetingLocation: meetingLocation || undefined,
@@ -320,6 +321,7 @@ export default function Camera() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // CRITICAL: Include session cookie for authentication
         body: JSON.stringify({
           ...contactData,
           meetingLocation: meetingLocation || undefined
