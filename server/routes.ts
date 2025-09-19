@@ -528,21 +528,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           leadMagnetFile: '',
           bookMeetingUrl: ''
         });
-        
-        // Create default subscription with 10 free credits
-        const trialStart = new Date();
-        const trialEnd = new Date(trialStart.getTime() + 7 * 24 * 60 * 60 * 1000);
-        
-        await storage.createSubscription({
-          userId: user.id,
-          isPro: true, // 7-day trial with full access
-          trialStartDate: trialStart,
-          trialEndDate: trialEnd,
-          scanCount: 0,
-          exportCount: 0,
-          plan: null,
-          isEnterprise: false
-        });
+
+        // Give new users 10 trial credits (no subscription needed initially)
+        // The balance endpoint automatically gives 10 free credits to users without subscriptions
+        console.log(`✅ New user created: ${user.id} (will get 10 free trial credits automatically)`);
         
         return user.id;
       } finally {
