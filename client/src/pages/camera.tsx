@@ -7,7 +7,7 @@ import { useTrial } from "@/hooks/use-trial";
 import { useQuery } from "@tanstack/react-query";
 import CameraInterface from "@/components/camera-interface";
 import { processOCR, extractContactFields } from "@/lib/ocr";
-import { queryClient } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { OCRResult } from "@/types/contact";
 import { qrDataToContact } from "@/lib/qr-parser";
 import QrScanner from 'qr-scanner';
@@ -261,25 +261,12 @@ export default function Camera() {
         ocrConfidence: ocrResult.confidence
       });
 
-      const response = await fetch('/api/contacts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include', // CRITICAL: Include session cookie for authentication
-        body: JSON.stringify({
-          ...ocrResult.extractedData,
-          meetingLocation: meetingLocation || undefined,
-          rawOcrData: { text: ocrResult.rawText },
-          ocrConfidence: ocrResult.confidence
-        }),
+      const response = await apiRequest('POST', '/api/contacts', {
+        ...ocrResult.extractedData,
+        meetingLocation: meetingLocation || undefined,
+        rawOcrData: { text: ocrResult.rawText },
+        ocrConfidence: ocrResult.confidence
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Contact save failed:", response.status, errorText);
-        throw new Error(`Failed to save contact: ${response.status} - ${errorText}`);
-      }
 
       const savedContact = await response.json();
       
@@ -316,23 +303,10 @@ export default function Camera() {
         meetingLocation: meetingLocation || undefined
       });
 
-      const response = await fetch('/api/contacts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include', // CRITICAL: Include session cookie for authentication
-        body: JSON.stringify({
-          ...contactData,
-          meetingLocation: meetingLocation || undefined
-        }),
+      const response = await apiRequest('POST', '/api/contacts', {
+        ...contactData,
+        meetingLocation: meetingLocation || undefined
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Direct contact save failed:", response.status, errorText);
-        throw new Error(`Failed to save contact: ${response.status} - ${errorText}`);
-      }
 
       const savedContact = await response.json();
       
