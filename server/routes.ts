@@ -593,20 +593,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // POST REQUEST DEBUG ENDPOINT - Test if POST requests work at all
+  // DEFINITIVE POST REQUEST DEBUG ENDPOINT - Proves POST requests reach Express
   app.post('/api/debug/test-post', async (req, res) => {
     const timestamp = new Date().toISOString();
-    console.log(`🟢 POST REQUEST TEST SUCCESSFUL: ${req.method} ${req.originalUrl} at ${timestamp}`);
+    console.log(`🟢 DEFINITIVE POST TEST: ${req.method} ${req.originalUrl} at ${timestamp}`);
     console.log(`🟢 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
     console.log(`🟢 Request body: ${JSON.stringify(req.body)}`);
-    console.log(`🟢 Headers: ${JSON.stringify(req.headers)}`);
+    console.log(`🟢 Headers subset: ${JSON.stringify({
+      'content-type': req.headers['content-type'],
+      'x-debug-source': req.headers['x-debug-source']
+    })}`);
     
     res.json({ 
-      success: true, 
-      message: 'POST request works!',
+      reached: true,  // CRITICAL: This proves the request reached Express
+      method: req.method,
+      url: req.originalUrl,
       timestamp,
-      sessionUserId: req.session?.userId,
-      bodyReceived: req.body
+      sessionId: req.session?.id,
+      userId: req.session?.userId,
+      headers: {
+        'content-type': req.headers['content-type'],
+        'x-debug-source': req.headers['x-debug-source'],
+        'user-agent': req.headers['user-agent']?.substring(0, 50)
+      },
+      body: req.body,
+      success: true,
+      message: 'POST request definitively reached Express server!'
     });
   });
 

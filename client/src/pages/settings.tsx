@@ -514,43 +514,236 @@ export default function Settings() {
           </h3>
           <Button
             type="button"
-            data-testid="button-test-post"
+            data-testid="button-comprehensive-debug"
             variant="outline"
             className="w-full"
             onClick={async () => {
+              console.log('🚨 COMPREHENSIVE POST REQUEST DEBUG STARTING...');
+              
+              const results: any = {};
+              
               try {
-                console.log('🔍 STARTING POST test - checking browser capabilities...');
-                console.log('🔍 Navigator online:', navigator.onLine);
-                console.log('🔍 Current URL:', window.location.href);
-                console.log('🔍 User agent:', navigator.userAgent);
+                // 1. Environment Check
+                console.log('📋 STEP 1: Environment Check');
+                results.environment = {
+                  online: navigator.onLine,
+                  url: window.location.href,
+                  userAgent: navigator.userAgent,
+                  serviceWorker: 'serviceWorker' in navigator,
+                  swController: navigator.serviceWorker?.controller?.scriptURL
+                };
+                console.log('Environment:', results.environment);
                 
-                // Test basic fetch capabilities first
-                console.log('🔍 Testing basic fetch...');
-                const basicTest = await fetch('/api/subscription/balance', { credentials: 'include' });
-                console.log('🔍 Basic GET works:', basicTest.ok, basicTest.status);
+                // 2. Service Worker Status  
+                console.log('📋 STEP 2: Service Worker Analysis');
+                if ('serviceWorker' in navigator) {
+                  const registration = await navigator.serviceWorker.getRegistration();
+                  results.serviceWorker = {
+                    hasRegistration: !!registration,
+                    state: registration?.active?.state,
+                    scriptURL: registration?.active?.scriptURL,
+                    scope: registration?.scope,
+                    updateViaCache: registration?.updateViaCache
+                  };
+                  console.log('SW Status:', results.serviceWorker);
+                  
+                  // Check for pending service worker
+                  if (registration?.waiting) {
+                    console.warn('⚠️ Service worker waiting to activate!');
+                    results.serviceWorker.waitingWorker = true;
+                  }
+                  
+                  // Verify SW version for POST fix
+                  if (registration?.active?.scriptURL) {
+                    const swUrl = registration.active.scriptURL;
+                    results.serviceWorker.hasPostFix = swUrl.includes('2.1.5') || swUrl.includes('post-fix');
+                    if (!results.serviceWorker.hasPostFix) {
+                      console.warn('⚠️ Service worker may not have POST fix!');
+                    }
+                  }
+                } else {
+                  results.serviceWorker = { available: false };
+                }
                 
-                console.log('🔍 Now testing POST with raw fetch...');
-                const rawPost = await fetch('/api/debug/test-post', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ test: 'raw-fetch', timestamp: Date.now() }),
-                  credentials: 'include'
+                // 3. Test GET request baseline
+                console.log('📋 STEP 3: GET Request Baseline');
+                const getStart = performance.now();
+                const getResponse = await fetch('/api/subscription/balance', { 
+                  credentials: 'include',
+                  cache: 'no-cache'
                 });
-                console.log('🔍 Raw POST result:', rawPost.ok, rawPost.status, rawPost.statusText);
+                const getTime = performance.now() - getStart;
+                results.getTest = {
+                  ok: getResponse.ok,
+                  status: getResponse.status,
+                  headers: Object.fromEntries(getResponse.headers.entries()),
+                  timing: Math.round(getTime)
+                };
+                console.log('GET Test:', results.getTest);
                 
-                console.log('🔍 Now testing with apiRequest utility...');
-                const response = await apiRequest('POST', '/api/debug/test-post', { test: 'api-request', timestamp: Date.now() });
-                const result = await response.json();
-                console.log('✅ POST request successful:', result);
-                toast({ title: "POST request works!", description: "Check console for details" });
+                // 4. Test POST with raw fetch (bypassing utilities)
+                console.log('📋 STEP 4: Raw POST Test');
+                const postStart = performance.now();
+                try {
+                  const rawPostResponse = await fetch('/api/debug/test-post', {
+                    method: 'POST',
+                    headers: { 
+                      'Content-Type': 'application/json',
+                      'X-Debug-Source': 'raw-fetch-test'
+                    },
+                    body: JSON.stringify({ 
+                      test: 'raw-post-debug',
+                      timestamp: Date.now(),
+                      sessionTest: true
+                    }),
+                    credentials: 'include',
+                    cache: 'no-cache'
+                  });
+                  const postTime = performance.now() - postStart;
+                  
+                  let responseData: any = null;
+                  let parseError: string | null = null;
+                  
+                  try {
+                    const responseText = await rawPostResponse.text();
+                    responseData = JSON.parse(responseText);
+                  } catch (parseErr: any) {
+                    parseError = `Parse error: ${parseErr.message}`;
+                  }
+                  
+                  results.rawPost = {
+                    ok: rawPostResponse.ok,
+                    status: rawPostResponse.status,
+                    statusText: rawPostResponse.statusText,
+                    headers: Object.fromEntries(rawPostResponse.headers.entries()),
+                    timing: Math.round(postTime),
+                    reached: responseData?.reached === true, // CRITICAL: Proves server was reached
+                    responseData,
+                    parseError
+                  };
+                  
+                  if (results.rawPost.reached) {
+                    console.log('✅ Raw POST REACHED SERVER:', results.rawPost);
+                  } else {
+                    console.warn('⚠️ Raw POST did not reach server:', results.rawPost);
+                  }
+                } catch (postError: any) {
+                  results.rawPost = {
+                    error: postError.message,
+                    name: postError.name,
+                    stack: postError.stack,
+                    reached: false
+                  };
+                  console.error('❌ Raw POST Network Error:', results.rawPost);
+                }
+                
+                // 5. Test apiRequest utility
+                console.log('📋 STEP 5: apiRequest Utility Test');
+                try {
+                  const apiStart = performance.now();
+                  const apiResponse = await apiRequest('POST', '/api/debug/test-post', {
+                    test: 'api-request-debug',
+                    timestamp: Date.now(),
+                    source: 'apiRequest-utility'
+                  });
+                  const apiTime = performance.now() - apiStart;
+                  
+                  const apiResult = await apiResponse.json();
+                  results.apiRequest = {
+                    ok: apiResponse.ok,
+                    status: apiResponse.status,
+                    timing: Math.round(apiTime),
+                    response: apiResult
+                  };
+                  console.log('apiRequest Test:', results.apiRequest);
+                } catch (apiError: any) {
+                  results.apiRequest = {
+                    error: apiError.message,
+                    name: apiError.name,
+                    stack: apiError.stack
+                  };
+                  console.error('apiRequest Error:', results.apiRequest);
+                }
+                
+                // 6. Test actual profile saving
+                console.log('📋 STEP 6: Profile Save Simulation');
+                try {
+                  const profileStart = performance.now();
+                  const profileResponse = await apiRequest('POST', '/api/profile', {
+                    fullName: 'Debug Test User',
+                    email: 'debug@test.com',
+                    jobTitle: 'Debug Engineer',
+                    company: 'Debug Corp',
+                    phoneNumber: '+1234567890',
+                    testMode: true,
+                    timestamp: Date.now()
+                  });
+                  const profileTime = performance.now() - profileStart;
+                  
+                  const profileResult = await profileResponse.json();
+                  results.profileSave = {
+                    ok: profileResponse.ok,
+                    status: profileResponse.status,
+                    timing: Math.round(profileTime),
+                    response: profileResult
+                  };
+                  console.log('Profile Save Test:', results.profileSave);
+                } catch (profileError: any) {
+                  results.profileSave = {
+                    error: profileError.message,
+                    name: profileError.name,
+                    stack: profileError.stack
+                  };
+                  console.error('Profile Save Error:', results.profileSave);
+                }
+                
+                // Final Summary
+                console.log('🎯 COMPREHENSIVE DEBUG RESULTS:');
+                console.log(JSON.stringify(results, null, 2));
+                
+                // Determine the issue with definitive diagnosis
+                let diagnosis = 'UNKNOWN';
+                if (!results.getTest?.ok) {
+                  diagnosis = 'NETWORK_FAILURE';
+                } else if (!results.rawPost?.reached) {
+                  if (results.rawPost?.error) {
+                    diagnosis = 'POST_REQUESTS_BLOCKED_NETWORK';
+                  } else if (results.rawPost?.status === 404) {
+                    diagnosis = 'POST_ENDPOINT_MISSING';
+                  } else {
+                    diagnosis = 'POST_REQUESTS_NOT_REACHING_SERVER';
+                  }
+                } else if (results.serviceWorker?.waitingWorker) {
+                  diagnosis = 'SERVICE_WORKER_NEEDS_REFRESH';
+                } else if (!results.serviceWorker?.hasPostFix) {
+                  diagnosis = 'OLD_SERVICE_WORKER_ACTIVE';
+                } else if (results.apiRequest?.error || !results.apiRequest?.ok) {
+                  diagnosis = 'API_UTILITY_ISSUE';
+                } else if (results.profileSave?.error || !results.profileSave?.ok) {
+                  diagnosis = 'PROFILE_ENDPOINT_ISSUE';
+                } else {
+                  diagnosis = 'ALL_TESTS_PASSED';
+                }
+                
+                console.log(`🔬 DIAGNOSIS: ${diagnosis}`);
+                
+                toast({ 
+                  title: `Debug Complete: ${diagnosis}`, 
+                  description: "Check console for detailed results",
+                  variant: diagnosis.includes('PASSED') ? 'default' : 'destructive'
+                });
+                
               } catch (error: any) {
-                console.error('❌ POST request failed at step:', error);
-                console.error('❌ Error details:', error.message, error.stack);
-                toast({ title: "POST request failed", description: error.message, variant: "destructive" });
+                console.error('🚨 CRITICAL DEBUG ERROR:', error);
+                toast({ 
+                  title: "Debug failed", 
+                  description: error.message, 
+                  variant: "destructive" 
+                });
               }
             }}
           >
-            🔍 Test POST Request
+            🔬 Comprehensive POST Debug
           </Button>
         </div>
 
