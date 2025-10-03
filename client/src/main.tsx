@@ -55,5 +55,59 @@ setTimeout(() => {
   }
 }, 1000);
 
+// Service Worker Registration with VITE_ENABLE_SW flag
+if (import.meta.env.VITE_ENABLE_SW === 'true' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = '/sw.js?v=2.1.5-' + Date.now();
+    navigator.serviceWorker.register(swUrl)
+      .then((registration) => {
+        console.log('✅ SW v2.1.5 registered successfully:', registration);
+        
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          console.log('🔄 SW v2.1.5: New service worker installing...');
+          
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed') {
+                if (navigator.serviceWorker.controller) {
+                  console.log('🔄 SW v2.1.5: New service worker installed, will activate soon');
+                } else {
+                  console.log('✅ SW v2.1.5: Service worker activated for first time');
+                }
+              }
+            });
+          }
+        });
+      })
+      .catch((error) => {
+        console.warn('⚠️ SW registration failed (PWA disabled):', error);
+      });
+  });
+}
+
+// Cleanup old service workers and caches when SW is disabled
+if (import.meta.env.VITE_ENABLE_SW !== 'true') {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(registrations => {
+      registrations.forEach(registration => {
+        registration.unregister().then(() => {
+          console.log('🗑️ Service worker unregistered (VITE_ENABLE_SW disabled)');
+        });
+      });
+    });
+  }
+  
+  if ('caches' in window) {
+    caches.keys().then(keys => {
+      keys.forEach(key => {
+        caches.delete(key).then(() => {
+          console.log('🗑️ Cache deleted:', key);
+        });
+      });
+    });
+  }
+}
+
 // Initialize the main app
 createRoot(rootElement).render(<App />);

@@ -104,36 +104,8 @@
     </script>
     
     <!-- PWA Service Worker Registration -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          // Add cache-busting query param to force update
-          const swUrl = '/sw.js?v=2.1.5-' + Date.now();
-          navigator.serviceWorker.register(swUrl)
-            .then(function(registration) {
-              console.log('✅ SW v2.1.5 registered successfully:', registration);
-              
-              // Handle updates
-              registration.addEventListener('updatefound', function() {
-                const newWorker = registration.installing;
-                console.log('🔄 SW v2.1.5: New service worker installing...');
-                
-                newWorker.addEventListener('statechange', function() {
-                  if (newWorker.state === 'installed') {
-                    if (navigator.serviceWorker.controller) {
-                      console.log('🔄 SW v2.1.5: New service worker installed, will activate soon');
-                    } else {
-                      console.log('✅ SW v2.1.5: Service worker activated for first time');
-                    }
-                  }
-                });
-              });
-            })
-            .catch(function(registrationError) {
-              console.warn('⚠️ SW registration failed (PWA disabled):', registrationError);
-            });
-        });
-      }
-    </script>
+    <!-- Service Worker registration moved to main.tsx with VITE_ENABLE_SW flag control -->
+    <!-- To enable: Set VITE_ENABLE_SW=true in environment variables -->
+    <!-- When disabled, SW will be automatically unregistered and caches cleared -->
   </body>
 </html>

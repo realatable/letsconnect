@@ -117,19 +117,9 @@
     </script>
     
     <!-- PWA Service Worker Registration -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js')
-            .then(function(registration) {
-              console.log('SW registered: ', registration);
-            })
-            .catch(function(registrationError) {
-              console.log('SW registration failed: ', registrationError);
-            });
-        });
-      }
-    </script>
+    <!-- Service Worker registration moved to main.tsx with VITE_ENABLE_SW flag control -->
+    <!-- To enable: Set VITE_ENABLE_SW=true in environment variables -->
+    <!-- When disabled, SW will be automatically unregistered and caches cleared -->
     
     <!-- This is a replit script which adds a banner on the top of the page when opened in development mode outside the replit environment -->
     <script type="text/javascript" src="https://replit.com/public/js/replit-dev-banner.js"></script>
