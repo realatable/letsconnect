@@ -533,7 +533,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createSubscription({
           userId: user.id,
           plan: 'free',
-          status: 'active',
           scanCount: 0,
           purchasedCredits: 0,
           autoReloadEnabled: false,
