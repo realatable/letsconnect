@@ -17,11 +17,11 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       }
     });
     
-    // Add timeout to prevent indefinite hanging
+    // Add timeout to prevent indefinite hanging (60 seconds for uploaded files)
     const ocrPromise = worker.recognize(imageData);
     
     const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('OCR timeout')), 15000)
+      setTimeout(() => reject(new Error('OCR timeout - image processing took too long')), 60000)
     );
     
     const { data: { text, confidence } } = await Promise.race([ocrPromise, timeoutPromise]);
