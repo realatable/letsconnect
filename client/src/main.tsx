@@ -55,6 +55,9 @@ setTimeout(() => {
   }
 }, 1000);
 
+// Startup log to verify VITE_ENABLE_SW configuration
+console.info('VITE_ENABLE_SW=', import.meta.env.VITE_ENABLE_SW);
+
 // Service Worker Registration with VITE_ENABLE_SW flag
 if (import.meta.env.VITE_ENABLE_SW === 'true' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
