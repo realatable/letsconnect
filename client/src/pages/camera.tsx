@@ -206,8 +206,12 @@ export default function Camera() {
     setIsProcessing(true);
     
     try {
-      // Convert file to data URL for processing
+      // Convert file to data URL for processing - must happen BEFORE QR scan
       const reader = new FileReader();
+      
+      // Start reading the file immediately
+      reader.readAsDataURL(file);
+      
       reader.onload = async (e) => {
         const imageData = e.target?.result as string;
         
@@ -223,11 +227,13 @@ export default function Camera() {
           return;
         }
         
+        console.log('✅ Image file read successfully, starting QR and OCR processing');
+        
         // Check for QR codes first (but don't let it block OCR processing)
         let qrProcessed = false;
         try {
-          // Use imageData instead of file for consistency with camera capture
-          const qrResult = await QrScanner.scanImage(imageData);
+          // Keep using file for QR scanner (it might not support base64)
+          const qrResult = await QrScanner.scanImage(file);
           if (qrResult) {
             console.log("QR code detected in uploaded file:", qrResult);
             
@@ -252,7 +258,6 @@ export default function Camera() {
           setIsProcessing(false);
         }
       };
-      reader.readAsDataURL(file);
       
     } catch (error) {
       console.error("File upload processing failed:", error);
