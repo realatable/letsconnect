@@ -1106,19 +1106,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const contactData = insertContactSchema.parse(req.body);
       
-      // Check credit balance instead of scan count
-      const subscription = await storage.getSubscription(userId);
-      if (!subscription) {
-        return res.status(403).json({ error: "Subscription not found." });
-      }
+      // Check if subscription enforcement is enabled
+      const enforceSubscription = process.env.ENFORCE_SUBSCRIPTION === 'true';
       
-      // Calculate remaining credits (free trial: 10, purchased credits from purchasedCredits field)
-      const freeTrialCredits = 10;
-      const totalCredits = freeTrialCredits + (subscription.purchasedCredits || 0);
-      const remainingCredits = totalCredits - (subscription.scanCount || 0);
-      
-      if (remainingCredits <= 0) {
-        return res.status(403).json({ error: "No credits remaining. Purchase more credits to continue scanning." });
+      if (enforceSubscription) {
+        // Only enforce subscription checks when explicitly enabled
+        const subscription = await storage.getSubscription(userId);
+        if (!subscription) {
+          return res.status(403).json({ error: "Subscription not found." });
+        }
+        
+        // Calculate remaining credits (free trial: 10, purchased credits from purchasedCredits field)
+        const freeTrialCredits = 10;
+        const totalCredits = freeTrialCredits + (subscription.purchasedCredits || 0);
+        const remainingCredits = totalCredits - (subscription.scanCount || 0);
+        
+        if (remainingCredits <= 0) {
+          return res.status(403).json({ error: "No credits remaining. Purchase more credits to continue scanning." });
+        }
       }
       
       const contactWithUserId = { ...contactData, userId };
