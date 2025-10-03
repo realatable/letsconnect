@@ -529,9 +529,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           bookMeetingUrl: ''
         });
 
-        // Give new users 10 trial credits (no subscription needed initially)
-        // The balance endpoint automatically gives 10 free credits to users without subscriptions
-        console.log(`✅ New user created: ${user.id} (will get 10 free trial credits automatically)`);
+        // Auto-create subscription record with free tier defaults
+        await storage.createSubscription({
+          userId: user.id,
+          plan: 'free',
+          status: 'active',
+          scanCount: 0,
+          purchasedCredits: 0,
+          autoReloadEnabled: false,
+          autoReloadThreshold: 5,
+          autoReloadAmount: 30
+        });
+
+        console.log(`✅ BOOTSTRAP user ${user.id} (clientId: ${newClientId}) with free tier subscription`);
         
         return user.id;
       } finally {
