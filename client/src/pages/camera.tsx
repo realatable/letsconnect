@@ -211,10 +211,23 @@ export default function Camera() {
       reader.onload = async (e) => {
         const imageData = e.target?.result as string;
         
+        // Validate imageData before processing
+        if (!imageData || !imageData.startsWith('data:image/')) {
+          console.error('Invalid image data from file upload');
+          setIsProcessing(false);
+          toast({
+            title: "Upload failed",
+            description: "Unable to read the uploaded image. Please try a different file.",
+            variant: "destructive"
+          });
+          return;
+        }
+        
         // Check for QR codes first (but don't let it block OCR processing)
         let qrProcessed = false;
         try {
-          const qrResult = await QrScanner.scanImage(file);
+          // Use imageData instead of file for consistency with camera capture
+          const qrResult = await QrScanner.scanImage(imageData);
           if (qrResult) {
             console.log("QR code detected in uploaded file:", qrResult);
             
