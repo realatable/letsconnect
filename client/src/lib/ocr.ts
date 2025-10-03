@@ -61,6 +61,12 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
     };
   } catch (error) {
     console.error('OCR processing error:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      type: typeof error,
+      error
+    });
     
     // If Tesseract fails for any reason, create a fallback result to keep the app functional
     console.warn('OCR error detected, using fallback contact data');
