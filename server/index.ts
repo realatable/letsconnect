@@ -121,5 +121,9 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Log subscription enforcement status
+    const enforceSubscription = process.env.ENFORCE_SUBSCRIPTION === 'true';
+    console.log(`📋 SUBSCRIPTION ENFORCEMENT = ${enforceSubscription ? 'ENABLED' : 'DISABLED'} (ENFORCE_SUBSCRIPTION=${process.env.ENFORCE_SUBSCRIPTION || 'not set'})`);
   });
 })();
