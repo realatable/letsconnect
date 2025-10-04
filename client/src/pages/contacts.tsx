@@ -8,6 +8,7 @@ import BottomNavigation from "@/components/bottom-navigation";
 import ContactCard from "@/components/contact-card";
 import { downloadAllContactsCSV } from "@/lib/csv-export";
 import { useToast } from "@/hooks/use-toast";
+import { getClientId } from "@/lib/queryClient";
 import type { Contact } from "@/types/contact";
 
 interface CreditsBalance {
@@ -52,7 +53,11 @@ export default function Contacts() {
         ? `/api/contacts?search=${encodeURIComponent(searchQuery)}`
         : '/api/contacts';
       const response = await fetch(url, {
-        credentials: 'include' // CRITICAL: Include session cookie for authentication
+        headers: {
+          'X-Client-Id': getClientId() // Include clientId for session persistence
+        },
+        credentials: 'include', // CRITICAL: Include session cookie for authentication
+        cache: 'no-store' // Prevent caching for production reliability
       });
       if (!response.ok) throw new Error('Failed to fetch contacts');
       return response.json();
