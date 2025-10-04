@@ -43,6 +43,18 @@ declare module 'express-session' {
   }
 }
 
+// Extend Express Request interface
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: number;
+        clientId?: string;
+      };
+    }
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Add cookie parser middleware FIRST to populate req.cookies
   app.use(cookieParser());
@@ -616,11 +628,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-
+  // Middleware to attach user object from session (for consistent req.user.id usage)
+  const attachUser = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.session.userId) {
+      const clientId = req.headers['x-client-id'] as string;
+      req.user = {
+        id: req.session.userId,
+        clientId: clientId
+      };
+    }
+    next();
+  };
 
 
   // Apply middlewares to all OTHER API routes
-  app.use('/api', handleHead, ensureUser);
+  app.use('/api', handleHead, ensureUser, attachUser);
 
   // Configure multer for file uploads
   const uploadDir = path.join(process.cwd(), 'uploads');
