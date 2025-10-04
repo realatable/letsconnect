@@ -58,6 +58,10 @@ setTimeout(() => {
 // Startup log to verify VITE_ENABLE_SW configuration
 console.info('VITE_ENABLE_SW=', import.meta.env.VITE_ENABLE_SW);
 
+// Startup log for client identity tracking
+const STORAGE_KEY = 'letsconnect_client_id';
+console.info('IDENT clientId=', localStorage.getItem(STORAGE_KEY));
+
 // Service Worker Registration with VITE_ENABLE_SW flag
 if (import.meta.env.VITE_ENABLE_SW === 'true' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
