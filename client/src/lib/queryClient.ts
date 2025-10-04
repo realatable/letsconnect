@@ -51,6 +51,7 @@ export async function apiRequest(
     headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
+    cache: "no-store", // Prevent caching for production reliability
   });
 
   await throwIfResNotOk(res);
@@ -69,6 +70,7 @@ export const getQueryFn: <T>(options: {
         'X-Client-Id': getClientId(), // Always send clientId for session persistence
       },
       credentials: "include",
+      cache: "no-store", // Prevent caching for production reliability
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
