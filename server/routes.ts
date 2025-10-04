@@ -1100,15 +1100,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Contacts routes
   app.get("/api/contacts", async (req, res) => {
     try {
-      const userId = req.session.userId!;
-      if (process.env.NODE_ENV === 'development') {
-        console.log(`🔍 CONTACT FETCH: userId=${userId}, sessionId=${req.sessionID}`);
-      }
+      const userId = req.user?.id!;
+      console.info('[GET  /contacts] userId=', req.user?.id, 'clientId=', req.user?.clientId);
+      
       const searchQuery = req.query.search as string;
       const contacts = await storage.getContacts(userId, searchQuery);
+      
       if (process.env.NODE_ENV === 'development') {
         console.log(`🔍 CONTACTS FOUND: ${contacts.length} contacts for userId=${userId}`);
       }
+      
       res.json(contacts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch contacts" });
@@ -1131,10 +1132,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/contacts", async (req, res) => {
     try {
-      const userId = req.session.userId!;
-      if (process.env.NODE_ENV === 'development') {
-        console.log(`🔍 CONTACT CREATION: userId=${userId}, sessionId=${req.sessionID}`);
-      }
+      const userId = req.user?.id!;
+      console.info('[POST /contacts] userId=', req.user?.id, 'clientId=', req.user?.clientId);
+      
       const contactData = insertContactSchema.parse(req.body);
       
       // Check if subscription enforcement is enabled
