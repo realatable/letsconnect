@@ -253,6 +253,21 @@ export default function Camera() {
         ocrConfidence: ocrResult.confidence
       });
 
+      // Optimistic UI update: add contact to cache immediately
+      const optimisticContact = {
+        id: Date.now(), // temporary ID
+        ...ocrResult.extractedData,
+        meetingLocation: meetingLocation || undefined,
+        rawOcrData: { text: ocrResult.rawText },
+        ocrConfidence: ocrResult.confidence,
+        createdAt: new Date().toISOString(),
+      };
+      
+      const previousContacts = queryClient.getQueryData(['/api/contacts']) as any[] | undefined;
+      if (previousContacts) {
+        queryClient.setQueryData(['/api/contacts'], [optimisticContact, ...previousContacts]);
+      }
+
       const response = await apiRequest('POST', '/api/contacts', {
         ...ocrResult.extractedData,
         meetingLocation: meetingLocation || undefined,
@@ -300,6 +315,19 @@ export default function Camera() {
         ...contactData,
         meetingLocation: meetingLocation || undefined
       });
+
+      // Optimistic UI update: add contact to cache immediately
+      const optimisticContact = {
+        id: Date.now(), // temporary ID
+        ...contactData,
+        meetingLocation: meetingLocation || undefined,
+        createdAt: new Date().toISOString(),
+      };
+      
+      const previousContacts = queryClient.getQueryData(['/api/contacts']) as any[] | undefined;
+      if (previousContacts) {
+        queryClient.setQueryData(['/api/contacts'], [optimisticContact, ...previousContacts]);
+      }
 
       const response = await apiRequest('POST', '/api/contacts', {
         ...contactData,
