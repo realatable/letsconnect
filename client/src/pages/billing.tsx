@@ -108,12 +108,7 @@ export default function Billing() {
 
   const autoReloadMutation = useMutation({
     mutationFn: async (settings: { enabled: boolean; packId: string; threshold: number }) => {
-      const response = await fetch('/api/subscription/auto-reload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings)
-      });
-      if (!response.ok) throw new Error('Failed to update auto-reload settings');
+      const response = await apiRequest('POST', '/api/subscription/auto-reload', settings);
       return response.json();
     },
     onSuccess: () => {

@@ -165,12 +165,7 @@ export default function AdminDashboard() {
   // Invite member mutation
   const inviteMutation = useMutation({
     mutationFn: async (inviteData: { email: string; role: string }) => {
-      const response = await fetch('/api/team/invite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(inviteData),
-      });
-      if (!response.ok) throw new Error('Failed to send invitation');
+      const response = await apiRequest('POST', '/api/team/invite', inviteData);
       return response.json();
     },
     onSuccess: (data) => {
@@ -193,12 +188,7 @@ export default function AdminDashboard() {
   // Role change mutation
   const roleChangeMutation = useMutation({
     mutationFn: async ({ id, role }: { id: number; role: string }) => {
-      const response = await fetch(`/api/team/members/${id}/role`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
-      });
-      if (!response.ok) throw new Error('Failed to update role');
+      const response = await apiRequest('PUT', `/api/team/members/${id}/role`, { role });
       return response.json();
     },
     onSuccess: (data) => {
@@ -220,11 +210,7 @@ export default function AdminDashboard() {
   // Remove member mutation
   const removeMemberMutation = useMutation({
     mutationFn: async (id: number) => {
-      const response = await fetch(`/api/team/members/${id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (!response.ok) throw new Error('Failed to remove member');
+      const response = await apiRequest('DELETE', `/api/team/members/${id}`);
       return response.json();
     },
     onSuccess: (data) => {
@@ -275,8 +261,7 @@ export default function AdminDashboard() {
   const exportMutation = useMutation({
     mutationFn: async () => {
       // Get current team members for accurate report
-      const membersResponse = await fetch('/api/team/members');
-      if (!membersResponse.ok) throw new Error('Failed to fetch team members');
+      const membersResponse = await apiRequest('GET', '/api/team/members');
       const currentMembers = await membersResponse.json();
       
       // Generate CSV from actual current data
@@ -658,11 +643,7 @@ ${currentMembers.map((member: any) =>
                             
                             // Save setting to backend
                             try {
-                              await fetch('/api/team/settings', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ managerInvitePermissions: enabled })
-                              });
+                              await apiRequest('POST', '/api/team/settings', { managerInvitePermissions: enabled });
                               
                               toast({
                                 title: "Settings Updated",

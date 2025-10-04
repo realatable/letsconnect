@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Save, Check, X, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, getClientId } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
 import type { UserProfile } from "@/types/contact";
 
@@ -410,8 +410,12 @@ export default function Settings() {
                       
                       const response = await fetch('/api/profile/upload', {
                         method: 'POST',
+                        headers: {
+                          'X-Client-Id': getClientId(), // Include client ID for session persistence
+                        },
                         body: formData,
                         credentials: 'include', // CRITICAL: Include session cookie for authentication
+                        cache: 'no-store', // Prevent caching for production reliability
                       });
                       
                       if (response.ok) {

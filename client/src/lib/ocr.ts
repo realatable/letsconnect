@@ -1,5 +1,6 @@
 import { createWorker } from 'tesseract.js';
 import type { OCRResult } from '@/types/contact';
+import { apiRequest } from '@/lib/queryClient';
 
 export async function processOCR(imageData: string): Promise<OCRResult> {
   let worker: any = null;
@@ -32,21 +33,10 @@ export async function processOCR(imageData: string): Promise<OCRResult> {
       .trim();
     
     // Send Tesseract result to backend for contact field extraction
-    const response = await fetch('/api/ocr/process', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ 
-        imageData, 
-        tesseractResult: { text: cleanedText, confidence } 
-      }),
-      credentials: 'include', // CRITICAL: Include session cookie for authentication
+    const response = await apiRequest('POST', '/api/ocr/process', { 
+      imageData, 
+      tesseractResult: { text: cleanedText, confidence } 
     });
-    
-    if (!response.ok) {
-      throw new Error('Failed to process OCR data');
-    }
     
     const result = await response.json();
     

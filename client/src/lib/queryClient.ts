@@ -22,8 +22,8 @@ function getOrCreateClientId(): string {
   return clientId;
 }
 
-// Get clientId (create if needed)
-const getClientId = () => getOrCreateClientId();
+// Get clientId (create if needed) - exported for use in file uploads
+export const getClientId = () => getOrCreateClientId();
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
