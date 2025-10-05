@@ -414,17 +414,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Try to find existing user by persistent identifier
         let existingUserId: number | null = null;
         
-        // TODO: Implement persistent user lookup methods
         console.log(`🔄 PERSISTENT SESSION: Checking for persistentUserSid: ${persistentUserSid}, frontendClientId: ${frontendClientId}`);
-        // For now, let the system create a new user and we'll implement clientId on frontend
-        existingUserId = null;
+        
+        // Look up user by clientId if provided
+        if (frontendClientId) {
+          const existingUser = await storage.getUserByClientId(frontendClientId);
+          if (existingUser) {
+            existingUserId = existingUser.id;
+            console.log(`✅ FOUND existing user by clientId: userId=${existingUserId}, clientId=${frontendClientId}`);
+          }
+        }
         
         if (existingUserId) {
           // Restore session for existing user
           req.session.userId = existingUserId;
           
-          // TODO: Implement persistent mechanism sync
-          console.log(`🔄 PERSISTENT SESSION: Would sync mechanisms for user ${existingUserId}`);
+          console.log(`🔄 PERSISTENT SESSION: Restored session for user ${existingUserId}`);
           
           next();
           return;
@@ -523,7 +528,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         const user = await storage.createUser({
           username,
-          password: 'anonymous'
+          password: 'anonymous',
+          persistentId: newPersistentId,
+          clientId: newClientId
         });
         
         // Initialize user profile

@@ -100,6 +100,8 @@ export const webhookEvents = pgTable("webhook_events", {
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
+  persistentId: true,
+  clientId: true,
 });
 
 export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({

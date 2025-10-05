@@ -25,6 +25,7 @@ export interface IStorage {
   // Users
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByClientId(clientId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
   // User Profiles
@@ -93,6 +94,11 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByUsername(username: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async getUserByClientId(clientId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.clientId, clientId));
     return user || undefined;
   }
 
