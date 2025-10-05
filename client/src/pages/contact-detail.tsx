@@ -9,6 +9,7 @@ import { ArrowLeft, Mail, Download, QrCode, Copy, Phone, Globe, MapPin, Edit, Tr
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
+import { api } from "@/lib/api";
 import { generateVCard } from "@/lib/vcard";
 import { downloadCSV } from "@/lib/csv-export";
 import QRGenerator from "@/lib/qr-generator";
@@ -44,9 +45,8 @@ export default function ContactDetail() {
 
   const updateContactMutation = useMutation({
     mutationFn: async (updatedContact: Partial<Contact>) => {
-      const response = await fetch(`/api/contacts/${id}`, {
+      const response = await api(`/api/contacts/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedContact),
       });
       if (!response.ok) throw new Error('Failed to update contact');
@@ -63,7 +63,7 @@ export default function ContactDetail() {
 
   const deleteContactMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch(`/api/contacts/${id}`, {
+      const response = await api(`/api/contacts/${id}`, {
         method: 'DELETE',
       });
       if (!response.ok) throw new Error('Failed to delete contact');
@@ -83,9 +83,8 @@ export default function ContactDetail() {
     
     try {
       // Send email directly for immediate mailto handling
-      const response = await fetch(`/api/contacts/${contact.id}/email`, {
+      const response = await api(`/api/contacts/${contact.id}/email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
       

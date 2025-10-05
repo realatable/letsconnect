@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { api } from "@/lib/api";
 
 interface ProfileAvatarProps {
   name?: string;
@@ -52,7 +53,7 @@ export default function ProfileAvatar({
       const formData = new FormData();
       formData.append('image', file);
 
-      const response = await fetch(uploadEndpoint, {
+      const response = await api(uploadEndpoint, {
         method: 'POST',
         body: formData,
       });

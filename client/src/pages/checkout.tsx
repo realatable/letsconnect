@@ -2,6 +2,7 @@ import { useStripe, Elements, PaymentElement, useElements } from '@stripe/react-
 import { loadStripe } from '@stripe/stripe-js';
 import { useEffect, useState } from 'react';
 import { apiRequest } from "@/lib/queryClient";
+import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,12 +54,9 @@ const CheckoutForm = ({ packInfo }: { packInfo: any }) => {
       console.log('Payment intent metadata:', (paymentIntent as any).metadata);
       // Payment succeeded - simulate webhook processing for development
       try {
-        const webhookResponse = await fetch('/stripe/webhook', {
+        const webhookResponse = await api('/stripe/webhook', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include', // CRITICAL: Include session cookie for webhook simulation
+          credentials: 'include',
           body: JSON.stringify({
             type: 'payment_intent.succeeded',
             data: {
