@@ -185,14 +185,10 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2">
                       <Button onClick={handleShare} variant="outline" size="sm">
                         <Share className="mr-2 h-4 w-4" />
                         Share Text
-                      </Button>
-                      <Button onClick={handleCopyVCard} variant="outline" size="sm">
-                        <Copy className="mr-2 h-4 w-4" />
-                        Copy vCard
                       </Button>
                     </div>
                     
