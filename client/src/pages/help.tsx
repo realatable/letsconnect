@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp, Camera } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
