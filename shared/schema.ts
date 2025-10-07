@@ -1,18 +1,36 @@
-import { pgTable, text, serial, integer, boolean, timestamp, json } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, json, varchar, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { sql } from "drizzle-orm";
 
+// Session storage table for Replit Auth
+// Reference: blueprint:javascript_log_in_with_replit
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: json("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table for Replit Auth
+// Reference: blueprint:javascript_log_in_with_replit
+// Changed from serial id to text to support Replit Auth's sub claim (string-based user ID)
 export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
-  persistentId: text("persistent_id"), // PWA session persistence: long-lived identifier 
-  clientId: text("client_id"), // PWA session persistence: frontend-generated identifier
+  id: text("id").primaryKey(), // Replit Auth sub claim (e.g., '927070657')
+  email: text("email"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const userProfiles = pgTable("user_profiles", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   fullName: text("full_name"),
   email: text("email"),
   title: text("title"),
@@ -27,12 +45,12 @@ export const userProfiles = pgTable("user_profiles", {
   autoSave: boolean("auto_save").default(true), // App setting: Auto-save scanned contacts
   highQualityOCR: boolean("high_quality_ocr").default(true), // App setting: High-quality OCR processing
   createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").notNull(),
 });
 
 export const contacts = pgTable("contacts", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   title: text("title"),
   company: text("company"),
@@ -51,7 +69,7 @@ export const contacts = pgTable("contacts", {
 
 export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   stripeCustomerId: text("stripe_customer_id"),
   isPro: boolean("is_pro").default(false),
   plan: text("plan"), // 'Micro Pack', 'Growth Pack', 'Power Pack', 'Enterprise Pack'
@@ -76,7 +94,7 @@ export const subscriptions = pgTable("subscriptions", {
 
 export const emailTemplates = pgTable("email_templates", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
@@ -90,18 +108,20 @@ export const webhookEvents = pgTable("webhook_events", {
   eventId: text("event_id").notNull().unique(), // Stripe event ID or PaymentIntent ID for idempotency
   eventType: text("event_type").notNull(), // payment_intent.succeeded, setup_intent.succeeded, etc.
   paymentIntentId: text("payment_intent_id"), // For payment events
-  userId: integer("user_id"), // Optional - may not be available for all events
+  userId: text("user_id"), // Optional - may not be available for all events
   processed: boolean("processed").default(true).notNull(),
   processingError: text("processing_error"), // Store any processing errors
   rawData: json("raw_data"), // Store the raw webhook event data for debugging
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-  persistentId: true,
-  clientId: true,
+// Zod schemas for Replit Auth users
+export const upsertUserSchema = z.object({
+  id: z.string(),
+  email: z.string().nullable(),
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  profileImageUrl: z.string().nullable(),
 });
 
 export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({
@@ -144,7 +164,7 @@ export const insertWebhookEventSchema = createInsertSchema(webhookEvents).omit({
   createdAt: true,
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
 export type UserProfile = typeof userProfiles.$inferSelect;
