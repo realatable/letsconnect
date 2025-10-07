@@ -304,11 +304,11 @@ Submitted at: ${new Date().toLocaleString()}`;
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
-            size="icon"
-            onClick={() => setLocation("/my-card")}
-            className="text-primary-foreground hover:bg-primary-foreground/20"
+            onClick={() => setLocation("/")}
+            className="flex items-center space-x-3 p-0 h-auto text-primary-foreground hover:bg-primary/80"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <Camera className="h-6 w-6" />
+            <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
           </Button>
           <h1 className="font-oswald text-xl font-bold">
             {activeView === "faq" ? "📖 FAQ & Quick Help" : "Help"}
