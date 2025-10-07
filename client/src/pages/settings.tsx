@@ -459,9 +459,6 @@ export default function Settings() {
                   {formData.leadMagnetUrl && (
                     <p><a href={formData.leadMagnetUrl} className="text-primary underline">Resource</a></p>
                   )}
-                  {!formData.leadMagnetUrl && formData.leadMagnetFile && (
-                    <p>📎 Resource file will be attached to email</p>
-                  )}
                 </div>
                 <p className="font-bold mt-2">In case you needed to hear this today:<br /><span className="italic font-normal">"Your potential is limitless when you align your actions with your deepest values."</span></p>
               </div>
