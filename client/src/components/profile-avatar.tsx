@@ -165,6 +165,7 @@ export default function ProfileAvatar({
               onClick={handleCameraCapture}
               disabled={isUploading}
               className="flex items-center gap-2"
+              data-testid="button-camera-upload"
             >
               <Camera className="h-4 w-4" />
               Camera
@@ -175,6 +176,7 @@ export default function ProfileAvatar({
               onClick={() => document.getElementById('file-input')?.click()}
               disabled={isUploading}
               className="flex items-center gap-2"
+              data-testid="button-file-upload"
             >
               <Upload className="h-4 w-4" />
               Upload

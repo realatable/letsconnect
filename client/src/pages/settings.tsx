@@ -82,7 +82,8 @@ export default function Settings() {
     linkedin: '',
     leadMagnetUrl: '',
     leadMagnetFile: '',
-    bookMeetingUrl: ''
+    bookMeetingUrl: '',
+    profileImage: ''
   });
   
   const [initialData, setInitialData] = useState<UserProfile>({
@@ -95,7 +96,8 @@ export default function Settings() {
     linkedin: '',
     leadMagnetUrl: '',
     leadMagnetFile: '',
-    bookMeetingUrl: ''
+    bookMeetingUrl: '',
+    profileImage: ''
   });
   
   // Guards to prevent form reset during save operations
@@ -261,22 +263,28 @@ export default function Settings() {
           </h3>
           
           {/* Profile Picture */}
-          <div className="flex justify-center mb-6">
+          <div className="flex justify-center mb-6" data-testid="profile-avatar-section">
             <ProfileAvatar 
               name={profile?.fullName}
-              profileImage={profile?.profileImage}
+              profileImage={formData?.profileImage || profile?.profileImage}
               size="xl"
               editable={balance?.remainingCredits !== 0}
               uploadEndpoint="/api/profile/image"
               onImageUpdate={(filename) => {
-                // Update cache directly without invalidating to avoid conflicts with settings page protection
+                // The /api/profile/image endpoint already saved to database
+                // Just update the cache and local state to reflect the change
                 const currentProfile = queryClient.getQueryData<UserProfile>(['/api/profile']);
-                if (currentProfile) {
-                  queryClient.setQueryData<UserProfile>(['/api/profile'], {
-                    ...currentProfile,
-                    profileImage: filename
-                  });
-                }
+                const updatedProfile = {
+                  ...(currentProfile || {}),
+                  profileImage: filename
+                } as UserProfile;
+                
+                // Update cache
+                queryClient.setQueryData<UserProfile>(['/api/profile'], updatedProfile);
+                
+                // Update form data to include the new image
+                setFormData(prev => ({ ...prev, profileImage: filename }));
+                setInitialData(prev => ({ ...prev, profileImage: filename }));
               }}
               className="bg-primary/10 border-2 border-primary/30"
             />
