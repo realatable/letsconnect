@@ -81,7 +81,6 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
     <div className="min-h-screen bg-secondary">
       {/* Header with Update Card button */}
       <div className="bg-primary text-primary-foreground p-4 flex items-center justify-between">
-        <h1 className="font-oswald text-xl font-bold">My Card</h1>
         <Button
           variant="ghost"
           size="sm"
