@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Share, CreditCard, QrCode, Copy, Lock, Settings } from "lucide-react";
+import { Share, CreditCard, QrCode, Copy, Lock, Settings, Camera } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
@@ -79,8 +79,16 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
 
   return (
     <div className="min-h-screen bg-secondary">
-      {/* Header with Update Card button */}
+      {/* Header with Let's Connect and Update Card buttons */}
       <div className="bg-primary text-primary-foreground p-4 flex items-center justify-between">
+        <Button
+          variant="ghost"
+          onClick={() => setLocation("/")}
+          className="flex items-center space-x-3 p-0 h-auto text-primary-foreground hover:bg-primary/80"
+        >
+          <Camera className="h-6 w-6" />
+          <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
+        </Button>
         <Button
           variant="ghost"
           size="sm"
