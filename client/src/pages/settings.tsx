@@ -10,6 +10,7 @@ import { ArrowLeft, Save, Check, X, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest, getClientId } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
+import ProfileAvatar from "@/components/profile-avatar";
 import type { UserProfile } from "@/types/contact";
 
 
@@ -259,6 +260,27 @@ export default function Settings() {
             Profile Information
           </h3>
           
+          {/* Profile Picture */}
+          <div className="flex justify-center mb-6">
+            <ProfileAvatar 
+              name={profile?.fullName}
+              profileImage={profile?.profileImage}
+              size="xl"
+              editable={balance?.remainingCredits !== 0}
+              uploadEndpoint="/api/profile/image"
+              onImageUpdate={(filename) => {
+                // Update cache directly without invalidating to avoid conflicts with settings page protection
+                const currentProfile = queryClient.getQueryData<UserProfile>(['/api/profile']);
+                if (currentProfile) {
+                  queryClient.setQueryData<UserProfile>(['/api/profile'], {
+                    ...currentProfile,
+                    profileImage: filename
+                  });
+                }
+              }}
+              className="bg-primary/10 border-2 border-primary/30"
+            />
+          </div>
           
           {balance?.remainingCredits === 0 && (
             <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">

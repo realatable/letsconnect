@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Share, CreditCard, QrCode, Copy, Lock } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Share, CreditCard, QrCode, Copy, Lock, Settings } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
@@ -79,6 +79,21 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
 
   return (
     <div className="min-h-screen bg-secondary">
+      {/* Header with Update Card button */}
+      <div className="bg-primary text-primary-foreground p-4 flex items-center justify-between">
+        <h1 className="font-oswald text-xl font-bold">My Card</h1>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-primary-foreground hover:bg-primary/80"
+          onClick={() => setLocation("/settings")}
+          data-testid="button-update-card"
+        >
+          <Settings className="h-5 w-5 mr-2" />
+          Update Card
+        </Button>
+      </div>
+
       <div className="p-4 pb-24">
         {/* Card Preview */}
         <div className="bg-gradient-to-br from-primary to-primary/80 rounded-2xl p-6 text-primary-foreground mb-6 shadow-lg">
@@ -88,18 +103,7 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
                 name={profile?.fullName}
                 profileImage={profile?.profileImage}
                 size="xl"
-                editable={true}
-                uploadEndpoint="/api/profile/image"
-                onImageUpdate={(filename) => {
-                  // Update cache directly without invalidating to avoid conflicts with settings page protection
-                  const currentProfile = queryClient.getQueryData<UserProfile>(['/api/profile']);
-                  if (currentProfile) {
-                    queryClient.setQueryData<UserProfile>(['/api/profile'], {
-                      ...currentProfile,
-                      profileImage: filename
-                    });
-                  }
-                }}
+                editable={false}
                 className="bg-white/20 text-primary-foreground border-2 border-white/30"
               />
             </div>
@@ -160,6 +164,9 @@ ${profile.linkedin ? `💼 ${profile.linkedin}` : ''}`;
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle>Share Your Contact</DialogTitle>
+                    <DialogDescription>
+                      Scan the QR code or share your contact information as text
+                    </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     {/* QR Code Display */}
