@@ -19,7 +19,7 @@ export default function BottomNavigation() {
     { path: "/", icon: Home, label: "Home" },
     { path: "/contacts", icon: Users, label: "Contacts" },
     { path: "/camera", icon: Camera, label: "Scan" },
-    { path: "/my-card", icon: CreditCard, label: "Business Card" },
+    { path: "/my-card", icon: CreditCard, label: "My Card" },
     { path: "/help", icon: HelpCircle, label: "Help" },
   ];
 
