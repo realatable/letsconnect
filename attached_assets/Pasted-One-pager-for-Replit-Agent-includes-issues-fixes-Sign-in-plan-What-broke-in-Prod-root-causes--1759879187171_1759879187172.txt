@@ -1,0 +1,82 @@
+One-pager for Replit Agent (includes issues + fixes + Sign-in plan)
+What broke in Prod (root causes)
+
+Stale Service Worker served old bundles and interfered with requests.
+
+Missing X-Client-Id on some API calls (POST/GET mismatch vs Dev).
+
+Subscription enforcement returned 403 (“Subscription not found”) on core saves.
+
+Tenant mismatch: POST created under one user, GET read another.
+
+UI didn’t refresh contacts after create (no invalidate/optimistic update).
+
+Caching (ETag/304) hid fresh data during tests.
+
+What we changed (keep these—do not regress)
+
+SW OFF in Prod: VITE_ENABLE_SW=false, unregister old SW and clear caches on startup.
+
+Global API helper/interceptor: add X-Client-Id to all /api/* calls and use cache:'no-store'.
+
+Unified identity middleware (all /api/*): resolve/create user, attach req.user; use req.user.id in POST/GET.
+
+Disable API caching while stabilizing: app.disable('etag') + Cache-Control: no-store on /api/*.
+
+UI refresh after create:
+
+queryClient.setQueryData(['contacts'], (old=[]) => [createdContact, ...(old||[])]);
+queryClient.invalidateQueries({ queryKey: ['contacts'] });
+
+
+Subscription gate OFF for core capture: ENFORCE_SUBSCRIPTION=false (we’ll gate pro-only features later).
+
+Implement Replit Auth (no existing users; require sign-in)
+
+DB — users
+
+id pk, created_at
+
+provider: 'replit', provider_user_id (unique with provider), email (nullable)
+
+plan default 'free', status default 'active'
+
+stripe_customer_id, stripe_subscription_id (nullable)
+
+contacts.user_id → users.id FK
+
+Server — identity
+
+For every /api/*: verify Replit Auth → find or create user by { provider:'replit', provider_user_id }; attach req.user = { id, plan, status }.
+
+Routes must use req.user.id (POST insert, GET filter).
+
+Keep /api/health and /api/whoami (returns { userId, plan, status }).
+
+Keep no-cache headers while we stabilize.
+
+Client
+
+Gate app behind a simple Sign-in screen (Replit Auth).
+
+Use the shared API helper for all /api/* requests.
+
+After create, optimistic add + invalidate (as above).
+
+Stripe wiring (with Sign-in)
+
+Create Checkout Sessions on server for the authenticated user; store userId in metadata.
+
+Webhooks (checkout.session.completed, customer.subscription.updated|deleted) update that user’s plan/status, stripe_customer_id, stripe_subscription_id.
+
+Later, when ready, enforce pro-only feature gates instead of blocking core saves.
+
+Acceptance tests (Prod)
+
+Fresh Incognito → Sign in → Scan → POST /api/contacts 200 (header/body OK) → next GET /api/contacts 200 shows the new contact → reload → persists.
+
+Second browser/device → Sign in → contacts visible (multi-device).
+
+/api/health returns { ok: true }; /api/whoami returns { userId, plan:'free', status:'active' }.
+
+With ENFORCE_SUBSCRIPTION=false, profile/contact saves never 403.
