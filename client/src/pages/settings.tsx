@@ -422,84 +422,9 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground mt-1">
                 Link to your free resource for email signatures
               </p>
-            </div>
-            
-            <div>
-              <Label htmlFor="leadMagnetFile">Or Upload Lead Magnet File</Label>
-              <Input
-                id="leadMagnetFile"
-                type="file"
-                accept=".pdf,.doc,.docx,.zip,.jpg,.png"
-                disabled={balance?.remainingCredits === 0}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    try {
-                      const formData = new FormData();
-                      formData.append('leadMagnetFile', file);
-                      
-                      const response = await fetch('/api/profile/upload', {
-                        method: 'POST',
-                        headers: {
-                          'X-Client-Id': getClientId(), // Include client ID for session persistence
-                        },
-                        body: formData,
-                        credentials: 'include', // CRITICAL: Include session cookie for authentication
-                        cache: 'no-store', // Prevent caching for production reliability
-                      });
-                      
-                      if (response.ok) {
-                        const result = await response.json();
-                        handleInputChange('leadMagnetFile', result.filename);
-                        toast({ 
-                          title: "File uploaded", 
-                          description: `${result.originalName} uploaded successfully` 
-                        });
-                      } else {
-                        throw new Error('Upload failed');
-                      }
-                    } catch (error) {
-                      console.error('Upload error:', error);
-                      toast({ 
-                        title: "Upload failed", 
-                        description: "Please try again",
-                        variant: "destructive"
-                      });
-                    }
-                  }
-                }}
-                className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Upload PDF, Word doc, images, or ZIP files (Max 10MB)
+              <p className="text-xs text-amber-600 mt-1">
+                Note: You can attach files when composing the email in your mailto client.
               </p>
-              <p className="text-xs text-amber-600 mt-1">Note: With mailto links, you'll need to manually attach the file before sending.</p>
-              {formData.leadMagnetFile && (
-                <div className="flex items-center justify-between mt-2 p-2 bg-gray-50 rounded">
-                  <p className="text-xs text-primary">
-                    Selected: {formData.leadMagnetFile}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      handleInputChange('leadMagnetFile', '');
-                      // Reset the file input
-                      const fileInput = document.getElementById('leadMagnetFile') as HTMLInputElement;
-                      if (fileInput) fileInput.value = '';
-                      toast({ 
-                        title: "File removed", 
-                        description: "Lead magnet file has been removed" 
-                      });
-                    }}
-                    className="text-red-500 hover:text-red-700 p-1 h-auto"
-                    disabled={balance?.remainingCredits === 0}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
             </div>
             
             <div>
