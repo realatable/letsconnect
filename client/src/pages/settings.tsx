@@ -247,7 +247,27 @@ export default function Settings() {
               </div>
             )}
           </div>
-          <div className="w-8" /> {/* Spacer */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="bg-background text-foreground hover:bg-background/80 font-oswald"
+            onClick={async () => {
+              try {
+                await apiRequest('POST', '/api/auth/signout');
+                queryClient.clear();
+                window.location.href = '/';
+              } catch (error) {
+                toast({
+                  title: "Sign out failed",
+                  description: "Please try again",
+                  variant: "destructive"
+                });
+              }
+            }}
+            data-testid="button-signout"
+          >
+            Sign Out
+          </Button>
         </div>
         {isDirty && (
           <div className="bg-orange-600 text-center py-2 px-4">

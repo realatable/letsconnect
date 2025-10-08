@@ -313,6 +313,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ user: req.user });
   });
 
+  // Sign out endpoint
+  app.post("/api/auth/signout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        console.error("Error during logout:", err);
+        return res.status(500).json({ error: "Failed to sign out" });
+      }
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Error destroying session:", err);
+          return res.status(500).json({ error: "Failed to destroy session" });
+        }
+        res.clearCookie('connect.sid');
+        res.json({ success: true });
+      });
+    });
+  });
+
   // Configure multer for file uploads
   const uploadDir = path.join(process.cwd(), 'uploads');
   if (!fs.existsSync(uploadDir)) {
