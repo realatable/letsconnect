@@ -1801,13 +1801,11 @@ ${currentMembers.map(m =>
 
 // Helper functions
 function extractContactFields(text: string) {
-  // Enhanced text preprocessing for better field separation
-  const processedText = text
-    .replace(/•/g, ' • ')  // Ensure spaces around bullets
-    .replace(/\s+/g, ' ')  // Normalize whitespace
-    .trim();
-  
-  const lines = processedText.split('\n').map(line => line.trim()).filter(line => line);
+  // Split by lines FIRST to preserve line structure, then normalize whitespace within each line
+  const lines = text
+    .split('\n')
+    .map(line => line.replace(/•/g, ' • ').replace(/\s+/g, ' ').trim())
+    .filter(line => line.length > 0);
   
   const extracted = {
     name: '',
