@@ -610,7 +610,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Use confidence threshold to determine if Cloud Vision fallback is needed
       const confidenceThreshold = 70;
-      let finalExtractedData = extractContactFields(tesseractText);
+      let finalExtractedData = await extractContactFields(tesseractText);
       let method = 'tesseract';
       let fallbackUsed = false;
       let finalText = tesseractText;
@@ -623,7 +623,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const cloudVisionResult = await processWithCloudVision(imageData);
           
           if (cloudVisionResult.success) {
-            const cloudExtractedData = extractContactFields(cloudVisionResult.text);
+            const cloudExtractedData = await extractContactFields(cloudVisionResult.text);
             
             // Compare results and use the one with more extracted fields
             const tesseractFields = Object.values(finalExtractedData).filter(v => v && v.toString().trim()).length;
@@ -898,7 +898,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { text, confidence } = tesseractResult;
       
       // Use Tesseract.js result directly
-      const extractedData = extractContactFields(text);
+      const extractedData = await extractContactFields(text);
       
       // Debug logging for address extraction
       if (process.env.NODE_ENV === 'development') {
@@ -1800,7 +1800,7 @@ ${currentMembers.map(m =>
 }
 
 // Helper functions
-function extractContactFields(text: string) {
+async function extractContactFields(text: string) {
   // Split by lines FIRST to preserve line structure, then normalize whitespace within each line
   const lines = text
     .split('\n')
@@ -1998,9 +1998,20 @@ function extractContactFields(text: string) {
     }
   }
   
-  // Strategy 2: Enhanced name pattern matching
+  // Strategy 2: AI-powered name detection
   if (!nameFound) {
-    console.log('Strategy 2: Enhanced name pattern matching');
+    console.log('Strategy 2: AI-powered name detection');
+    const aiDetectedName = await detectPersonNameWithAI(lines);
+    if (aiDetectedName) {
+      extracted.name = aiDetectedName;
+      nameFound = true;
+      console.log('✓ EXTRACTED NAME via AI:', aiDetectedName);
+    }
+  }
+  
+  // Strategy 3: Enhanced name pattern matching (fallback)
+  if (!nameFound) {
+    console.log('Strategy 3: Enhanced name pattern matching (fallback)');
     
     // First, try to use the first line if it looks like a name
     if (lines && lines.length > 0) {
@@ -2348,6 +2359,55 @@ async function generateAIQuote(): Promise<string> {
       "Transform your obstacles into stepping stones toward your greatest achievements."
     ];
     return fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+  }
+}
+
+async function detectPersonNameWithAI(lines: string[]): Promise<string | null> {
+  // Check if OpenAI API key is available
+  if (!process.env.OPENAI_API_KEY) {
+    console.log('OpenAI API key not found, skipping AI name detection');
+    return null;
+  }
+
+  // Filter out empty lines and take first 5 lines max
+  const relevantLines = lines.filter(line => line.trim().length > 0).slice(0, 5);
+  
+  if (relevantLines.length === 0) {
+    return null;
+  }
+
+  try {
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert at analyzing business cards. Your job is to identify the person's name from OCR-extracted text lines. Business cards typically show: company name, person name, job title, contact details. The person's name is usually 2-3 words in title case (e.g., 'John Smith', 'Maria Garcia'). Companies often have keywords like LLC, Inc, Inspections, Services, Group, etc. Job titles include words like Manager, Director, CEO, Inspector, Agent, etc. Return ONLY the person's full name, nothing else. If you cannot identify a person's name with confidence, return 'UNCERTAIN'."
+        },
+        {
+          role: "user",
+          content: `Identify the person's name from these business card lines:\n${relevantLines.map((line, i) => `${i + 1}. ${line}`).join('\n')}\n\nReturn only the person's full name or 'UNCERTAIN'.`
+        }
+      ],
+      max_tokens: 20,
+      temperature: 0.3,
+    });
+
+    const aiResult = response.choices[0].message.content?.trim();
+    
+    if (aiResult && aiResult !== 'UNCERTAIN' && aiResult.length > 2 && aiResult.length < 50) {
+      console.log('✓ AI detected name:', aiResult);
+      return aiResult;
+    } else {
+      console.log('AI uncertain about name, will use fallback logic');
+      return null;
+    }
+    
+  } catch (error) {
+    console.error('OpenAI API error during name detection:', error);
+    return null;
   }
 }
 
