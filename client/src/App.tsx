@@ -5,11 +5,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import OfflineBanner from "@/components/offline-banner";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { useAuth } from "@/hooks/useAuth";
 // import { UpdateNotification, useUpdateNotification } from "@/components/UpdateNotification";
 import { useEffect } from "react";
 // import { offlineSimulator } from "@/lib/offline-simulator"; // Disabled for production
 
 // Direct imports to fix mobile loading issue
+import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import Camera from "@/pages/camera";
 import Contacts from "@/pages/contacts";
@@ -25,20 +27,29 @@ import IconPreview from "@/pages/icon-preview";
 import NotFound from "@/pages/not-found";
 
 function Router() {
+  // Reference: blueprint:javascript_log_in_with_replit
+  const { isAuthenticated, isLoading } = useAuth();
+
   return (
     <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/camera" component={Camera} />
-      <Route path="/contacts" component={Contacts} />
-      <Route path="/contact/:id" component={ContactDetail} />
-      <Route path="/my-card" component={MyCard} />
-      <Route path="/help" component={Help} />
-      <Route path="/settings" component={Settings} />
-      <Route path="/billing" component={Billing} />
-      <Route path="/checkout" component={Checkout} />
-      <Route path="/setup-payment" component={SetupPayment} />
-      <Route path="/admin-dashboard" component={AdminDashboard} />
-      <Route path="/icon-preview" component={IconPreview} />
+      {isLoading || !isAuthenticated ? (
+        <Route path="/" component={Landing} />
+      ) : (
+        <>
+          <Route path="/" component={Home} />
+          <Route path="/camera" component={Camera} />
+          <Route path="/contacts" component={Contacts} />
+          <Route path="/contact/:id" component={ContactDetail} />
+          <Route path="/my-card" component={MyCard} />
+          <Route path="/help" component={Help} />
+          <Route path="/settings" component={Settings} />
+          <Route path="/billing" component={Billing} />
+          <Route path="/checkout" component={Checkout} />
+          <Route path="/setup-payment" component={SetupPayment} />
+          <Route path="/admin-dashboard" component={AdminDashboard} />
+          <Route path="/icon-preview" component={IconPreview} />
+        </>
+      )}
       <Route component={NotFound} />
     </Switch>
   );
