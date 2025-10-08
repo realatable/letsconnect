@@ -2013,8 +2013,13 @@ function extractContactFields(text: string) {
       const words = firstLine.split(/\s+/).filter(word => word.length > 0);
       if (words.length >= 2 && words.length <= 3) {
         // Check if it's not obviously a company or title
-        const companyWords = ['INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS'];
-        const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR', 'SALESPERSON', 'INSPECTOR'];
+        const companyWords = [
+          'INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS',
+          'NATIONAL', 'FIDELITY', 'FINANCIAL', 'INSURANCE', 'BANK', 'TRUST', 'MORTGAGE', 'TITLE',
+          'SERVICES', 'SOLUTIONS', 'SYSTEMS', 'TECHNOLOGIES', 'CONSULTING', 'PROPERTIES', 'REALTY',
+          'HOLDINGS', 'CAPITAL', 'INVESTMENTS', 'ADVISORS', 'MANAGEMENT'
+        ];
+        const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR', 'SALESPERSON', 'INSPECTOR', 'AGENT', 'BROKER', 'SPECIALIST', 'CONSULTANT'];
         
         const isCompany = companyWords.some(word => firstLine.toUpperCase().includes(word));
         const isTitle = titleWords.some(word => firstLine.toUpperCase().includes(word));
@@ -2028,6 +2033,34 @@ function extractContactFields(text: string) {
           extracted.name = properCaseName;
           nameFound = true;
           console.log('✓ EXTRACTED NAME from first line:', properCaseName);
+        } else {
+          // First line is likely a company name, check next lines for person's name
+          console.log('First line appears to be company/title, checking subsequent lines...');
+          for (let i = 1; i < Math.min(lines.length, 5); i++) {
+            const line = lines[i].trim();
+            const lineWords = line.split(/\s+/).filter(word => word.length > 0);
+            
+            // Look for 2-3 word combinations that could be a person's name
+            if (lineWords.length >= 2 && lineWords.length <= 3) {
+              const lineIsCompany = companyWords.some(word => line.toUpperCase().includes(word));
+              const lineIsTitle = titleWords.some(word => line.toUpperCase().includes(word));
+              const hasEmail = line.includes('@');
+              const hasPhone = /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(line);
+              const hasWebsite = /\.(com|org|net|io|co)\b/i.test(line);
+              
+              // Skip lines with contact info or company indicators
+              if (!lineIsCompany && !lineIsTitle && !hasEmail && !hasPhone && !hasWebsite) {
+                const properCaseName = lineWords.map(word => 
+                  word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+                ).join(' ');
+                
+                extracted.name = properCaseName;
+                nameFound = true;
+                console.log('✓ EXTRACTED NAME from line', i + 1, ':', properCaseName);
+                break;
+              }
+            }
+          }
         }
       }
     }
