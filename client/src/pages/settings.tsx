@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Save, Check, X, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest, getClientId } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
 import ProfileAvatar from "@/components/profile-avatar";
 import type { UserProfile } from "@/types/contact";
