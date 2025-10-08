@@ -311,7 +311,7 @@ Submitted at: ${new Date().toLocaleString()}`;
             <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
           </Button>
           <h1 className="font-oswald text-xl font-bold">
-            {activeView === "faq" ? "📖 FAQ & Quick Help" : "Help"}
+            {activeView === "faq" ? "📖 FAQ" : "Help"}
           </h1>
           <div className="w-10" /> {/* Spacer for centering */}
         </div>
