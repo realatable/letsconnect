@@ -1,0 +1,106 @@
+🧭 Goal
+
+Rebuild the Let's Connect pre-sign-in page so it visually matches the signed-in home screen (same teal/gold/cream palette) and is mobile-first, with a responsive desktop layout.
+
+🎨 Design Specs
+Color Palette
+Element	Color	Notes
+Primary Background (hero)	#0099AE	teal
+Accent (buttons)	#E6B933	gold
+Page Background	#F7F5F0 or #FAF9F6	light cream
+Text on teal	#FFFDF8	off-white for contrast
+Text on light background	#003A42	dark teal/charcoal
+🧱 Layout Structure
+1. Hero Section (Top)
+
+Background: teal (#0099AE)
+
+Centered vertically for mobile and horizontally for desktop
+
+Contents:
+
+Title (H1): Let's Connect
+
+Subtitle (H2): Scan. Save. Connect.
+
+Description (p): Transform business cards into digital contacts instantly. Access your network anywhere, anytime.
+
+Primary Button: gold rounded button, white text — “Sign In to Get Started”
+
+Small text below button:
+Start your 10 free scans today
+Sign in with Google, GitHub, or Email
+
+Typography:
+
+Use consistent font as app (e.g., Inter, Roboto, or DM Sans)
+
+Bold headers, regular body text
+
+Padding:
+
+Mobile: padding: 2rem 1rem
+
+Desktop: padding: 4rem 2rem; max-width: 640px; margin: auto; text-align: center
+
+2. Features Section
+
+Background: light cream (#F7F5F0)
+
+Use flex-column layout on mobile and grid (3 columns) on desktop
+
+Each card:
+
+Rounded corners (8–12px)
+
+Drop shadow or border 1px solid #E0E0E0
+
+Icon on top (teal line icons)
+
+Bold title, smaller description
+
+Features (same order):
+
+Smart Recognition – “AI-powered business card scanning”
+
+Secure Storage – “Keep all contacts organized”
+
+Sync Anywhere – “Access your contacts anytime, on any device”
+
+3. Footer Info Section
+
+Same background as feature section
+
+Two horizontally aligned boxes on desktop, stacked on mobile
+
+Border top 1px solid #DDD
+
+Items:
+
+Free Trial – “Start with 10 free scans to explore our service”
+
+Multi-Device Access – “Your contacts sync securely across all devices”
+
+📱 Responsive Behavior
+
+Mobile-first layout (max-width: 640px stacked)
+
+Desktop layout:
+
+Center hero section vertically
+
+Features grid in 3 columns with equal spacing
+
+Footer boxes side by side
+
+🪄 Example Class Suggestions (Tailwind)
+<div className="bg-[#0099AE] text-[#FFFDF8] flex flex-col items-center text-center p-8 md:p-16">
+  <h1 className="text-3xl font-bold mb-2">Let's Connect</h1>
+  <h2 className="text-xl font-semibold mb-4">Scan. Save. Connect.</h2>
+  <p className="mb-6 max-w-md">Transform business cards into digital contacts instantly. Access your network anywhere, anytime.</p>
+  <button className="bg-[#E6B933] text-white font-semibold px-6 py-3 rounded-lg mb-3">Sign In to Get Started</button>
+  <p className="text-sm">Start your 10 free scans today<br />Sign in with Google, GitHub, or Email</p>
+</div>
+
+
+Then follow with a responsive grid for the feature cards and footer section.
