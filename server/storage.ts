@@ -6,7 +6,7 @@ import {
   emailTemplates,
   webhookEvents,
   type User, 
-  type InsertUser,
+  type UpsertUser,
   type UserProfile,
   type InsertUserProfile,
   type Contact,
@@ -22,36 +22,34 @@ import { db } from "./db";
 import { eq, desc, ilike, and, or } from "drizzle-orm";
 
 export interface IStorage {
-  // Users
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  getUserByClientId(clientId: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Users - Reference: blueprint:javascript_log_in_with_replit
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
   
   // User Profiles
-  getUserProfile(userId: number): Promise<UserProfile | undefined>;
-  createUserProfile(profile: InsertUserProfile & { userId: number }): Promise<UserProfile>;
-  updateUserProfile(userId: number, profile: Partial<InsertUserProfile>): Promise<UserProfile>;
+  getUserProfile(userId: string): Promise<UserProfile | undefined>;
+  createUserProfile(profile: InsertUserProfile & { userId: string }): Promise<UserProfile>;
+  updateUserProfile(userId: string, profile: Partial<InsertUserProfile>): Promise<UserProfile>;
   
   // Contacts
-  getContacts(userId: number, searchQuery?: string): Promise<Contact[]>;
-  getContact(userId: number, id: number): Promise<Contact | undefined>;
-  createContact(contact: InsertContact & { userId: number }): Promise<Contact>;
-  updateContact(userId: number, id: number, contact: Partial<InsertContact>): Promise<Contact>;
-  deleteContact(userId: number, id: number): Promise<void>;
+  getContacts(userId: string, searchQuery?: string): Promise<Contact[]>;
+  getContact(userId: string, id: number): Promise<Contact | undefined>;
+  createContact(contact: InsertContact & { userId: string }): Promise<Contact>;
+  updateContact(userId: string, id: number, contact: Partial<InsertContact>): Promise<Contact>;
+  deleteContact(userId: string, id: number): Promise<void>;
   
   // Subscriptions
-  getSubscription(userId: number): Promise<Subscription | undefined>;
+  getSubscription(userId: string): Promise<Subscription | undefined>;
   createSubscription(subscription: InsertSubscription): Promise<Subscription>;
-  updateSubscription(userId: number, subscription: Partial<InsertSubscription>): Promise<Subscription>;
-  incrementScanCount(userId: number): Promise<void>;
-  incrementExportCount(userId: number): Promise<void>;
-  checkAutoReload(userId: number): Promise<boolean>; // Check if auto-reload should trigger
-  triggerAutoReload(userId: number): Promise<boolean>; // Execute auto-reload purchase
+  updateSubscription(userId: string, subscription: Partial<InsertSubscription>): Promise<Subscription>;
+  incrementScanCount(userId: string): Promise<void>;
+  incrementExportCount(userId: string): Promise<void>;
+  checkAutoReload(userId: string): Promise<boolean>; // Check if auto-reload should trigger
+  triggerAutoReload(userId: string): Promise<boolean>; // Execute auto-reload purchase
   
   // Email Templates
-  getEmailTemplates(userId: number): Promise<EmailTemplate[]>;
-  getDefaultEmailTemplate(userId: number): Promise<EmailTemplate | undefined>;
+  getEmailTemplates(userId: string): Promise<EmailTemplate[]>;
+  getDefaultEmailTemplate(userId: string): Promise<EmailTemplate | undefined>;
   createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
   
   
@@ -72,8 +70,8 @@ export interface IStorage {
     recentSignups: number;
     autoReloadUsers: number;
     topUsers: Array<{
-      id: number;
-      username: string;
+      id: string;
+      email: string | null;
       scanCount: number;
       purchasedCredits: number;
       createdAt: string;
@@ -87,43 +85,41 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: number): Promise<User | undefined> {
+  // Reference: blueprint:javascript_log_in_with_replit
+  async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user || undefined;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || undefined;
-  }
-
-  async getUserByClientId(clientId: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.clientId, clientId));
-    return user || undefined;
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(insertUser)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return user;
   }
 
-  async getUserProfile(userId: number): Promise<UserProfile | undefined> {
+  async getUserProfile(userId: string): Promise<UserProfile | undefined> {
     const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1);
     return profile || undefined;
   }
 
-  async createUserProfile(profile: InsertUserProfile & { userId: number }): Promise<UserProfile> {
+  async createUserProfile(profile: InsertUserProfile & { userId: string }): Promise<UserProfile> {
     const [newProfile] = await db
       .insert(userProfiles)
-      .values(profile)
+      .values({ ...profile, updatedAt: new Date() })
       .returning();
     return newProfile;
   }
 
-  async updateUserProfile(userId: number, profile: Partial<InsertUserProfile>): Promise<UserProfile> {
+  async updateUserProfile(userId: string, profile: Partial<InsertUserProfile>): Promise<UserProfile> {
     const existingProfile = await this.getUserProfile(userId);
     if (existingProfile) {
       const [updated] = await db
@@ -137,7 +133,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getContacts(userId: number, searchQuery?: string): Promise<Contact[]> {
+  async getContacts(userId: string, searchQuery?: string): Promise<Contact[]> {
     const baseWhere = eq(contacts.userId, userId);
     
     if (searchQuery) {
@@ -167,14 +163,14 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(contacts.scanDate));
   }
 
-  async getContact(userId: number, id: number): Promise<Contact | undefined> {
+  async getContact(userId: string, id: number): Promise<Contact | undefined> {
     const [contact] = await db.select().from(contacts).where(
       and(eq(contacts.userId, userId), eq(contacts.id, id))
     );
     return contact || undefined;
   }
 
-  async createContact(contact: InsertContact & { userId: number }): Promise<Contact> {
+  async createContact(contact: InsertContact & { userId: string }): Promise<Contact> {
     const [newContact] = await db
       .insert(contacts)
       .values(contact)
@@ -182,7 +178,7 @@ export class DatabaseStorage implements IStorage {
     return newContact;
   }
 
-  async updateContact(userId: number, id: number, contact: Partial<InsertContact>): Promise<Contact> {
+  async updateContact(userId: string, id: number, contact: Partial<InsertContact>): Promise<Contact> {
     const [updated] = await db
       .update(contacts)
       .set(contact)
@@ -191,11 +187,11 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async deleteContact(userId: number, id: number): Promise<void> {
+  async deleteContact(userId: string, id: number): Promise<void> {
     await db.delete(contacts).where(and(eq(contacts.userId, userId), eq(contacts.id, id)));
   }
 
-  async getSubscription(userId: number): Promise<Subscription | undefined> {
+  async getSubscription(userId: string): Promise<Subscription | undefined> {
     const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1);
     return subscription || undefined;
   }
@@ -208,7 +204,7 @@ export class DatabaseStorage implements IStorage {
     return newSubscription;
   }
 
-  async updateSubscription(userId: number, subscription: Partial<InsertSubscription>): Promise<Subscription> {
+  async updateSubscription(userId: string, subscription: Partial<InsertSubscription>): Promise<Subscription> {
     const existingSubscription = await this.getSubscription(userId);
     if (existingSubscription) {
       const [updated] = await db
@@ -222,7 +218,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async incrementScanCount(userId: number): Promise<void> {
+  async incrementScanCount(userId: string): Promise<void> {
     const subscription = await this.getSubscription(userId);
     if (subscription) {
       await db
@@ -232,7 +228,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async incrementExportCount(userId: number): Promise<void> {
+  async incrementExportCount(userId: string): Promise<void> {
     const subscription = await this.getSubscription(userId);
     if (subscription) {
       await db
@@ -242,11 +238,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEmailTemplates(userId: number): Promise<EmailTemplate[]> {
+  async getEmailTemplates(userId: string): Promise<EmailTemplate[]> {
     return await db.select().from(emailTemplates).where(eq(emailTemplates.userId, userId));
   }
 
-  async getDefaultEmailTemplate(userId: number): Promise<EmailTemplate | undefined> {
+  async getDefaultEmailTemplate(userId: string): Promise<EmailTemplate | undefined> {
     const [template] = await db
       .select()
       .from(emailTemplates)
@@ -264,7 +260,7 @@ export class DatabaseStorage implements IStorage {
   }
 
 
-  async checkAutoReload(userId: number): Promise<boolean> {
+  async checkAutoReload(userId: string): Promise<boolean> {
     const subscription = await this.getSubscription(userId);
     if (!subscription || !subscription.autoReloadEnabled) {
       return false;
@@ -281,7 +277,7 @@ export class DatabaseStorage implements IStorage {
     return remainingCredits <= (subscription.autoReloadThreshold || 5);
   }
 
-  async triggerAutoReload(userId: number): Promise<boolean> {
+  async triggerAutoReload(userId: string): Promise<boolean> {
     const subscription = await this.getSubscription(userId);
     if (!subscription || !subscription.autoReloadEnabled) {
       return false;
@@ -363,23 +359,23 @@ export class DatabaseStorage implements IStorage {
       // Auto-reload users
       const autoReloadUsers = subscriptionsResult.filter(s => s.autoReloadEnabled).length;
       
-      // Top users by activity (join with users table for username)
+      // Top users by activity (join with users table for email)
       const topUsersData = await db
         .select({
           id: users.id,
-          username: users.username,
+          email: users.email,
           scanCount: subscriptions.scanCount,
           purchasedCredits: subscriptions.purchasedCredits,
           createdAt: subscriptions.createdAt
         })
         .from(subscriptions)
-        .leftJoin(users, eq(subscriptions.id, users.id))
+        .leftJoin(users, eq(subscriptions.userId, users.id))
         .orderBy(desc(subscriptions.scanCount))
         .limit(5);
       
       const topUsers = topUsersData.map(user => ({
-        id: user.id || 0,
-        username: user.username || 'Unknown',
+        id: user.id || '',
+        email: user.email || 'Unknown',
         scanCount: user.scanCount || 0,
         purchasedCredits: user.purchasedCredits || 0,
         createdAt: user.createdAt?.toISOString() || new Date().toISOString()

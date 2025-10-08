@@ -6,9 +6,7 @@ import { insertContactSchema, insertUserProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { emailService } from "./email-service";
 import { CREDIT_PACKS, validatePackPricing, getCreditPack } from "./credit-packs";
-import session from "express-session";
-import ConnectPgSimple from "connect-pg-simple";
-import { pool } from "./db";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -16,8 +14,6 @@ import Stripe from "stripe";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import crypto from 'crypto';
-import cookieParser from 'cookie-parser';
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -31,58 +27,35 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 // Extend session data interface
 declare module 'express-session' {
   interface SessionData {
-    userId?: number;
+    userId?: string;
     pendingPayment?: {
       packId: string;
       packName: string;
       creditAmount: number;
       autoReload: boolean;
-      userId: number;
+      userId: string;
       paymentIntentId: string;
     };
   }
 }
 
-// Extend Express Request interface
+// Extend Express User interface for passport
 declare global {
   namespace Express {
-    interface Request {
-      user?: {
-        id: number;
-        clientId?: string;
+    interface User {
+      claims: {
+        sub: string;
       };
+      access_token?: string;
+      refresh_token?: string;
+      expires_at?: number;
     }
   }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Add cookie parser middleware FIRST to populate req.cookies
-  app.use(cookieParser());
-  
-  // Configure session management for webhook access
-  const PgSession = ConnectPgSimple(session);
-  
-  // Ensure SESSION_SECRET is set in production
-  const sessionSecret = process.env.SESSION_SECRET || 
-    (process.env.NODE_ENV === 'production' 
-      ? (() => { throw new Error('SESSION_SECRET must be set in production'); })()
-      : 'dev-secret-change-in-production');
-  
-  app.use(session({
-    store: new PgSession({
-      pool,
-      tableName: 'session'
-    }),
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: true,
-    cookie: {
-      secure: process.env.NODE_ENV === 'production', // Use HTTPS in production, HTTP in development
-      httpOnly: true, // Prevent XSS attacks
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      sameSite: 'lax' // Explicit sameSite for iOS PWA compatibility
-    }
-  }));
+  // Setup Replit Auth
+  await setupAuth(app);
 
   // SECURITY: Secure webhook endpoint outside /api routes to bypass user middleware
   // Conditional middleware: raw body for production, JSON for development
@@ -255,7 +228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // SECURITY: Validate customer ownership (skip for development)
           if (!isDevelopment && verifiedPaymentIntent.customer) {
-            const subscription = await storage.getSubscription(parseInt(userId));
+            const subscription = await storage.getSubscription(userId);
             if (subscription && subscription.stripeCustomerId && 
                 subscription.stripeCustomerId !== verifiedPaymentIntent.customer) {
               const errorMsg = `Customer mismatch: user has ${subscription.stripeCustomerId}, payment from ${verifiedPaymentIntent.customer}`;
@@ -266,7 +239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           
           // All validations passed - add credits to user's account
-          const subscription = await storage.getSubscription(parseInt(userId));
+          const subscription = await storage.getSubscription(userId);
           if (subscription) {
             const newCredits = (subscription.purchasedCredits || 0) + expectedCredits;
             
@@ -285,7 +258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.log(`🎯 Enterprise Pack purchased - enabling admin features for user ${userId}`);
             }
             
-            await storage.updateSubscription(parseInt(userId), updateData);
+            await storage.updateSubscription(userId, updateData);
             
             console.log(`✅ Secure payment processed: Added ${expectedCredits} credits to user ${userId} (${pack.name})`);
             
@@ -311,9 +284,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (userId) {
           // Mark that user has a payment method set up
-          const subscription = await storage.getSubscription(parseInt(userId));
+          const subscription = await storage.getSubscription(userId);
           if (subscription) {
-            await storage.updateSubscription(parseInt(userId), {
+            await storage.updateSubscription(userId, {
               hasPaymentMethod: true
             });
             
@@ -329,327 +302,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Session management now configured at top of file for webhook access
+  // Apply authentication middleware to protected API routes
+  app.use('/api', isAuthenticated);
 
-  // Secure client creation locks with TTL to prevent race conditions
-  const clientCreationLocks = new Map<string, {
-    promise: Promise<number>;
-    createdAt: number;
-  }>();
-  
-  // First-contact locks for initial deduplication (short-lived)
-  const firstContactLocks = new Map<string, {
-    promise: Promise<number>;
-    createdAt: number;
-  }>();
-  
-  // Cleanup expired locks every minute for both maps
-  setInterval(() => {
-    const now = Date.now();
-    const fiveMinutes = 5 * 60 * 1000;
-    const fiveSeconds = 5 * 1000;
-    
-    // Clean up client creation locks (longer TTL)
-    for (const [key, value] of Array.from(clientCreationLocks.entries())) {
-      if (now - value.createdAt > fiveMinutes) {
-        clientCreationLocks.delete(key);
-      }
+  // Get authenticated user endpoint
+  app.get("/api/auth/user", (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
     }
-    
-    // Clean up first-contact locks (short TTL)
-    for (const [key, value] of Array.from(firstContactLocks.entries())) {
-      if (now - value.createdAt > fiveSeconds) {
-        firstContactLocks.delete(key);
-      }
-    }
-  }, 60 * 1000);
-  
-  // Generate secure client ID for deduplication
-  const getClientId = (req: express.Request): string => {
-    // Use existing client cookie if present
-    const existingClientId = req.cookies?.['client-id'];
-    if (existingClientId) {
-      return existingClientId;
-    }
-    
-    // Generate new secure client ID for this request
-    return crypto.randomUUID();
-  };
-  
-  // Get first-contact lock key for initial deduplication
-  const getFirstContactKey = (req: express.Request): string => {
-    return `${req.ip}-${req.headers['user-agent']?.substring(0, 100) || 'unknown'}`;
-  };
-  
-  // Handle HEAD requests without creating sessions
-  const handleHead = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (req.method === 'HEAD') {
-      // HEAD requests are often health checks - don't create user sessions
-      if (req.session.userId) {
-        return res.status(200).end();
-      } else {
-        return res.status(200).end(); // Return OK even without session for HEAD
-      }
-    }
-    next();
-  };
-  
-  // Middleware to ensure user session
-  const ensureUser = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    // Check for existing userId in session first
-    if (req.session.userId) {
-      next();
-      return;
-    }
-
-    // PWA SESSION FIX: Check for persistent user identification
-    // 1. Check for persistent user_sid cookie (long-lived, survives app close/reopen)
-    const persistentUserSid = req.cookies.user_sid;
-    
-    // 2. Check for clientId from frontend localStorage (sent as header)
-    const frontendClientId = req.headers['x-client-id'] as string;
-    
-    if (persistentUserSid || frontendClientId) {
-      try {
-        // Try to find existing user by persistent identifier
-        let existingUserId: number | null = null;
-        
-        console.log(`🔄 PERSISTENT SESSION: Checking for persistentUserSid: ${persistentUserSid}, frontendClientId: ${frontendClientId}`);
-        
-        // Look up user by clientId if provided
-        if (frontendClientId) {
-          const existingUser = await storage.getUserByClientId(frontendClientId);
-          if (existingUser) {
-            existingUserId = existingUser.id;
-            console.log(`✅ FOUND existing user by clientId: userId=${existingUserId}, clientId=${frontendClientId}`);
-          }
-        }
-        
-        if (existingUserId) {
-          // Restore session for existing user
-          req.session.userId = existingUserId;
-          
-          console.log(`🔄 PERSISTENT SESSION: Restored session for user ${existingUserId}`);
-          
-          next();
-          return;
-        }
-      } catch (error) {
-        console.error('❌ Error checking persistent user identification:', error);
-        // Fall through to create new user
-      }
-    }
-    
-    // PWA SESSION FIX: Set up new user with persistent identifiers
-    const newPersistentId = crypto.randomUUID();
-    const newClientId = frontendClientId || crypto.randomUUID();
-    
-    // Set persistent cookie for new user
-    res.cookie('user_sid', newPersistentId, {
-      maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/'
-    });
-    
-    // Set client ID cookie for future requests (if not already set)
-    if (!req.cookies?.['client-id']) {
-      res.cookie('client-id', newClientId, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
-      });
-    }
-    
-    // Check if user creation is already in progress for this client
-    const existingLock = clientCreationLocks.get(newClientId);
-    if (existingLock) {
-      console.log(`⏳ Waiting for user creation to complete for client: ${newClientId}`);
-      try {
-        const userId = await existingLock.promise;
-        req.session.userId = userId;
-        await new Promise<void>((resolve, reject) => {
-          req.session.save((err) => {
-            if (err) {
-              console.error('Session save error for waiting request:', err);
-              reject(err);
-            } else {
-              console.log(`✅ Session created from concurrent request - userId: ${userId}, client: ${newClientId}`);
-              resolve();
-            }
-          });
-        });
-        next();
-        return;
-      } catch (error) {
-        console.error('Error waiting for user creation:', error);
-        return res.status(500).json({ error: 'Failed to initialize user session' });
-      }
-    }
-    
-    // For first-time requests without cookies, use first-contact locking
-    if (!req.cookies?.['client-id']) {
-      const firstContactKey = getFirstContactKey(req);
-      const existingFirstContactLock = firstContactLocks.get(firstContactKey);
-      
-      if (existingFirstContactLock) {
-        console.log(`⏳ Waiting for first-contact user creation: ${firstContactKey}`);
-        try {
-          const userId = await existingFirstContactLock.promise;
-          req.session.userId = userId;
-          await new Promise<void>((resolve, reject) => {
-            req.session.save((err) => {
-              if (err) {
-                console.error('Session save error for first-contact waiting request:', err);
-                reject(err);
-              } else {
-                console.log(`✅ Session created from first-contact concurrent request - userId: ${userId}, key: ${firstContactKey}`);
-                resolve();
-              }
-            });
-          });
-          next();
-          return;
-        } catch (error) {
-          console.error('Error waiting for first-contact user creation:', error);
-          return res.status(500).json({ error: 'Failed to initialize user session' });
-        }
-      }
-    }
-    
-    console.log(`🔒 Creating user for client: ${newClientId}`);
-    
-    // Create user creation promise
-    const creationPromise = (async (): Promise<number> => {
-      try {
-        // Create a new anonymous user
-        const username = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const user = await storage.createUser({
-          username,
-          password: 'anonymous',
-          persistentId: newPersistentId,
-          clientId: newClientId
-        });
-        
-        // Initialize user profile
-        await storage.createUserProfile({
-          userId: user.id,
-          fullName: '',
-          email: '',
-          title: '',
-          company: '',
-          phone: '',
-          website: '',
-          linkedin: '',
-          leadMagnetUrl: '',
-          leadMagnetFile: '',
-          bookMeetingUrl: ''
-        });
-
-        // Auto-create subscription record with free tier defaults
-        await storage.createSubscription({
-          userId: user.id,
-          plan: 'free',
-          scanCount: 0,
-          purchasedCredits: 0,
-          autoReloadEnabled: false,
-          autoReloadThreshold: 5,
-          autoReloadAmount: 30
-        });
-
-        console.log(`✅ BOOTSTRAP user ${user.id} (clientId: ${newClientId}) with free tier subscription`);
-        
-        return user.id;
-      } finally {
-        // Always clean up locks after completion
-        clientCreationLocks.delete(newClientId);
-        if (!req.cookies?.['client-id']) {
-          firstContactLocks.delete(getFirstContactKey(req));
-        }
-      }
-    })();
-    
-    // Store creation promise with timestamp in appropriate lock map
-    clientCreationLocks.set(newClientId, {
-      promise: creationPromise,
-      createdAt: Date.now()
-    });
-    
-    // Also store in first-contact locks if this is a new client
-    if (!req.cookies?.['client-id']) {
-      firstContactLocks.set(getFirstContactKey(req), {
-        promise: creationPromise,
-        createdAt: Date.now()
-      });
-    }
-    
-    try {
-      // Wait for user creation
-      const userId = await creationPromise;
-      
-      // Set userId in session and save
-      req.session.userId = userId;
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((err) => {
-          if (err) {
-            console.error('Session save error:', err);
-            reject(err);
-          } else {
-            console.log(`✅ User created and session saved - userId: ${userId}, client: ${newClientId}`);
-            resolve();
-          }
-        });
-      });
-      
-      next();
-    } catch (error) {
-      console.error('Error creating user:', error);
-      clientCreationLocks.delete(newClientId); // Clean up on error
-      if (!req.cookies?.['client-id']) {
-        firstContactLocks.delete(getFirstContactKey(req));
-      }
-      return res.status(500).json({ error: 'Failed to initialize user session' });
-    }
-  };
-
-  // Debug endpoint to test PWA connectivity (BEFORE middleware)
-  app.get('/api/debug/ping', (req, res) => {
-    const timestamp = new Date().toISOString();
-    console.log(`🔧 DEBUG PING: ${req.method} ${req.originalUrl} at ${timestamp}`);
-    console.log(`🔧 User-Agent: ${req.get('User-Agent')?.substring(0, 100)}`);
-    console.log(`🔧 Cookies present: ${Object.keys(req.cookies || {}).join(', ')}`);
-    console.log(`🔧 Session ID: ${req.session?.id}`);
-    console.log(`🔧 User ID: ${req.session?.userId}`);
-    
-    res.json({
-      timestamp,
-      method: req.method,
-      path: req.originalUrl,
-      userAgent: req.get('User-Agent')?.substring(0, 100),
-      cookieKeys: Object.keys(req.cookies || {}),
-      sessionId: req.session?.id,
-      userId: req.session?.userId,
-      message: 'PWA debug ping successful!'
-    });
+    res.json({ user: req.user });
   });
-
-  // Middleware to attach user object from session (for consistent req.user.id usage)
-  const attachUser = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (req.session.userId) {
-      const clientId = req.headers['x-client-id'] as string;
-      req.user = {
-        id: req.session.userId,
-        clientId: clientId
-      };
-    }
-    next();
-  };
-
-
-  // Apply middlewares to all OTHER API routes
-  app.use('/api', handleHead, ensureUser, attachUser);
 
   // Configure multer for file uploads
   const uploadDir = path.join(process.cwd(), 'uploads');
@@ -709,7 +371,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User Profile routes
   app.get("/api/profile", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const profile = await storage.getUserProfile(userId);
       res.json(profile || {});
     } catch (error) {
@@ -721,12 +383,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/profile", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`🔧 PROFILE SAVE: ${req.method} ${req.originalUrl} at ${timestamp}`);
-    console.log(`🔧 Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
+    console.log(`🔧 User ID: ${req.user?.claims.sub}`);
     console.log(`🔧 Request body keys: ${Object.keys(req.body || {}).join(', ')}`);
     console.log(`🔧 Content-Type: ${req.get('Content-Type')}`);
     
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       if (process.env.NODE_ENV === 'development') {
         console.log("Profile save request:", req.body);
       }
@@ -761,10 +423,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/profile", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`⚠️ LEGACY POST PROFILE: ${req.method} ${req.originalUrl} at ${timestamp} - Consider using PUT`);
-    console.log(`⚠️ Session ID: ${req.session?.id}, User ID: ${req.session?.userId}`);
+    console.log(`⚠️ User ID: ${req.user?.claims.sub}`);
     
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       
       // Remove userId from body if present to avoid conflicts
       const { userId: _, ...profileData } = req.body;
@@ -796,7 +458,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Update profile with the uploaded filename
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const profile = await storage.updateUserProfile(userId, {
         leadMagnetFile: req.file.filename
       });
@@ -826,7 +488,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update profile with the uploaded image filename
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       await storage.updateUserProfile(userId, {
         profileImage: req.file.filename
       });
@@ -859,7 +521,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update contact with profile image
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       await storage.updateContact(userId, contactId, { profileImage: req.file.filename });
       
       console.log('Contact profile image uploaded successfully:', req.file.filename);
@@ -1107,8 +769,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Contacts routes
   app.get("/api/contacts", async (req, res) => {
     try {
-      const userId = req.user?.id!;
-      console.info('[GET  /contacts] userId=', req.user?.id, 'clientId=', req.user?.clientId);
+      const userId = req.user!.claims.sub;
+      console.info('[GET  /contacts] userId=', req.user?.claims.sub);
       
       const searchQuery = req.query.search as string;
       const contacts = await storage.getContacts(userId, searchQuery);
@@ -1125,7 +787,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/contacts/:id", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const id = parseInt(req.params.id);
       const contact = await storage.getContact(userId, id);
       if (!contact) {
@@ -1139,8 +801,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/contacts", async (req, res) => {
     try {
-      const userId = req.user?.id!;
-      console.info('[POST /contacts] userId=', req.user?.id, 'clientId=', req.user?.clientId);
+      const userId = req.user!.claims.sub;
+      console.info('[POST /contacts] userId=', req.user?.claims.sub);
       
       const contactData = insertContactSchema.parse(req.body);
       
@@ -1204,7 +866,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/contacts/:id", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const id = parseInt(req.params.id);
       const contactData = insertContactSchema.partial().parse(req.body);
       const contact = await storage.updateContact(userId, id, contactData);
@@ -1220,7 +882,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/contacts/:id", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const id = parseInt(req.params.id);
       await storage.deleteContact(userId, id);
       res.json({ success: true });
@@ -1263,7 +925,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/contacts/:id/vcard", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const contact = await storage.getContact(userId, id);
       
       if (!contact) {
@@ -1300,7 +962,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email sending with OAuth
   app.post("/api/contacts/:id/email", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const id = parseInt(req.params.id);
       const contact = await storage.getContact(userId, id);
       const profile = await storage.getUserProfile(userId);
@@ -1413,7 +1075,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscription management
   app.get("/api/subscription", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const subscription = await storage.getSubscription(userId);
       if (!subscription) {
         // Create default subscription with trial
@@ -1442,7 +1104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/subscription/upgrade", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const { stripeCustomerId } = req.body;
       
       const subscription = await storage.updateSubscription(userId, {
@@ -1460,7 +1122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Credits balance endpoint
   app.get("/api/subscription/balance", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const subscription = await storage.getSubscription(userId);
       if (!subscription) {
         return res.json({
@@ -1496,7 +1158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auto-reload settings endpoints
   app.post("/api/subscription/auto-reload", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const { enabled, packId, threshold } = req.body;
       
       const subscription = await storage.getSubscription(userId);
@@ -1528,7 +1190,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/subscription/auto-reload/status", async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = req.user!.claims.sub;
       const subscription = await storage.getSubscription(userId);
       
       // Include discount pricing information
@@ -1668,17 +1330,17 @@ Submitted at: ${new Date().toISOString()}
           packName: pack.name,
           creditAmount: pack.amount.toString(),
           autoReload: autoReload ? 'true' : 'false',
-          userId: req.session.userId!.toString()
+          userId: req.user!.claims.sub
         }
       });
       
       // Store payment info in session for webhook simulation
-      req.session.pendingPayment = {
+      req.session!.pendingPayment = {
         packId,
         packName: pack.name,
         creditAmount: pack.amount,
         autoReload: autoReload,
-        userId: req.session.userId!,
+        userId: req.user!.claims.sub,
         paymentIntentId: paymentIntent.id
       };
       
