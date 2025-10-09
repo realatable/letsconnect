@@ -34,35 +34,41 @@ export default function Landing() {
       {/* Features Section - Cream Background */}
       <div className="bg-[#F7F5F0] py-8 md:py-12 px-4">
         <div className="max-w-6xl mx-auto">
-          {/* Feature Cards - 3 Column Grid on Desktop */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
-            <div className="bg-white rounded-xl p-4 md:p-6 shadow-md border border-[#E0E0E0]">
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-3 md:mb-4 w-12 h-12 md:w-16 md:h-16 rounded-lg border-2 border-[#007F7F] flex items-center justify-center">
-                  <ScanLine className="w-6 h-6 md:w-8 md:h-8 text-[#007F7F]" />
+          {/* Feature Cards - Horizontal Layout matching Home Page */}
+          <div className="space-y-3 mb-6 md:mb-8 md:grid md:grid-cols-3 md:gap-6 md:space-y-0">
+            <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-[#E0E0E0]">
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-[#007F7F]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <ScanLine className="h-6 w-6 text-[#007F7F]" />
                 </div>
-                <h3 className="text-base md:text-lg font-bold text-[#003A42] mb-1 md:mb-2">Smart Recognition</h3>
-                <p className="text-xs md:text-sm text-[#003A42]/80">AI-powered business card scanning</p>
+                <div>
+                  <h3 className="font-bold font-oswald text-base md:text-lg text-[#003A42]">Smart Recognition</h3>
+                  <p className="text-xs md:text-sm text-[#003A42]/80 font-oswald">AI-powered business card scanning</p>
+                </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-xl p-4 md:p-6 shadow-md border border-[#E0E0E0]">
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-3 md:mb-4 w-12 h-12 md:w-16 md:h-16 rounded-lg border-2 border-[#007F7F] flex items-center justify-center">
-                  <Database className="w-6 h-6 md:w-8 md:h-8 text-[#007F7F]" />
+            <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-[#E0E0E0]">
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-[#007F7F]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <Database className="h-6 w-6 text-[#007F7F]" />
                 </div>
-                <h3 className="text-base md:text-lg font-bold text-[#003A42] mb-1 md:mb-2">Secure Storage</h3>
-                <p className="text-xs md:text-sm text-[#003A42]/80">Keep all contacts organized</p>
+                <div>
+                  <h3 className="font-bold font-oswald text-base md:text-lg text-[#003A42]">Secure Storage</h3>
+                  <p className="text-xs md:text-sm text-[#003A42]/80 font-oswald">Keep all contacts organized</p>
+                </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-xl p-4 md:p-6 shadow-md border border-[#E0E0E0]">
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-3 md:mb-4 w-12 h-12 md:w-16 md:h-16 rounded-lg border-2 border-[#007F7F] flex items-center justify-center">
-                  <RefreshCw className="w-6 h-6 md:w-8 md:h-8 text-[#007F7F]" />
+            <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-[#E0E0E0]">
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-[#007F7F]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <RefreshCw className="h-6 w-6 text-[#007F7F]" />
                 </div>
-                <h3 className="text-base md:text-lg font-bold text-[#003A42] mb-1 md:mb-2">Sync Anywhere</h3>
-                <p className="text-xs md:text-sm text-[#003A42]/80">Access your contacts anytime, on any device</p>
+                <div>
+                  <h3 className="font-bold font-oswald text-base md:text-lg text-[#003A42]">Sync Anywhere</h3>
+                  <p className="text-xs md:text-sm text-[#003A42]/80 font-oswald">Access your contacts anytime, on any device</p>
+                </div>
               </div>
             </div>
           </div>
