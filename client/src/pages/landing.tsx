@@ -13,7 +13,7 @@ export default function Landing() {
         <div className="max-w-[640px] w-full">
           <h1 className="text-3xl md:text-5xl font-bold mb-2 text-[#ffffff]">Let's Connect</h1>
           <h2 className="text-xl md:text-3xl font-semibold mb-3 md:mb-4 text-[#ffffff]">Scan. Save. Connect.</h2>
-          <p className="mb-5 md:mb-6 text-sm md:text-lg max-w-md mx-auto">
+          <p className="mb-5 md:mb-6 text-sm md:text-lg max-w-md mx-auto text-[#ffffff]">
             Transform business cards into digital contacts instantly. Access your network anywhere, anytime.
           </p>
           <Button 
