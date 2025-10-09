@@ -11,7 +11,7 @@ export default function Landing() {
       {/* Hero Section - Brand Teal Background */}
       <div className="bg-[#007F7F] text-[#FFFDF8] flex flex-col items-center justify-center text-center py-6 px-4 md:py-12 md:px-8">
         <div className="max-w-[640px] w-full">
-          <h1 className="text-3xl md:text-5xl font-bold mb-2">Let's Connect</h1>
+          <h1 className="text-3xl md:text-5xl font-bold mb-2 text-[#ffffff]">Let's Connect</h1>
           <h2 className="text-xl md:text-3xl font-semibold mb-3 md:mb-4">Scan. Save. Connect.</h2>
           <p className="mb-5 md:mb-6 text-sm md:text-lg max-w-md mx-auto">
             Transform business cards into digital contacts instantly. Access your network anywhere, anytime.
@@ -30,7 +30,6 @@ export default function Landing() {
           </p>
         </div>
       </div>
-
       {/* Features Section - Cream Background */}
       <div className="bg-[#F7F5F0] py-8 md:py-12 px-4">
         <div className="max-w-6xl mx-auto">
