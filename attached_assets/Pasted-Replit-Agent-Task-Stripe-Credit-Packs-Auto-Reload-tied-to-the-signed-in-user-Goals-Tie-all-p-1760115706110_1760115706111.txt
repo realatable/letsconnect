@@ -1,0 +1,274 @@
+Replit Agent Task — Stripe “Credit Packs + Auto-Reload” tied to the signed-in user
+
+Goals
+
+Tie all purchases to the signed-in user (session).
+
+Support one-time credit packs and optional auto-reload when balance ≤ threshold.
+
+Record all movements in a credits ledger (server authority).
+
+Enforce scans by credits (keep ENFORCE_SUBSCRIPTION=false).
+
+0) Env (server)
+
+STRIPE_SECRET_KEY=<live or test>
+
+STRIPE_WEBHOOK_SECRET=<from dashboard>
+
+APP_URL=https://lets-connect.replit.app (dev/prod variants)
+
+Keep: SESSION_SECRET, VITE_ENABLE_SW=false, ENFORCE_SUBSCRIPTION=false
+
+1) DB migrations (names can vary)
+-- users: assumed existing (id uuid pk, email, plan, status, stripe_customer_id, created_at)
+
+-- credits ledger: append-only
+CREATE TABLE IF NOT EXISTS credits_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  delta INTEGER NOT NULL,                        -- +add / -spend
+  reason TEXT NOT NULL,                          -- 'pack:price_X', 'scan', 'autoreload:price_Y', 'refund'
+  stripe_event_id TEXT UNIQUE,                   -- for webhook idempotency
+  created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- simple settings per user for auto-reload
+CREATE TABLE IF NOT EXISTS users_billing_settings (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  auto_reload_enabled BOOLEAN NOT NULL DEFAULT false,
+  auto_reload_threshold INTEGER NOT NULL DEFAULT 5,
+  default_pack_price_id TEXT,                    -- Stripe price id to buy on auto-reload
+  updated_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+
+Balance helper (SQL view or server function):
+
+-- view
+CREATE OR REPLACE VIEW user_credit_balances AS
+SELECT user_id, COALESCE(SUM(delta),0) AS balance
+FROM credits_ledger
+GROUP BY user_id;
+
+2) Price→Credits mapping (single source of truth)
+
+Create a small server map (later can be DB):
+
+// billing/prices.ts
+export const PRICE_TO_CREDITS: Record<string, number> = {
+  'price_micro': 30,
+  'price_growth': 250,
+  'price_power': 1000,
+  'price_enterprise': 3250,
+};
+
+3) Identity requirement (all billing endpoints)
+
+Use the existing identity middleware (signed-in session → req.user.id). No X-Client-Id.
+
+4) Server endpoints
+4.1 Balance
+// GET /api/billing/balance
+app.get('/api/billing/balance', identity, async (req,res) => {
+  const balance = await getBalance(req.user.id); // SUM(delta)
+  // optional: compute totals if you want "Total/Used"
+  res.set('Cache-Control','no-store');
+  res.json({ balance });
+});
+
+4.2 Start Checkout (one-time credit pack)
+// POST /api/billing/checkout  { priceId: string }
+app.post('/api/billing/checkout', identity, async (req,res) => {
+  const { priceId } = req.body;
+  if (!PRICE_TO_CREDITS[priceId]) return res.status(400).json({ error:'unknown_price' });
+
+  const customerId = await ensureStripeCustomerForUser(req.user.id); // create & persist if missing
+
+  const session = await stripe.checkout.sessions.create({
+    mode: 'payment',
+    line_items: [{ price: priceId, quantity: 1 }],
+    customer: customerId,
+    allow_promotion_codes: true,
+    metadata: { userId: req.user.id, priceId, kind: 'pack' },
+    success_url: `${APP_URL}/billing/success?sid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${APP_URL}/billing/cancel`,
+  });
+  res.json({ url: session.url });
+});
+
+4.3 Save Billing Settings (auto-reload)
+// POST /api/billing/settings  { autoReloadEnabled:boolean, threshold:number, defaultPackPriceId:string }
+app.post('/api/billing/settings', identity, async (req,res) => {
+  const { autoReloadEnabled, threshold, defaultPackPriceId } = req.body;
+  if (autoReloadEnabled && !PRICE_TO_CREDITS[defaultPackPriceId]) {
+    return res.status(400).json({ error:'unknown_price' });
+  }
+  await upsertUserBillingSettings({
+    userId: req.user.id,
+    auto_reload_enabled: !!autoReloadEnabled,
+    auto_reload_threshold: Math.max(0, Number(threshold ?? 5)),
+    default_pack_price_id: autoReloadEnabled ? defaultPackPriceId : null,
+  });
+  res.json({ ok:true });
+});
+
+5) Stripe webhook (idempotent)
+// POST /webhooks/stripe
+app.post('/webhooks/stripe', rawBodyParser, async (req,res) => {
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], STRIPE_WEBHOOK_SECRET);
+  } catch (e) {
+    return res.status(400).send(`Webhook Error: ${e.message}`);
+  }
+
+  // Idempotency: skip if we've already used this event id in credits_ledger
+  const seen = await ledgerHasStripeEvent(event.id);
+  if (seen) return res.json({ received:true });
+
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const sess = event.data.object as Stripe.Checkout.Session;
+      if (sess.mode === 'payment' && sess.metadata?.kind === 'pack') {
+        const userId = sess.metadata.userId;
+        const priceId = sess.metadata.priceId!;
+        const credits = PRICE_TO_CREDITS[priceId] || 0;
+        if (credits > 0) {
+          await insertLedger({
+            userId, delta: +credits,
+            reason: `pack:${priceId}`,
+            stripe_event_id: event.id
+          });
+        }
+        // persist customer id if new
+        if (sess.customer && typeof sess.customer === 'string') {
+          await saveStripeCustomer(userId, sess.customer);
+        }
+      }
+      break;
+    }
+    case 'charge.refunded': {
+      const ch = event.data.object as Stripe.Charge;
+      const userId = await userIdFromCharge(ch); // via customer lookup
+      if (userId) {
+        const priceId = await inferPriceIdFromCharge(ch); // optional
+        const credits = priceId ? PRICE_TO_CREDITS[priceId] : 0;
+        if (credits > 0) {
+          await insertLedger({ userId, delta: -credits, reason: `refund:${priceId||'charge'}`, stripe_event_id: event.id });
+        }
+      }
+      break;
+    }
+    default:
+      // ignore others
+  }
+
+  res.json({ received:true });
+});
+
+
+Implementation detail: ledgerHasStripeEvent, insertLedger, saveStripeCustomer, userIdFromCharge, inferPriceIdFromCharge are small helpers. If inferPriceIdFromCharge is too fuzzy, skip the auto-refund ledger and handle refunds manually in admin.
+
+6) Enforce credits on scan (soft gate)
+
+Where you handle scan/OCR save:
+
+// POST /api/contacts (after identity)
+const balance = await getBalance(req.user.id);
+if (balance <= 0) {
+  return res.status(402).json({ error: 'no_credits', action: 'offer_purchase' });
+}
+
+// proceed to create contact...
+await createContact({ userId: req.user.id, ...payload });
+
+// decrement 1 credit AFTER successful save
+await insertLedger({ userId: req.user.id, delta: -1, reason: 'scan' });
+
+// optional: auto-reload check
+await maybeAutoReload(req.user.id);
+res.status(201).json({ ok:true });
+
+
+Auto-reload logic:
+
+async function maybeAutoReload(userId:string) {
+  const s = await getUserBillingSettings(userId);
+  if (!s?.auto_reload_enabled || !s.default_pack_price_id) return;
+
+  const bal = await getBalance(userId);
+  if (bal > s.auto_reload_threshold) return;
+
+  const customerId = await ensureStripeCustomerForUser(userId);
+  const priceId = s.default_pack_price_id;
+  const amountCents = await amountForPrice(priceId); // retrieve from Stripe Price (unit_amount)
+
+  // Use saved default payment method on customer (requires they paid once or setup PM)
+  const defaultPm = await getDefaultPaymentMethod(customerId);
+  if (!defaultPm) {
+    // notify client to prompt user to add a payment method
+    await notifyUserToAddPM(userId);
+    return;
+  }
+
+  const pi = await stripe.paymentIntents.create({
+    amount: amountCents,
+    currency: 'usd',
+    customer: customerId,
+    payment_method: defaultPm,
+    off_session: true,
+    confirm: true,
+    description: `Auto-reload ${priceId}`,
+    metadata: { userId, priceId, kind:'autoreload' }
+  });
+
+  // On success, you can either:
+  // A) Add credits here immediately:
+  await insertLedger({ userId, delta: +PRICE_TO_CREDITS[priceId], reason: `autoreload:${priceId}`, stripe_event_id: pi.id });
+  // OR B) rely on webhook (charge.succeeded) to add—pick one path and stick to it to avoid double-count.
+}
+
+7) Client wiring (minimal)
+
+Balance: call GET /api/billing/balance on app start, after each successful scan, and when returning from Checkout.
+
+Purchase buttons: POST /api/billing/checkout with priceId, then window.location = res.url.
+
+Auto-reload settings UI: POST /api/billing/settings with { autoReloadEnabled, threshold, defaultPackPriceId }.
+
+When 402 no_credits comes back from scan save:
+
+Show your “Buy credits” modal → call checkout.
+
+8) QA checklist (end-to-end)
+
+Balance seed (optional): insert +10 credits in ledger for your test user.
+
+Purchase pack:
+
+Click Purchase → Stripe Checkout → success → back to app.
+
+Balance increases by the pack amount (webhook processed).
+
+Spend: scan 2–3 cards → balance decrements accordingly.
+
+Auto-reload:
+
+Turn on auto-reload, set threshold 5, default pack = Growth.
+
+Spend down to 5 → next scan triggers off-session charge → balance jumps.
+
+Refund test (Dashboard): refund a pack → ledger adds a negative delta; balance drops.
+
+Multi-device: sign in on another browser → same balance.
+
+9) Safety notes
+
+Webhook idempotency: always check & store stripe_event_id in ledger.
+
+Never trust the client for balance; all changes must be server or webhook.
+
+Keep API responses Cache-Control: no-store.
+
+Keep SW disabled until this is stable.
