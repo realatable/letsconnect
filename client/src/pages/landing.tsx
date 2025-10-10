@@ -53,7 +53,7 @@ export default function Landing() {
                   <Database className="h-6 w-6 text-[#007F7F]" />
                 </div>
                 <div>
-                  <h3 className="font-bold font-oswald md:text-lg text-[#003A42] text-[18px]">Secure Storage</h3>
+                  <h3 className="font-bold font-oswald md:text-lg text-[18px] text-[#037f7f]">Secure Storage</h3>
                   <p className="md:text-sm font-oswald text-[16px] text-[#4b5563]">Keep all contacts organized</p>
                 </div>
               </div>
