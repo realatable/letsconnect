@@ -57,27 +57,13 @@ const creditPacks: CreditPack[] = [
 ];
 
 interface CreditsBalance {
-  remainingCredits: number;
-  totalCredits: number;
-  usedCredits: number;
-  freeTrialCredits: number;
-  purchasedCredits: number;
-  isFreeTrial: boolean;
+  balance: number;
 }
 
-interface AutoReloadStatus {
+interface BillingSettings {
   enabled: boolean;
-  packId: string;
   threshold: number;
-  amount: number;
-  price: number;
-  lastReload?: Date;
-  hasPaymentMethod: boolean;
-  pricing: {
-    micro: { regular: number; autoReload: number; savings: number };
-    growth: { regular: number; autoReload: number; savings: number };
-    power: { regular: number; autoReload: number; savings: number };
-  };
+  packId: string;
 }
 
 export default function Billing() {
@@ -85,34 +71,32 @@ export default function Billing() {
   const { toast } = useToast();
   const [autoReload, setAutoReload] = useState(false);
   const [selectedPackForAutoReload, setSelectedPackForAutoReload] = useState('growth');
+  const [threshold, setThreshold] = useState(5); // Default threshold is 5 credits
 
   const { data: balance, isLoading } = useQuery<CreditsBalance>({
-    queryKey: ['/api/subscription/balance'],
+    queryKey: ['/api/billing/balance'],
   });
 
-  const { data: subscription } = useQuery({
-    queryKey: ['/api/subscription'],
+  const { data: billingSettings } = useQuery<BillingSettings>({
+    queryKey: ['/api/billing/settings'],
   });
 
-  const { data: autoReloadStatus } = useQuery<AutoReloadStatus>({
-    queryKey: ['/api/subscription/auto-reload/status'],
-  });
-
-  // Update local state when auto-reload status loads
+  // Update local state when billing settings load
   useEffect(() => {
-    if (autoReloadStatus) {
-      setAutoReload(true); // Temporarily enable to show dropdown
-      setSelectedPackForAutoReload(autoReloadStatus.packId || 'growth');
+    if (billingSettings) {
+      setAutoReload(billingSettings.enabled);
+      setSelectedPackForAutoReload(billingSettings.packId || 'growth');
+      setThreshold(billingSettings.threshold || 5);
     }
-  }, [autoReloadStatus]);
+  }, [billingSettings]);
 
   const autoReloadMutation = useMutation({
     mutationFn: async (settings: { enabled: boolean; packId: string; threshold: number }) => {
-      const response = await apiRequest('POST', '/api/subscription/auto-reload', settings);
+      const response = await apiRequest('POST', '/api/billing/settings', settings);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription/auto-reload/status'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/settings'] });
       toast({
         title: "Auto-reload updated",
         description: autoReload ? "Auto-reload is now enabled" : "Auto-reload is now disabled"
@@ -154,31 +138,11 @@ export default function Billing() {
   });
 
   const handleAutoReloadChange = (enabled: boolean) => {
-    // Check if user has payment method when trying to enable
-    if (enabled && autoReloadStatus && !autoReloadStatus.hasPaymentMethod) {
-      toast({
-        title: "Payment method required",
-        description: "Add a payment method first, then return here to enable auto-reload",
-        variant: "destructive",
-        action: (
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => setLocation("/setup-payment")}
-            className="text-xs"
-          >
-            Add Payment Method
-          </Button>
-        )
-      });
-      return;
-    }
-    
     setAutoReload(enabled);
     autoReloadMutation.mutate({
       enabled,
       packId: selectedPackForAutoReload,
-      threshold: 5
+      threshold
     });
   };
 
@@ -188,7 +152,7 @@ export default function Billing() {
       autoReloadMutation.mutate({
         enabled: true,
         packId,
-        threshold: 5
+        threshold
       });
     }
   };
@@ -225,59 +189,12 @@ export default function Billing() {
           </CardHeader>
           <CardContent className="text-center">
             <div className="text-3xl font-bold text-primary mb-2">
-              {isLoading ? "--" : balance?.remainingCredits || 0}
+              {isLoading ? "--" : balance?.balance || 0}
             </div>
             <p className="text-gray-600">Scans remaining</p>
-            <p className="text-sm text-gray-500 mt-2">
-              {balance?.isFreeTrial ? `Free trial: ${balance.freeTrialCredits} scans included` : 
-               `Total credits: ${balance?.totalCredits || 0} | Used: ${balance?.usedCredits || 0}`}
-            </p>
           </CardContent>
         </Card>
 
-        {/* Payment Method Setup */}
-        {autoReloadStatus && !autoReloadStatus.hasPaymentMethod && (
-          <Card className="bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-amber-900">
-                <CreditCard className="h-5 w-5" />
-                Payment Method Required
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="bg-white p-4 rounded-lg border border-amber-200">
-                  <h4 className="font-medium text-amber-900 mb-2">Benefits of Adding Payment Method:</h4>
-                  <ul className="space-y-1 text-sm text-amber-800">
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-600" />
-                      Save 10% on all credit pack purchases with auto-reload
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-600" />
-                      Never run out of credits - automatic recharge at 5 credits
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-600" />
-                      Choose your preferred credit pack size
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-600" />
-                      Disable auto-reload anytime in settings
-                    </li>
-                  </ul>
-                </div>
-                <Button 
-                  className="w-full bg-amber-600 hover:bg-amber-700"
-                  onClick={() => setLocation("/setup-payment")}
-                >
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Set Up Payment Method
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Auto-Reload Settings */}
         <Card className="bg-blue-50 border-blue-200">
@@ -292,21 +209,16 @@ export default function Billing() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium text-blue-900">Never run out of credits</p>
-                  <p className="text-sm text-blue-700">Automatically charges your saved payment method when you have 5 or fewer credits</p>
-                  {autoReloadStatus && !autoReloadStatus.hasPaymentMethod && (
-                    <p className="text-xs text-orange-600 mt-1">
-                      ⚠️ Requires payment method setup
-                    </p>
-                  )}
+                  <p className="text-sm text-blue-700">Automatically charges your saved payment method when you have {threshold} or fewer credits</p>
                 </div>
                 <Switch
                   checked={autoReload}
                   onCheckedChange={handleAutoReloadChange}
-                  disabled={autoReloadStatus && !autoReloadStatus.hasPaymentMethod}
+                  data-testid="switch-autoreload"
                 />
               </div>
               
-              {autoReload && autoReloadStatus?.hasPaymentMethod && (
+              {autoReload && (
                 <div className="space-y-3 pt-3 border-t border-blue-200">
                   <div>
                     <label className="text-sm font-medium text-blue-900 block mb-2">
@@ -316,74 +228,29 @@ export default function Billing() {
                       value={selectedPackForAutoReload}
                       onChange={(e) => handlePackSelectionChange(e.target.value)}
                       className="w-full p-2 border border-blue-300 rounded-md bg-white"
+                      data-testid="select-autoreload-pack"
                     >
                       <option value="micro">Micro Pack - $4.49 (30 scans) - 10% OFF!</option>
                       <option value="growth">Growth Pack - $16.19 (250 scans) - 10% OFF! ⭐ Recommended</option>
                       <option value="power">Power Pack - $53.99 (1000 scans) - 10% OFF!</option>
                     </select>
                   </div>
-                  {autoReloadStatus && autoReloadStatus.hasPaymentMethod ? (
-                    <div className="bg-blue-100 p-3 rounded-md">
-                      <p className="text-xs text-blue-800">
-                        <Zap className="h-4 w-4 inline mr-1" />
-                        Your saved payment method will be charged automatically at the discounted price when you reach 5 credits or fewer. 
-                        Auto-reload can be disabled anytime.
-                      </p>
-                      <p className="text-xs text-green-700 mt-1 font-medium">
-                        💰 Auto-reload saves 10% - no checkout required!
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="bg-orange-100 p-3 rounded-md border border-orange-200">
-                      <p className="text-xs text-orange-800">
-                        ⚠️ <strong>Payment method required:</strong> Auto-reload is only available after adding a payment method. 
-                        Free trial users need to manually purchase credit packs.
-                      </p>
-                      <p className="text-xs text-green-700 mt-1 font-medium">
-                        💰 <strong>Auto-reload benefit:</strong> Save 10% on all credit packs with automatic purchases!
-                      </p>
-                      <Button 
-                        size="sm" 
-                        className="mt-2 w-full bg-orange-600 hover:bg-orange-700"
-                        onClick={() => setLocation("/setup-payment")}
-                      >
-                        Add Payment Method & Save 10%
-                      </Button>
-                    </div>
-                  )}
+                  <div className="bg-blue-100 p-3 rounded-md">
+                    <p className="text-xs text-blue-800">
+                      <Zap className="h-4 w-4 inline mr-1" />
+                      Your saved payment method will be charged automatically at the discounted price when you reach {threshold} credits or fewer. 
+                      Auto-reload can be disabled anytime.
+                    </p>
+                    <p className="text-xs text-green-700 mt-1 font-medium">
+                      💰 Auto-reload saves 10% - no checkout required!
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
           </CardContent>
         </Card>
 
-        {/* Auto-Reload Savings Comparison */}
-        {autoReloadStatus && autoReloadStatus.pricing && (
-          <Card className="bg-green-50 border-green-200">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-green-900">
-                💰 Auto-Reload Savings
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <p className="text-sm text-green-800">
-                  Save money with auto-reload! Compare manual vs automatic pricing:
-                </p>
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  {Object.entries(autoReloadStatus.pricing).map(([packId, pricing]: [string, any]) => (
-                    <div key={packId} className="bg-white p-2 rounded border">
-                      <div className="font-medium capitalize">{packId} Pack</div>
-                      <div className="text-gray-600">Manual: ${(pricing.regular / 100).toFixed(2)}</div>
-                      <div className="text-green-700 font-medium">Auto: ${(pricing.autoReload / 100).toFixed(2)}</div>
-                      <div className="text-green-800 font-bold">Save: ${(pricing.savings / 100).toFixed(2)}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Credit Packs */}
         <div className="space-y-4" data-credit-packs>

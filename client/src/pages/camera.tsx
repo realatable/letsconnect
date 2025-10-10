@@ -15,12 +15,7 @@ import MeetingLocationDialog from "@/components/meeting-location-dialog";
 import { offlineContactManager } from "@/lib/offline-contacts";
 
 interface CreditsBalance {
-  remainingCredits: number;
-  totalCredits: number;
-  usedCredits: number;
-  freeTrialCredits: number;
-  purchasedCredits: number;
-  isFreeTrial: boolean;
+  balance: number;
 }
 
 export default function Camera() {
@@ -33,16 +28,28 @@ export default function Camera() {
   const { hasFullAccess, scansRemaining } = useTrial();
   
   const { data: balance } = useQuery<CreditsBalance>({
-    queryKey: ['/api/subscription/balance'],
+    queryKey: ['/api/billing/balance'],
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (balance && balance.remainingCredits <= 0) {
+    if (balance && balance.balance <= 0) {
       toast({
         title: "No credits remaining",
         description: "Purchase credit packs to continue scanning",
-        variant: "destructive"
+        variant: "destructive",
+        action: (
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setLocation("/billing")}
+            className="text-xs"
+            data-testid="button-buy-credits"
+          >
+            <CreditCard className="h-4 w-4 mr-1" />
+            Buy Credits
+          </Button>
+        )
       });
       setLocation("/contacts");
     }
@@ -50,11 +57,23 @@ export default function Camera() {
 
   const handleCapture = async (imageData: string) => {
     // Check credits before processing
-    if (balance && balance.remainingCredits <= 0) {
+    if (balance && balance.balance <= 0) {
       toast({
         title: "No credits remaining",
         description: "Purchase credit packs to continue scanning",
-        variant: "destructive"
+        variant: "destructive",
+        action: (
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setLocation("/billing")}
+            className="text-xs"
+            data-testid="button-buy-credits"
+          >
+            <CreditCard className="h-4 w-4 mr-1" />
+            Buy Credits
+          </Button>
+        )
       });
       setLocation("/billing");
       return;
@@ -120,8 +139,32 @@ export default function Camera() {
           variant: "default"
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("OCR processing failed:", error);
+      
+      // Handle 402 no credits error specifically
+      if (error?.status === 402 || error?.message?.includes('no_credits')) {
+        toast({
+          title: "No credits remaining",
+          description: "Purchase credit packs to continue scanning",
+          variant: "destructive",
+          action: (
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setLocation("/billing")}
+              className="text-xs"
+              data-testid="button-buy-credits"
+            >
+              <CreditCard className="h-4 w-4 mr-1" />
+              Buy Credits
+            </Button>
+          )
+        });
+        setLocation("/billing");
+        return;
+      }
+      
       toast({
         title: "Processing failed",
         description: "Unable to extract text from the image. Please try again.",
@@ -134,7 +177,7 @@ export default function Camera() {
 
   const handleQRDetected = async (qrData: string) => {
     // Check credits before processing
-    if (balance && balance.remainingCredits <= 0) {
+    if (balance && balance.balance <= 0) {
       toast({
         title: "No credits remaining",
         description: "Purchase credit packs to continue scanning",
@@ -288,8 +331,8 @@ export default function Camera() {
         predicate: (query) => query.queryKey[0] === '/api/contacts'
       });
       
-      await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/subscription/balance'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/billing/balance'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/billing/balance'] });
       
       toast({
         title: "Contact saved!",
@@ -347,8 +390,8 @@ export default function Camera() {
         predicate: (query) => query.queryKey[0] === '/api/contacts'
       });
       
-      await queryClient.invalidateQueries({ queryKey: ['/api/subscription/balance'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/subscription/balance'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/billing/balance'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/billing/balance'] });
       
       toast({
         title: "Contact saved!",
@@ -426,7 +469,7 @@ export default function Camera() {
   };
 
   // Show no credits state
-  if (balance && balance.remainingCredits <= 0) {
+  if (balance && balance.balance <= 0) {
     return (
       <div className="fixed inset-0 bg-black flex flex-col items-center justify-center">
         <div className="text-center p-8 max-w-sm">
@@ -476,13 +519,13 @@ export default function Camera() {
       )}
 
       {/* Low Credit Warning Banner */}
-      {balance && balance.remainingCredits > 0 && balance.remainingCredits <= 3 && (
+      {balance && balance.balance > 0 && balance.balance <= 3 && (
         <div className="absolute top-0 left-0 right-0 z-20 bg-orange-500 text-white p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <AlertTriangle className="h-4 w-4" />
               <span className="text-sm font-medium">
-                Only {balance.remainingCredits} {balance.remainingCredits === 1 ? 'scan' : 'scans'} remaining
+                Only {balance.balance} {balance.balance === 1 ? 'scan' : 'scans'} remaining
               </span>
             </div>
             <Button
@@ -505,7 +548,7 @@ export default function Camera() {
 
       {/* Top Controls */}
       <div className={`absolute left-4 right-4 flex justify-between items-center z-10 ${
-        balance && balance.remainingCredits <= 3 ? 'top-16' : 'top-4'
+        balance && balance.balance <= 3 ? 'top-16' : 'top-4'
       }`}>
         <Button
           variant="ghost"
@@ -517,7 +560,7 @@ export default function Camera() {
         </Button>
         
         <div className="text-white text-sm bg-black/50 px-3 py-1 rounded-full">
-          {balance ? `${balance.remainingCredits} credits left` : `${scansRemaining} scans left`}
+          {balance ? `${balance.balance} credits left` : `${scansRemaining} scans left`}
         </div>
       </div>
 
