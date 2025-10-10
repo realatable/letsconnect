@@ -1,0 +1,72 @@
+You’re super close—the UI is doing exactly what we told it to:
+
+It only auto-fills when whoami.emailVerified === true.
+
+In your screenshot the hint says (unverified), so emailVerified is false → the field stays empty and shows the “Use your sign-in email …” suggestion.
+
+Since you signed in with Gmail, it’s reasonable to treat that email as verified and auto-fill.
+
+What to ask the Agent (copy–paste)
+
+Goal: Mark the sign-in email as verified for Google (and any provider that returns a verified flag), then the Settings page will auto-fill.
+
+Server: set and persist email_verified at login
+
+// in /auth/callback after exchanging code & getting the provider profile
+const provider = 'replit'; // or sub-provider if you have it
+const profile = /* provider user profile */;
+const email = profile.email ?? null;
+
+// Try to detect verification from provider profile if available:
+let emailVerified =
+  profile.email_verified === true ||       // Google/OpenID style
+  profile.verified_email === true ||       // some SDKs use this key
+  false;
+
+// If you can tell it’s Google via the auth provider/sub, force verified = true
+// (Replit Auth often federates to Google; use whatever field you have that distinguishes it)
+if (!emailVerified && email && looksLikeGoogle(profile)) {
+  emailVerified = true;
+}
+
+// Upsert user and store both fields (don’t overwrite a non-null email with null)
+await db.users.upsert({
+  id: existing?.id,
+  email: email ?? existing?.email ?? null,
+  email_verified: emailVerified || existing?.email_verified || false,
+});
+
+
+(Implement looksLikeGoogle(profile) based on whatever your auth layer exposes—e.g., a provider id, issuer, or claims.)
+
+Expose verification in /api/whoami
+
+app.get('/api/whoami', identityResolver, async (req, res) => {
+  const u = await db.users.findById(req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    userId: u.id,
+    provider: 'replit',
+    plan: u.plan,
+    status: u.status,
+    email: u.email ?? null,
+    emailVerified: !!u.email_verified,
+  });
+});
+
+
+(Optional one-time fix) Backfill current user
+If I already signed in with Google and we saved the email, run a tiny backfill:
+
+UPDATE users SET email_verified = TRUE
+WHERE id = '<my_user_id>' AND email IS NOT NULL AND email_verified IS NOT TRUE;
+
+
+Verify
+
+Reload Settings and call /api/whoami in Network → the JSON should show:
+
+{ "email": "mindstudy74@gmail.com", "emailVerified": true }
+
+
+With emailVerified: true, the field will auto-fill due to the existing effect.
