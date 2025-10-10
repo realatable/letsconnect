@@ -9,7 +9,7 @@ export default function Landing() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Hero Section - Brand Teal Background */}
-      <div className="bg-[#007F7F] flex flex-col items-center justify-center text-center py-6 px-4 md:py-12 md:px-8 text-[#ffffff] font-bold">
+      <div className="bg-[#007F7F] flex flex-col items-center justify-center text-center py-6 px-4 md:py-12 md:px-8 text-[#ffffff] font-bold mt-[0px] mb-[0px] pt-[64px] pb-[64px]">
         <div className="max-w-[640px] w-full">
           <h1 className="text-3xl md:text-5xl font-bold mb-2 text-[#ffffff]">Let's Connect</h1>
           <h2 className="text-xl md:text-3xl mb-3 md:mb-4 text-[#ffffff] font-bold">Scan. Save. Connect.</h2>
