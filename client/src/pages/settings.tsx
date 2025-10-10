@@ -397,7 +397,6 @@ export default function Settings() {
                 type="email"
                 value={formData.email || ''}
                 onChange={(e) => handleInputChange('email', e.target.value)}
-                placeholder="your.email@company.com"
                 disabled={balance?.remainingCredits === 0}
               />
             </div>
