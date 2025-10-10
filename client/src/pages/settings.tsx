@@ -6,12 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save, Check, X, Lock } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, Save, Check, X, Lock, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
 import ProfileAvatar from "@/components/profile-avatar";
 import type { UserProfile } from "@/types/contact";
+import { setupInstallPromptHooks, triggerInstall, isInstalled, getPlatformInstructions } from "@/lib/install";
 
 
 interface CreditsBalance {
@@ -71,6 +73,9 @@ export default function Settings() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { subscription, isPro, isTrialActive } = useTrial();
+  const [showInstallButton, setShowInstallButton] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [platformInstructions, setPlatformInstructions] = useState({ platform: '', steps: [] as string[] });
   
   const [formData, setFormData] = useState<UserProfile>({
     fullName: '',
@@ -134,6 +139,29 @@ export default function Settings() {
 
   // Check if form has unsaved changes using normalized data
   const isDirty = JSON.stringify(normalizeData(formData)) !== JSON.stringify(normalizeData(initialData));
+
+  // Setup install prompt hooks
+  useEffect(() => {
+    if (!isInstalled()) {
+      setupInstallPromptHooks(() => {
+        setShowInstallButton(true);
+      });
+    }
+  }, []);
+
+  const handleInstallClick = async () => {
+    const result = await triggerInstall();
+    if (result === 'manual') {
+      const instructions = getPlatformInstructions();
+      setPlatformInstructions(instructions);
+      setShowInstallModal(true);
+    } else if (result === 'accepted') {
+      toast({
+        title: "App installed successfully!",
+        description: "You can now use Let's Connect as a standalone app"
+      });
+    }
+  };
 
   useEffect(() => {
     // Only hydrate if:
@@ -515,6 +543,26 @@ export default function Settings() {
           </Button>
         </div>
 
+        {/* Install App */}
+        {!isInstalled() && (
+          <div className="bg-white rounded-2xl p-6 shadow-md">
+            <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
+              Install App
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Install Let's Connect on your device for quick access and a better experience
+            </p>
+            <Button 
+              className="w-full bg-primary hover:bg-primary/80"
+              onClick={handleInstallClick}
+              data-testid="button-install-app"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Install Let's Connect
+            </Button>
+          </div>
+        )}
+
 
 
 
@@ -552,6 +600,36 @@ export default function Settings() {
           </Button>
         </div>
       </div>
+
+      {/* Install Instructions Modal */}
+      <Dialog open={showInstallModal} onOpenChange={setShowInstallModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Install Let's Connect</DialogTitle>
+            <DialogDescription>
+              Follow these steps to install the app on your {platformInstructions.platform} device
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <ol className="space-y-3">
+              {platformInstructions.steps.map((step, index) => (
+                <li key={index} className="flex items-start space-x-3">
+                  <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm text-gray-700 pt-0.5">{step}</span>
+                </li>
+              ))}
+            </ol>
+            <Button 
+              className="w-full" 
+              onClick={() => setShowInstallModal(false)}
+            >
+              Got it
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
