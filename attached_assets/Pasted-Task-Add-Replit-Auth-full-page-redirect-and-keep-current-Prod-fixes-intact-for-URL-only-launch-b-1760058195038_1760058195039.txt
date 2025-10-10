@@ -1,0 +1,156 @@
+Task: Add Replit Auth (full-page redirect) and keep current Prod fixes intact for URL-only launch (browser + Add to Home Screen).
+
+Goals
+
+Require Sign-in via full-page redirect (no popups; works in iOS/Android A2HS).
+
+Keep Service Worker disabled in Prod.
+
+Preserve working saves (profile + contacts) and identity consistency.
+
+Provide quick diagnostics endpoints.
+
+0) Env & Flags
+
+Keep: VITE_ENABLE_SW=false
+
+Keep: ENFORCE_SUBSCRIPTION=false
+
+Add: SESSION_SECRET=<generate>
+
+(Optional dev) ALLOW_ANON=false (Prod), true only in Dev if needed.
+
+1) Server — Auth (Replit) with Redirect Flow
+
+Endpoints
+
+GET /auth/login
+
+Accept returnTo query (default /).
+
+Start Replit OAuth redirect (no window.open), store state/PKCE server-side.
+
+GET /auth/callback
+
+Verify state, exchange code, fetch Replit user.
+
+Find or create user row by { provider:'replit', provider_user_id }; set email if present.
+
+Create session cookie:
+Set-Cookie: sessionid=...; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000
+
+Redirect to returnTo.
+
+Session & Identity
+
+Add session middleware to read/verify the cookie.
+
+Add unified identity resolver (used by all /api/* routes):
+
+// Pseudocode
+if (req.session?.userId) {
+  req.user = await db.users.get(req.session.userId); // signed-in
+} else if (process.env.ALLOW_ANON === 'true') {
+  const anonId = req.header('X-Client-Id')?.trim();
+  req.user = await findOrCreateAnonUser(anonId);     // dev fallback only
+} else {
+  return res.status(401).json({ error: 'Sign in required' });
+}
+
+
+Ensure routes use req.user.id:
+
+POST /api/contacts → insert user_id = req.user.id
+
+GET /api/contacts → WHERE user_id = req.user.id
+
+No caching while stabilizing
+
+app.disable('etag');
+app.use('/api', (_req,res,next)=>{ res.set('Cache-Control','no-store'); next(); });
+
+
+Diagnostics
+
+app.get('/api/health', (_req,res)=> res.json({ ok:true, env:process.env.NODE_ENV||'unknown', time:new Date().toISOString() }));
+app.get('/api/whoami', identityResolver, (req:any,res)=> res.json({
+  userId: req.user?.id ?? null,
+  provider: 'replit',
+  plan: req.user?.plan ?? 'free',
+  status: req.user?.status ?? 'active',
+}));
+
+2) Database — Minimal User Model
+
+Create/ensure table users with:
+
+id (uuid pk), created_at
+
+provider ('replit')
+
+provider_user_id (text, unique with provider)
+
+email (nullable)
+
+plan default 'free', status default 'active'
+
+stripe_customer_id (nullable), stripe_subscription_id (nullable)
+
+FK: contacts.user_id → users.id (existing contacts table should already reference this)
+
+3) Client — Sign-in Redirect + API Calls
+
+Sign-in button
+
+// Replace any popup with a full-page redirect
+window.location.href = `/auth/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`;
+
+
+API helper
+
+Keep centralized helper/interceptor for all /api/* requests with cache:'no-store'.
+
+(Auth cookie is first-party; no special header needed.)
+
+After create
+
+queryClient.setQueryData(['contacts'], (old:any[]=[]) => [createdContact, ...old]);
+queryClient.invalidateQueries({ queryKey: ['contacts'] });
+
+4) Stripe (prepare, no enforcement yet)
+
+When adding Upgrade later: create Checkout Session for req.user.id; store userId in session metadata.
+
+Webhooks (checkout.session.completed, customer.subscription.updated|deleted) update that user’s plan/status, stripe_*.
+
+Keep ENFORCE_SUBSCRIPTION=false for core save routes; later gate pro-only endpoints.
+
+5) PWA / Install Notes (URL-only launch)
+
+Keep SW disabled in Prod (VITE_ENABLE_SW=false).
+
+manifest.json: "display":"standalone", "start_url":"/", "scope":"/".
+
+Auth must use full-page redirects; no popups/iframes.
+
+Ensure /auth/* and /api/** are never cached if a SW is reintroduced later.
+
+6) Acceptance Tests (run after deploy)
+
+Desktop Incognito → shared URL
+
+Sign in (full-page redirect) → Scan → POST /api/contacts = 200 → following GET /api/contacts = 200 shows contact → reload → persists.
+
+/api/whoami returns { userId, provider:'replit', plan:'free', status:'active' }.
+
+iOS/Android (browser)
+
+Same as above.
+
+iOS “Add to Home Screen” / Android “Install”
+
+Open from icon → Sign in (redirect) → Scan & Save → close → reopen → data still present.
+
+7) Rollback Toggle
+
+If something regresses temporarily, set ALLOW_ANON=true (server) to allow anonymous free users via X-Client-Id while fixing auth—then switch back to false.

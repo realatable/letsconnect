@@ -1,0 +1,87 @@
+I think your Agent’s feedback is solid, and I agree with the conclusion:
+
+You already have the right full-page redirect auth in place.
+
+The real UX decision is when to surface “Install”.
+
+Best choice now: show the install option only after the user is signed in, and also provide an Install App button in Settings so people can do it later.
+
+A couple practical notes and a tiny snippet you can hand the Agent:
+
+What I recommend (TL;DR)
+
+Gate install behind sign-in. If not signed in, show “Please sign in to install” (so you don’t lose prompt state across OAuth).
+
+Add an “Install App” button in Settings. That’s the reliable, non-intrusive way for users who said “Later”.
+
+Keep SW disabled for now.
+
+iOS: “Add to Home Screen” works fine without a service worker.
+
+Android/Chrome: the native “Install App” prompt typically requires a SW; without one, rely on the browser menu (“Install app”) or your Settings button. If you later want one-tap install on Android, we can re-introduce a safe SW.
+
+Minimal implementation (Agent can drop this in)
+// install.ts – tiny helper
+let deferredPrompt: any = null;
+
+export function setupInstallPromptHooks(showCTA: () => void) {
+  // Fired in Chromium when app meets install criteria (requires SW; may not fire while SW is off)
+  window.addEventListener('beforeinstallprompt', (e: any) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showCTA(); // reveal "Install App" button
+  });
+}
+
+export async function triggerInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    return outcome; // 'accepted' | 'dismissed'
+  }
+  // Fallback for iOS & Android-without-SW: show instructions modal
+  return 'manual';
+}
+
+export function isInstalled() {
+  return window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+}
+
+
+Usage (after sign-in only):
+
+import { setupInstallPromptHooks, triggerInstall, isInstalled } from './install';
+
+if (!isInstalled()) {
+  setupInstallPromptHooks(() => {
+    // show "Install App" button in Settings or banner
+  });
+}
+
+// In Settings → Install App button:
+async function onInstallClick() {
+  const result = await triggerInstall();
+  if (result === 'manual') {
+    // show lightweight modal with platform-specific steps:
+    // iOS: Share → Add to Home Screen
+    // Android (Chrome) w/o SW: ⋮ menu → Install app
+  }
+}
+
+
+Guard it behind auth:
+
+if (!user) {
+  // hide install UI; show "Sign in to install" message
+} else {
+  // show install UI as above
+}
+
+Bottom line
+
+Your conversation with the Agent is on the right track.
+
+Go with Option 2/3 from the Agent: gate install until after sign-in + provide a Settings “Install App” entry.
+
+If later you want the native Android prompt, we’ll add a safe service worker (no /api/** interception; no index.html caching).

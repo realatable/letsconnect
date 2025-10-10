@@ -1,0 +1,116 @@
+Task — Add Replit Auth (full-page redirect) and keep current Prod fixes
+
+Goals
+
+Require Sign-in using a full-page redirect (no popups; iOS/Android A2HS safe).
+
+Keep current working behavior (saves work; SW off; no 403s on core saves).
+
+Provide quick diagnostics.
+
+0) Environment (Prod-safe)
+
+Keep: VITE_ENABLE_SW=false
+
+Keep: ENFORCE_SUBSCRIPTION=false
+
+Add: SESSION_SECRET=<generate>
+
+(Optional dev fallback) ALLOW_ANON=false in Prod
+
+1) Database (minimal users table)
+
+Create/ensure table users:
+
+id (uuid pk), created_at
+
+provider ('replit')
+
+provider_user_id (text, unique with provider)
+
+email (nullable)
+
+plan default 'free', status default 'active'
+
+stripe_customer_id (nullable), stripe_subscription_id (nullable)
+
+Contacts table must have FK: contacts.user_id → users.id.
+
+2) Server — Auth endpoints (redirect pattern)
+
+Add endpoints:
+
+// GET /auth/login  -> start Replit OAuth via full-page redirect
+app.get('/auth/login', async (req, res) => {
+  const returnTo = (req.query.returnTo as string) || '/';
+  // create state/PKCE, store in server session/temp store
+  const { authorizeUrl, state } = await createReplitAuthRedirect(returnTo);
+  res.redirect(authorizeUrl);
+});
+
+// GET /auth/callback -> verify, exchange code, create session
+app.get('/auth/callback', async (req, res) => {
+  const { code, state } = req.query as any;
+  const { replitUser } = await verifyAndExchangeReplitCode(code, state);
+  // find or create user
+  const user = await upsertUser({
+    provider: 'replit',
+    provider_user_id: replitUser.id,
+    email: replitUser.email || null
+  });
+  // set first-party session cookie (same origin)
+  setSessionCookie(res, { userId: user.id }); // HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000
+  const returnTo = await popReturnToFromState(state);
+  res.redirect(returnTo || '/');
+});
+
+
+Add helpers:
+
+createReplitAuthRedirect/verifyAndExchangeReplitCode using Replit OAuth.
+
+setSessionCookie using SESSION_SECRET.
+
+3) Server — Identity middleware (apply to all /api/*)
+// Reads session cookie → attaches req.user
+async function identityResolver(req, res, next) {
+  const session = readSessionCookie(req);
+  if (session?.userId) {
+    req.user = await db.users.findById(session.userId);
+    if (!req.user) return res.status(401).json({ error: 'Session invalid' });
+    return next();
+  }
+  if (process.env.ALLOW_ANON === 'true') {
+    return res.status(401).json({ error: 'Sign in required (anon disabled in prod)' });
+  }
+  return res.status(401).json({ error: 'Sign in required' });
+}
+app.use('/api', identityResolver);
+
+
+Ensure routes use req.user.id:
+
+POST /api/contacts → insert with user_id = req.user.id
+
+GET /api/contacts → WHERE user_id = req.user.id
+
+4) Server — No-cache while stabilizing + diagnostics
+app.disable('etag');
+app.use('/api', (_req,res,next)=>{ res.set('Cache-Control','no-store'); next(); });
+
+app.get('/api/health', (_req,res)=> res.json({ ok:true, env:process.env.NODE_ENV||'unknown', time:new Date().toISOString() }));
+
+app.get('/api/whoami', identityResolver, (req,res)=> {
+  res.set('Cache-Control','no-store');
+  res.json({ userId: req.user.id, provider: 'replit', plan: req.user.plan, status: req.user.status });
+});
+
+5) Client — Sign-in button uses redirect (no popup)
+// On "Sign In" CTA:
+window.location.href = `/auth/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`;
+
+
+Keep the existing API helper for /api/* with cache:'no-store'. After create contact:
+
+queryClient.setQueryData(['contacts'], (old:any[]=[]) => [createdContact, ...old]);
+queryClient.invalidateQueries({ queryKey: ['contacts'] });
