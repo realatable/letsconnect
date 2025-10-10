@@ -76,7 +76,7 @@ export default function Landing() {
           <div className="border-t border-[#DDD] pt-6 md:pt-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-[#E0E0E0]">
-                <h3 className="text-lg md:text-xl font-bold text-[#003A42] mb-1 md:mb-2">Free Trial</h3>
+                <h3 className="text-lg md:text-xl font-bold mb-1 md:mb-2 text-[#037f7f]">Free Trial</h3>
                 <p className="text-sm md:text-base text-[#003A42]/80">Start with 10 free scans to explore our service</p>
               </div>
 
