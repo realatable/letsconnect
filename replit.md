@@ -27,14 +27,14 @@ Preferred communication style: Simple, everyday language.
 - **Camera & OCR System**: Real-time camera interface with hybrid OCR (Tesseract.js and Google Cloud Vision) for text and QR code extraction. Includes AI-powered name detection (OpenAI GPT-4o) to distinguish person names from company names. Features intelligent text parsing, flash control, and file upload fallback.
 - **Contact Management**: Full CRUD operations, comprehensive search, inline editing, verification, and confidence scoring. Supports CSV export and QR code generation. Contacts are automatically saved after scanning.
 - **Offline-First Scanning**: Allows offline business card scanning with basic OCR; data is automatically enhanced and synced to the server upon reconnection. Includes offline status and sync progress indicators.
-- **User Profile & Settings**: Manages personal profiles, email templates, and lead magnets. Features simplified settings with auto-save.
+- **User Profile & Settings**: Manages personal profiles, email templates, and lead magnets. Features simplified settings with auto-save. The Settings page displays a "Use your sign-in email" suggestion chip when the email field is empty, allowing one-click population for all users with a sign-in email.
 - **Credit & Billing System**: Pay-as-you-go model with various credit packs (Micro, Growth, Power, Enterprise). Includes an optional auto-reload feature with a discount. Supports global payment methods via Stripe (Apple Pay, Google Pay, credit cards). Features gated functionality based on credit availability with clear prompts for purchase.
 - **Enterprise Team Management**: Admin dashboard exclusive to Enterprise Pack users with role-based access control (Admin, Manager, Member) and secure backend middleware.
 - **Email System**: OAuth-based integration with Gmail API for direct email sending, supplemented by mailto fallback. Features AI-generated inspirational quotes and dynamic email templates that incorporate meeting location context, with offline email queuing and retry functionality.
 - **Profile Image Upload System**: Users can upload profile images for themselves and contacts, displayed throughout the application.
 - **Help & Support**: Comprehensive Help page with FAQ, search, and a support request form with screenshot upload.
 - **Meeting Location Feature**: Integrates meeting location capture into the scanning workflow for personalized follow-ups.
-- **Replit Authentication**: Utilizes Replit's built-in authentication for user management, replacing previous anonymous systems and ensuring stable, verified user identities.
+- **Replit Authentication**: Utilizes Replit's built-in authentication for user management with email verification detection. The `users` table includes an `emailVerified` boolean column. During OAuth callback, the system detects Google sign-ins via secure OIDC issuer hostname validation (`new URL(issuer).hostname === 'accounts.google.com'`) and stores verification status in the database. The `/api/auth/user` endpoint reads `emailVerified` from the database for persistence across sessions.
 
 ## External Dependencies
 
