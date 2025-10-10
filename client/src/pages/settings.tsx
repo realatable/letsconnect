@@ -110,6 +110,7 @@ export default function Settings() {
   // Guards to prevent form reset during save operations
   const hasHydratedRef = useRef(false);
   const isSavingRef = useRef(false);
+  const hasAutoPopulatedEmailRef = useRef(false);
 
 
 
@@ -165,26 +166,44 @@ export default function Settings() {
     }
   };
 
+  // Main hydration effect - loads profile data into form
   useEffect(() => {
-    // Only hydrate if:
-    // 1. We have profile data
-    // 2. We haven't hydrated yet OR (we're not saving AND user has no unsaved changes)
     if (!profile) return;
     if (isSavingRef.current) return; // Don't hydrate during save operations
     if (hasHydratedRef.current && isDirty) return; // Don't overwrite user edits
     
-    const normalizedProfile = normalizeData(profile);
-    
-    // Auto-populate email with sign-in email if profile email is empty
-    const authEmail = (user as any)?.claims?.email;
-    if (!normalizedProfile.email?.trim() && authEmail) {
-      normalizedProfile.email = authEmail;
+    // If we've auto-populated the email, don't let empty server data overwrite it
+    if (hasHydratedRef.current && hasAutoPopulatedEmailRef.current && !profile.email?.trim()) {
+      return;
     }
     
+    const normalizedProfile = normalizeData(profile);
     setFormData(normalizedProfile);
     setInitialData(normalizedProfile);
     hasHydratedRef.current = true;
-  }, [profile, isDirty, user]);
+  }, [profile, isDirty]);
+
+  // Separate effect for email auto-population to handle auth timing
+  useEffect(() => {
+    // Only auto-populate if:
+    // 1. We have both profile and auth user data
+    // 2. Profile email is empty
+    // 3. We have auth email
+    // 4. We haven't already auto-populated
+    // 5. User hasn't made edits yet
+    if (!profile || !user) return;
+    if (hasAutoPopulatedEmailRef.current) return;
+    if (isSavingRef.current) return;
+    
+    const authEmail = (user as any)?.claims?.email;
+    const profileEmail = profile.email?.trim();
+    
+    if (!profileEmail && authEmail && !isDirty) {
+      setFormData(prev => ({ ...prev, email: authEmail }));
+      setInitialData(prev => ({ ...prev, email: authEmail }));
+      hasAutoPopulatedEmailRef.current = true;
+    }
+  }, [profile, user, isDirty]);
   
   
 
