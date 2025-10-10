@@ -18,7 +18,7 @@ export default function Landing() {
           </p>
           <Button 
             onClick={handleLogin}
-            className="bg-[#E6B933] hover:bg-[#D4A82E] text-white font-semibold px-6 py-3 rounded-lg mb-2 md:mb-3 text-base"
+            className="hover:bg-[#D4A82E] text-white px-6 py-3 rounded-lg md:mb-3 font-bold text-[20px] bg-[#e6b933] mt-[4px] mb-[4px] pl-[30px] pr-[30px] pt-[12px] pb-[12px]"
             data-testid="button-login"
           >
             Sign In to Get Started
