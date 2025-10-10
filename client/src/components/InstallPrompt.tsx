@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, Download, Share, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useAuth } from '@/hooks/useAuth';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -9,6 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPrompt() {
+  const { user } = useAuth();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(true); // Default to true, hide only if installed
   const [isIOS, setIsIOS] = useState(false);
@@ -71,7 +73,8 @@ export function InstallPrompt() {
     }
   }, []);
 
-  if (!showPrompt || isInstalled) {
+  // Only show if user is authenticated, prompt is enabled, and app is not installed
+  if (!user || !showPrompt || isInstalled) {
     return null;
   }
 
