@@ -1174,28 +1174,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Credits balance endpoint
+  // Credits balance endpoint - UPDATED to use ledger system
   app.get("/api/subscription/balance", async (req, res) => {
     try {
       const userId = req.user!.claims.sub;
       const subscription = await storage.getSubscription(userId);
-      if (!subscription) {
-        return res.json({
-          remainingCredits: 10,
-          totalCredits: 10,
-          usedCredits: 0,
-          freeTrialCredits: 10,
-          purchasedCredits: 0,
-          isFreeTrial: true
-        });
-      }
-
-      // Calculate remaining credits including auto-reload purchases
-      const freeTrialCredits = 10; // Free trial includes 10 scans
-      const purchasedCredits = subscription.purchasedCredits || 0; // Credits purchased through auto-reload
-      const totalCredits = freeTrialCredits + purchasedCredits;
-      const usedCredits = subscription.scanCount || 0;
-      const remainingCredits = Math.max(0, totalCredits - usedCredits);
+      
+      // Get balance from credits ledger (source of truth)
+      const remainingCredits = await storage.getBalance(userId);
+      
+      // For backward compatibility, provide breakdown estimates
+      // (Settings page mainly needs remainingCredits)
+      const freeTrialCredits = 10; // All users start with 10 free trial credits
+      const purchasedCredits = Math.max(0, remainingCredits - 10); // Estimate purchased credits
+      const totalCredits = remainingCredits; // Current total
+      const usedCredits = 0; // Not tracked in new ledger system
 
       res.json({
         remainingCredits,
@@ -1203,7 +1196,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         usedCredits,
         freeTrialCredits,
         purchasedCredits,
-        isFreeTrial: !subscription.isPro
+        isFreeTrial: !subscription?.isPro
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch credits balance" });
