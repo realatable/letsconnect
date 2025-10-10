@@ -41,7 +41,7 @@ export default function Landing() {
                   <ScanLine className="h-6 w-6 text-[#007F7F]" />
                 </div>
                 <div>
-                  <h3 className="font-bold font-oswald text-base md:text-lg text-[#003A42]">Smart Recognition</h3>
+                  <h3 className="font-bold font-oswald text-base md:text-lg text-[#037f7f]">Smart Recognition</h3>
                   <p className="text-xs md:text-sm text-[#003A42]/80 font-oswald">AI-powered business card scanning</p>
                 </div>
               </div>
