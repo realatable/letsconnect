@@ -403,7 +403,7 @@ export default function Settings() {
                 data-testid="input-email"
               />
               {/* Suggestion chip for sign-in email */}
-              {!formData.email && (user as any)?.email && !isDirty && (
+              {!formData.email && (user as any)?.email && (
                 <button
                   type="button"
                   onClick={() => {
