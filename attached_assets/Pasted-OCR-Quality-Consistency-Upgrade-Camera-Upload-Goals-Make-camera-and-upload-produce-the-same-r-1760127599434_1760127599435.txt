@@ -1,0 +1,203 @@
+OCR Quality & Consistency Upgrade (Camera + Upload)
+Goals
+
+Make camera and upload produce the same result.
+
+Reliably extract Name, Company, Email, Phone (name must not become “Top 1% Nationwide”).
+
+Keep UX fast; add gentle fallbacks only when confidence is low.
+
+Tech Stack Assumptions
+
+Frontend: React/TS + Tesseract.js (web worker)
+
+Backend: Node (Express/Fastify) with sharp and Google Cloud Vision (fallback)
+
+Optional: OpenCV.js (WASM) for deskew. If heavy, keep a “basic” path that works without it.
+
+1) Create a shared image normalizer (used by both camera & uploads)
+
+File: src/lib/ocr/normalizeCardImage.ts
+
+Export: async function normalizeCardImage(input: HTMLCanvasElement | HTMLImageElement | Blob): Promise<Blob>
+
+Steps (do in order):
+
+Crop by ROI (the teal guide):
+
+Compute the teal box bounds in canvas coordinates and crop exactly that region.
+
+If no guide present (upload path), skip.
+
+Orientation & deskew (make inputs look the same):
+
+Try in this order:
+
+If using OpenCV.js: find largest 4-point contour → perspective warp → output a flat rectangle.
+
+Else: run a quick OSD pass with Tesseract to get angle (0/90/180/270). Rotate to 0°.
+
+If the warped rectangle is taller than wide, rotate +90°.
+
+Scale: keep aspect ratio, set long edge ≈ 2200 px (don’t upscale beyond 3000 px).
+
+Enhance (lightweight): grayscale → bilateral/median denoise (light) → CLAHE (adaptive contrast) → unsharp mask (very light).
+
+If OpenCV.js not available: do grayscale + resize in canvas, then pass to backend sharp for contrast & sharpen.
+
+Output: PNG or high-quality JPEG (85%), return as Blob.
+
+Implementation tip: keep a “basic mode” that skips OpenCV but still rotates by OSD + rescales; we can toggle via ENABLE_OPENCV env.
+
+2) Unify both intakes to the same pipeline
+
+Camera path: grab frame → draw to canvas → crop ROI → normalizeCardImage() → processOCR().
+
+Upload path: file → read as ImageBitmap → draw to canvas (no scaling yet) → same crop function (if user drew a box, else full image) → normalizeCardImage() → processOCR().
+
+Ensure both call the same processOCR() with identical options.
+
+3) Standardize OCR settings & retries
+
+File: src/lib/ocr/processOCR.ts
+
+Use a single Tesseract worker (oem 1, lang: 'eng').
+
+Pass 2 attempts:
+
+psm 3 (auto layout)
+
+If average line confidence < 80 or name not found → rotate 90° and retry, else try psm 6 (single block) on the tightest text region (right side if we find email/phone there).
+
+Vision fallback: if after both attempts avg_conf < 75 OR we fail to score a valid name → send the normalized image to Google Vision (DOCUMENT_TEXT_DETECTION) and re-run extraction on Vision text.
+
+4) Add a layout-aware Name Line Scorer
+
+File: src/lib/ocr/extractFields.ts
+
+Implement a deterministic scorer over OCR lines (works for both Tesseract and Vision results):
+
+Penalties (subtract heavily):
+
+Contains digits, %, #, URL, “LLC/Inc/Corp”, “Suite”, ZIP patterns.
+
+Matches obvious marketing phrases (“Top”, “Nationwide”, “Award”, etc).
+
+Boosts:
+
+Name shape: 2–3 tokens, alphabetic, 2–20 chars each, initial caps OR ALL-CAPS; total 8–28 chars.
+
+Proximity: within ~300 px of email/phone block (once those are detected via regex).
+
+Dictionary: first token in common-first-names list (+small boost, never required).
+
+Font size / bbox height: larger than median line height (+small boost).
+
+Business rules:
+
+If the top candidate contains any digits or %, reject and pick the next best.
+
+If (score1 - score2) < 0.08, mark low confidence and surface a 2-option picker in the UI.
+
+Also extract:
+
+Company: prefer lines with org words (“Realty”, “Homes”, “Inc”, “LLC”, “Co.”) OR the largest non-person, non-contact line near the name block.
+
+Email / Phone: field-specific regex; keep country-agnostic but US-biased formatting.
+
+Export:
+
+type OcrFields = {
+  name: { value: string; confidence: number; candidates: string[] };
+  company?: { value: string; confidence: number };
+  email?: string;
+  phone?: string;
+};
+
+5) UX guardrails on the verify screen
+
+Render chips: Name • Company • Email • Phone.
+
+If name.confidence < 0.85 or multiple close candidates → show a mini picker (two best) and autofocus Name.
+
+If the chosen line contains % or any digit, show a subtle warning: “Looks like marketing text—confirm person’s name.”
+
+6) Telemetry (to prove the fix)
+
+Add event logs (Redact images! Text only.)
+
+ocr.input: { source: 'camera'|'upload', width, height, used_opencv, rotations_tried }
+
+ocr.tesseract: { avg_conf, psm_used }
+
+ocr.vision_used: boolean
+
+ocr.results: { name: {value, confidence}, company, email, phone }
+
+Create a tiny admin page to compare camera vs upload runs side-by-side.
+
+7) Acceptance tests (use your three real files)
+
+Place these in your repo (or import once for local dev):
+
+/testdata/IMG_5326.jpeg (business card photo)
+
+/testdata/Screenshot_11-48-21.png (upload result case)
+
+/testdata/Screenshot_11-49-14.png (camera result case)
+
+We pass when:
+
+Both camera and upload (processing the same card image) yield:
+
+name.value === 'Laura Bryant' (case-insensitive, allow “LAURA BRYANT”).
+
+email.includes('@') and phone normalized to 650-888-0772 (formatting flexible).
+
+The upload path no longer proposes “Top 1% Nationwide” as the top name candidate.
+
+Average Tesseract confidence ≥ 80 on normalized images, Vision fallback rate ≤ 20%.
+
+Portrait vs landscape inputs produce identical outputs after normalization.
+
+8) Minimal code stubs to start (TypeScript)
+// src/lib/ocr/index.ts
+export async function runOcrPipeline(input: Blob | HTMLCanvasElement | HTMLImageElement) {
+  const norm = await normalizeCardImage(input);
+  const { lines, avgConf } = await tesseractRecognize(norm, { psm: 3 });
+  let result = extractFields(lines);
+
+  if (result.name.confidence < 0.85 || avgConf < 80) {
+    const rotated = await rotateBlob(norm, 90);
+    const alt = await tesseractRecognize(rotated, { psm: 3 });
+    const pick = betterOf(result, extractFields(alt.lines));
+    result = pick;
+  }
+  if (result.name.confidence < 0.75) {
+    const visionText = await visionRecognize(norm);
+    result = betterOf(result, extractFields(visionText.lines));
+  }
+  return result;
+}
+
+9) Config knobs (env)
+
+OCR_LONG_EDGE=2200
+
+OCR_TESS_CONF_MIN=80
+
+OCR_NAME_CONF_MIN=0.85
+
+OCR_VISION_ENABLED=true
+
+ENABLE_OPENCV=false (flip true if bundle size is OK)
+
+10) Rollout plan
+
+Implement normalize → extract → verify chips on a feature branch.
+
+Add telemetry and the admin compare page.
+
+QA with the 3 fixtures + 5 new varied cards (photo headshot, colored bars, vertical layout).
+
+When Vision fallback rate < 20% and tests pass, merge and deploy.

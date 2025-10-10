@@ -1,0 +1,49 @@
+I’d take the Agent’s Option B, but make it a tiny bit stronger so it actually closes this class of errors—not just this one card.
+
+My call
+
+Go with the targeted fix now. No OpenCV, no big rewrite. Add 4 surgical changes and a mini test. If any edge cases remain, we can layer on more later.
+
+What to tell the Agent to build (2–3 hours)
+
+One normalizer used by both paths
+
+Input: canvas/blob.
+
+Steps: crop to the visible ROI (teal guide if present) → ignore EXIF → rotate using OSD (Tesseract orientation) to 0/90/180/270 → scale to long edge ≈2200 px (don’t upscale >3000) → grayscale → light denoise → contrast boost (CLAHE or simple contrast curve) → light sharpen.
+
+Output: PNG/JPEG blob.
+
+Unify camera + upload
+
+Camera: frame → canvas → ROI crop → normalize() → existing processOCR().
+
+Upload: file → draw to canvas (no resizing yet) → same ROI crop (or full image if no guide) → normalize() → processOCR().
+
+Simple, deterministic guards (post-OCR)
+
+If top “name” contains digits or %, or matches obvious marketing words (Top, Nationwide, Award, #1, etc.), reject and pick next candidate.
+
+If OCR avg confidence < 70, auto-rotate 90° and retry once before invoking Vision. (No other logic changes.)
+
+Minimal telemetry
+
+Log {source: camera|upload, normalizedSize, rotationsTried, avgConf, chosenName} (text only).
+
+Quick acceptance test (use your 3 real files)
+
+Pass if:
+
+Name resolves to Laura Bryant (case-insensitive) on both camera and upload.
+
+Upload no longer proposes “Top 1% Nationwide” as the first candidate.
+
+Avg Tesseract confidence on normalized images ≥ 80; Vision fallback rate ≤ 20%.
+
+Why this is enough (for now)
+
+Your pipeline and GPT-based extractor already exist; the issue is inconsistent inputs.
+
+Normalizing + two guardrails (digit/% check + 90° retry) removes the main failure mode without adding bundle weight or complexity.
+
+If this still misses odd layouts (vertical cards, heavy graphics), we can later add the smarter name scorer and/or OpenCV on the backend only (so bundle size stays small).
