@@ -185,51 +185,25 @@ export default function Settings() {
 
   // Separate effect for email auto-population to handle auth timing
   useEffect(() => {
-    console.log('🔍 Email auto-population check:', {
-      hasProfile: !!profile,
-      hasUser: !!user,
-      authEmail: (user as any)?.claims?.email,
-      profileEmail: profile?.email,
-      isDirty,
-      hasAutoPopulated: hasAutoPopulatedEmailRef.current,
-      isSaving: isSavingRef.current
-    });
-    
     // Only auto-populate if:
     // 1. We have both profile and auth user data
     // 2. Profile email is empty
-    // 3. We have auth email
+    // 3. We have verified auth email
     // 4. We haven't already auto-populated
     // 5. User hasn't made edits yet
-    if (!profile || !user) {
-      console.log('⏭️ Skipping: Missing profile or user');
-      return;
-    }
-    if (hasAutoPopulatedEmailRef.current) {
-      console.log('⏭️ Skipping: Already auto-populated');
-      return;
-    }
-    if (isSavingRef.current) {
-      console.log('⏭️ Skipping: Currently saving');
-      return;
-    }
+    if (!profile || !user) return;
+    if (hasAutoPopulatedEmailRef.current) return;
+    if (isSavingRef.current) return;
     
-    const authEmail = (user as any)?.claims?.email;
+    const authEmail = (user as any)?.email;
+    const emailVerified = (user as any)?.emailVerified;
     const profileEmail = profile.email?.trim();
     
-    console.log('📧 Email check:', { profileEmail, authEmail, isDirty });
-    
-    if (!profileEmail && authEmail && !isDirty) {
-      console.log('✅ Auto-populating email with:', authEmail);
+    // Auto-fill only if email is verified
+    if (!profileEmail && authEmail && emailVerified && !isDirty) {
       setFormData(prev => ({ ...prev, email: authEmail }));
       setInitialData(prev => ({ ...prev, email: authEmail }));
       hasAutoPopulatedEmailRef.current = true;
-    } else {
-      console.log('❌ Not auto-populating because:', {
-        hasProfileEmail: !!profileEmail,
-        hasAuthEmail: !!authEmail,
-        isDirty
-      });
     }
   }, [profile, user, isDirty]);
   
@@ -427,6 +401,23 @@ export default function Settings() {
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 disabled={balance?.remainingCredits === 0}
               />
+              {/* Suggestion chip for unverified email */}
+              {!formData.email && (user as any)?.email && !(user as any)?.emailVerified && !isDirty && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const authEmail = (user as any)?.email;
+                    if (authEmail) {
+                      setFormData(prev => ({ ...prev, email: authEmail }));
+                      setInitialData(prev => ({ ...prev, email: authEmail }));
+                      hasAutoPopulatedEmailRef.current = true;
+                    }
+                  }}
+                  className="mt-2 text-sm text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1"
+                >
+                  Use your sign-in email ({(user as any)?.email}) <span className="text-xs opacity-70">(unverified)</span>
+                </button>
+              )}
             </div>
             
             <div>

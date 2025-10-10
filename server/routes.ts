@@ -305,12 +305,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Apply authentication middleware to protected API routes
   app.use('/api', isAuthenticated);
 
-  // Get authenticated user endpoint
+  // Get authenticated user endpoint with normalized email
   app.get("/api/auth/user", (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: "Unauthorized" });
     }
-    res.json({ user: req.user });
+    
+    const user = req.user as any;
+    const claims = user.claims || {};
+    
+    // Normalize email data from claims for consistent client access
+    const normalizedUser = {
+      ...user,
+      email: claims.email || null,
+      emailVerified: claims.email_verified === true,
+      userId: claims.sub,
+    };
+    
+    res.json({ user: normalizedUser });
   });
 
   // Sign out endpoint
