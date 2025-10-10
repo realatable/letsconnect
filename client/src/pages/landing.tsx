@@ -73,7 +73,7 @@ export default function Landing() {
           </div>
 
           {/* Footer Info Boxes - Side by Side on Desktop */}
-          <div className="border-t border-[#DDD] pt-6 md:pt-8">
+          <div className="border-t border-[#DDD] md:pt-8 pt-[0px] pb-[0px]">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-[#E0E0E0]">
                 <h3 className="text-lg md:text-xl font-bold mb-1 md:mb-2 text-[#037f7f]">Free Trial</h3>
