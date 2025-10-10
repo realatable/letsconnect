@@ -23,7 +23,7 @@ export default function Landing() {
           >
             Sign In to Get Started
           </Button>
-          <p className="text-xs md:text-sm font-bold text-[#ffffff] pt-[10px] pb-[10px]">
+          <p className="md:text-sm font-bold text-[#ffffff] pt-[10px] pb-[10px] text-[14px]">
             Start your 10 free scans today
             <br />
             Sign in with Google, GitHub, or Email
