@@ -1,0 +1,270 @@
+Replit Agent Task — Implement Credits Ledger + Auto-Reload (Drizzle + Replit Auth)
+
+Context alignment
+
+ORM: Drizzle (shared/schema.ts), use npm run db:push (or your existing migration flow).
+
+Auth: Replit Auth; identity today is req.user!.claims.sub (and session). We’ll adapt to this.
+
+Pricing: reuse your existing server/credit-packs.ts (CREDIT_PACKS) as the single source of truth.
+
+No paid users yet → no migration of historical purchases required.
+
+0) Env (confirm)
+
+Keep what exists; ensure:
+
+STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (test keys in Dev)
+
+APP_URL per env
+
+Keep VITE_ENABLE_SW=false (no SW)
+
+Keep ENFORCE_SUBSCRIPTION=false (we’ll gate by credits, not subscription)
+
+1) Drizzle schema additions (in shared/schema.ts)
+
+Create append-only ledger and user billing settings. Use your Drizzle style; the shape is:
+
+// credits_ledger: append-only audit trail
+export const creditsLedger = pgTable('credits_ledger', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  delta: integer('delta').notNull(), // +add / -spend
+  reason: text('reason').notNull(),  // 'pack:price_X', 'scan', 'autoreload:price_Y', 'refund'
+  stripeEventId: text('stripe_event_id').unique(), // webhook idempotency
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// per-user autoreload preferences
+export const usersBillingSettings = pgTable('users_billing_settings', {
+  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  autoReloadEnabled: boolean('auto_reload_enabled').notNull().default(false),
+  autoReloadThreshold: integer('auto_reload_threshold').notNull().default(5),
+  defaultPackPriceId: text('default_pack_price_id'), // Stripe price id
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+
+Add a balance helper in server code (not SQL view) to avoid locking into DB views:
+
+export async function getBalance(db, userId: string): Promise<number> {
+  const res = await db.select({ sum: sql<number>`COALESCE(SUM(${creditsLedger.delta}),0)` })
+    .from(creditsLedger)
+    .where(eq(creditsLedger.userId, userId));
+  return res[0]?.sum ?? 0;
+}
+
+
+Run your normal Drizzle migration (e.g., npm run db:push).
+
+2) Identity helper (match your Replit Auth)
+
+Create a tiny adapter so the rest of the code can use userId:
+
+// server/lib/identity.ts
+export async function requireUserId(req: any, res: any): Promise<string | undefined> {
+  // You said current identity is req.user!.claims.sub
+  const sub = req?.user?.claims?.sub; // or your existing session resolver
+  if (!sub) return;
+  // sub is the provider_user_id; ensure a users row exists
+  // users table already exists; find-or-create by provider='replit', provider_user_id=sub
+  const user = await findOrCreateUserByProvider('replit', sub);
+  return user.id;
+}
+
+
+Use this in all billing endpoints instead of req.user.id.
+
+3) Reuse your pricing source
+
+Import your existing CREDIT_PACKS instead of a new map:
+
+// server/credit-packs.ts (already exists)
+export const CREDIT_PACKS = {
+  price_micro: { credits: 30 },
+  price_growth: { credits: 250 },
+  price_power: { credits: 1000 },
+  price_enterprise: { credits: 3250 },
+};
+
+
+Helper:
+
+function creditsFor(priceId: string): number {
+  return CREDIT_PACKS[priceId]?.credits ?? 0;
+}
+
+4) Endpoints (server)
+
+4.1 Balance
+
+// GET /api/billing/balance
+app.get('/api/billing/balance', async (req, res) => {
+  const userId = await requireUserId(req, res);
+  if (!userId) return res.status(401).json({ error: 'auth_required' });
+  const balance = await getBalance(db, userId);
+  res.set('Cache-Control','no-store').json({ balance });
+});
+
+
+4.2 Start Checkout (one-time pack)
+
+// POST /api/billing/checkout  { priceId }
+app.post('/api/billing/checkout', async (req, res) => {
+  const userId = await requireUserId(req, res);
+  if (!userId) return res.status(401).json({ error: 'auth_required' });
+
+  const { priceId } = req.body ?? {};
+  const credits = creditsFor(priceId);
+  if (!credits) return res.status(400).json({ error: 'unknown_price' });
+
+  const customerId = await ensureStripeCustomerForUser(db, userId); // create/persist if missing
+
+  const session = await stripe.checkout.sessions.create({
+    mode: 'payment',
+    line_items: [{ price: priceId, quantity: 1 }],
+    customer: customerId,
+    allow_promotion_codes: true,
+    metadata: { userId, priceId, kind: 'pack' },
+    success_url: `${APP_URL}/billing/success?sid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${APP_URL}/billing/cancel`,
+  });
+
+  res.json({ url: session.url });
+});
+
+
+4.3 Save Auto-reload Settings
+
+// POST /api/billing/settings  { autoReloadEnabled, threshold, defaultPackPriceId }
+app.post('/api/billing/settings', async (req, res) => {
+  const userId = await requireUserId(req, res);
+  if (!userId) return res.status(401).json({ error: 'auth_required' });
+
+  const { autoReloadEnabled, threshold, defaultPackPriceId } = req.body ?? {};
+  if (autoReloadEnabled && !creditsFor(defaultPackPriceId)) {
+    return res.status(400).json({ error:'unknown_price' });
+  }
+
+  await upsertBillingSettings(db, {
+    userId,
+    autoReloadEnabled: !!autoReloadEnabled,
+    autoReloadThreshold: Math.max(0, Number(threshold ?? 5)),
+    defaultPackPriceId: autoReloadEnabled ? defaultPackPriceId : null,
+  });
+
+  res.json({ ok: true });
+});
+
+5) Stripe webhook (idempotent)
+
+Use your existing raw body + signature verification. Core logic:
+
+// POST /webhooks/stripe
+app.post('/webhooks/stripe', rawBodyParser, async (req,res) => {
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], STRIPE_WEBHOOK_SECRET);
+  } catch (e: any) {
+    return res.status(400).send(`Webhook Error: ${e.message}`);
+  }
+
+  // skip if processed
+  if (await ledgerEventExists(db, event.id)) return res.json({ received: true });
+
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const sess = event.data.object as Stripe.Checkout.Session;
+      if (sess.mode === 'payment' && sess.metadata?.kind === 'pack') {
+        const userId = sess.metadata.userId!;
+        const priceId = sess.metadata.priceId!;
+        const credits = creditsFor(priceId);
+        if (credits > 0) {
+          await insertLedger(db, { userId, delta: +credits, reason: `pack:${priceId}`, stripeEventId: event.id });
+        }
+        if (typeof sess.customer === 'string') {
+          await saveStripeCustomer(db, userId, sess.customer);
+        }
+      }
+      break;
+    }
+    case 'charge.refunded': {
+      // Optional: if you want automatic refund handling, map charge→user + price
+      // If mapping is non-trivial, you can skip and handle refunds manually in admin.
+      break;
+    }
+    default:
+      break;
+  }
+
+  res.json({ received: true });
+});
+
+6) Enforce credits on scan (soft gate; no subscription 403s)
+
+In your contact create handler:
+
+const userId = await requireUserId(req, res);
+if (!userId) return res.status(401).json({ error: 'auth_required' });
+
+const bal = await getBalance(db, userId);
+if (bal <= 0) {
+  return res.status(402).json({ error: 'no_credits', action: 'offer_purchase' });
+}
+
+// create contact ...
+await createContact(db, { userId, ...payload });
+
+// decrement AFTER success
+await insertLedger(db, { userId, delta: -1, reason: 'scan' });
+
+// check auto-reload
+await maybeAutoReload(db, userId);
+
+
+Auto-reload basics (off-session charge):
+
+Prereq: user must have a default payment method on the Stripe customer. Since you’re using Checkout for packs, Stripe will usually attach a PM automatically after first purchase. If not, later add a SetupIntent flow from Settings.
+
+If balance ≤ threshold and settings enabled:
+
+Create and confirm a PaymentIntent off-session for the chosen pack amount.
+
+On success, either add credits immediately or rely on webhook; pick one to avoid double-count.
+
+On failure (authentication_required, etc.): store a small flag and return a message so the UI can prompt “Please update your payment method.”
+
+(Your Agent can fill in those helpers; they already called this out.)
+
+7) Client hooks (minimal)
+
+Balance: GET /api/billing/balance on app load, after each scan, and after returning from Checkout.
+
+Purchase: POST /api/billing/checkout → redirect to res.url.
+
+Settings (auto-reload): POST /api/billing/settings.
+
+When scan returns 402 no_credits, open your “Buy credits” UI.
+
+8) QA (test mode)
+
+Seed +10 free credits once (optional): insert credits_ledger row { delta:+10, reason:'free_trial' }.
+
+Buy a pack in test mode (4242 card) → webhook adds credits → balance increases.
+
+Scan a few times → balance decreases by 1 per scan.
+
+Turn on auto-reload; set threshold 5; default pack = Growth.
+
+Spend down to 5 → next scan triggers off-session payment → credits increase.
+
+Sign in on another browser → same balance.
+
+9) Notes on your existing tables/files
+
+Keep your current subscriptions table (for future plans) but stop using any “credits” fields there; ledger is authoritative going forward.
+
+Reuse server/credit-packs.ts (no duplicate maps).
+
+Identity: use req.user!.claims.sub→users row; the rest of the code should work with userId.
