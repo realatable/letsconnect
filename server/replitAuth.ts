@@ -59,9 +59,32 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  const email = claims["email"] ?? null;
+  const issuer = claims["iss"] ?? null; // OIDC issuer (e.g., 'https://accounts.google.com')
+  
+  // Safely detect if it's a Google sign-in by checking the issuer hostname
+  let isGoogle = false;
+  if (issuer) {
+    try {
+      const issuerUrl = new URL(issuer);
+      isGoogle = issuerUrl.hostname === 'accounts.google.com';
+    } catch (e) {
+      // Invalid URL, not Google
+      isGoogle = false;
+    }
+  }
+  
+  // Email is verified if:
+  // 1. Provider explicitly marks it as verified (email_verified claim)
+  // 2. It's a Google sign-in and we have an email (Google verifies all emails)
+  const emailVerified = 
+    claims["email_verified"] === true ||
+    (isGoogle && !!email);
+  
   await storage.upsertUser({
     id: claims["sub"],
-    email: claims["email"],
+    email: email,
+    emailVerified: emailVerified,
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],

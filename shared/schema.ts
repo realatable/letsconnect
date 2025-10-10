@@ -21,6 +21,7 @@ export const sessions = pgTable(
 export const users = pgTable("users", {
   id: text("id").primaryKey(), // Replit Auth sub claim (e.g., '927070657')
   email: text("email"),
+  emailVerified: boolean("email_verified").default(false), // Track if email is verified by OAuth provider
   firstName: text("first_name"),
   lastName: text("last_name"),
   profileImageUrl: text("profile_image_url"),
@@ -119,6 +120,7 @@ export const webhookEvents = pgTable("webhook_events", {
 export const upsertUserSchema = z.object({
   id: z.string(),
   email: z.string().nullable(),
+  emailVerified: z.boolean().optional(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
   profileImageUrl: z.string().nullable(),

@@ -306,20 +306,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api', isAuthenticated);
 
   // Get authenticated user endpoint with normalized email
-  app.get("/api/auth/user", (req, res) => {
+  app.get("/api/auth/user", async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: "Unauthorized" });
     }
     
     const user = req.user as any;
     const claims = user.claims || {};
+    const userId = claims.sub;
     
-    // Normalize email data from claims for consistent client access
+    // Fetch user from database to get stored emailVerified flag
+    const dbUser = await storage.getUser(userId);
+    
+    // Normalize email data from database for consistent client access
     const normalizedUser = {
       ...user,
       email: claims.email || null,
-      emailVerified: claims.email_verified === true,
-      userId: claims.sub,
+      emailVerified: dbUser?.emailVerified || false,
+      userId: userId,
     };
     
     res.json({ user: normalizedUser });
