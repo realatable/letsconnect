@@ -82,7 +82,7 @@ export default function Landing() {
 
               <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm border border-[#E0E0E0]">
                 <h3 className="text-lg md:text-xl font-bold mb-1 md:mb-2 text-[#037f7f]">Multi-Device Access</h3>
-                <p className="text-sm md:text-base text-[#003A42]/80">Your contacts sync securely across all devices</p>
+                <p className="md:text-base text-[#4b5563] text-[16px]">Your contacts sync securely across all devices</p>
               </div>
             </div>
           </div>
