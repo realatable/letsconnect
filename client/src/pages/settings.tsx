@@ -185,23 +185,51 @@ export default function Settings() {
 
   // Separate effect for email auto-population to handle auth timing
   useEffect(() => {
+    console.log('🔍 Email auto-population check:', {
+      hasProfile: !!profile,
+      hasUser: !!user,
+      authEmail: (user as any)?.claims?.email,
+      profileEmail: profile?.email,
+      isDirty,
+      hasAutoPopulated: hasAutoPopulatedEmailRef.current,
+      isSaving: isSavingRef.current
+    });
+    
     // Only auto-populate if:
     // 1. We have both profile and auth user data
     // 2. Profile email is empty
     // 3. We have auth email
     // 4. We haven't already auto-populated
     // 5. User hasn't made edits yet
-    if (!profile || !user) return;
-    if (hasAutoPopulatedEmailRef.current) return;
-    if (isSavingRef.current) return;
+    if (!profile || !user) {
+      console.log('⏭️ Skipping: Missing profile or user');
+      return;
+    }
+    if (hasAutoPopulatedEmailRef.current) {
+      console.log('⏭️ Skipping: Already auto-populated');
+      return;
+    }
+    if (isSavingRef.current) {
+      console.log('⏭️ Skipping: Currently saving');
+      return;
+    }
     
     const authEmail = (user as any)?.claims?.email;
     const profileEmail = profile.email?.trim();
     
+    console.log('📧 Email check:', { profileEmail, authEmail, isDirty });
+    
     if (!profileEmail && authEmail && !isDirty) {
+      console.log('✅ Auto-populating email with:', authEmail);
       setFormData(prev => ({ ...prev, email: authEmail }));
       setInitialData(prev => ({ ...prev, email: authEmail }));
       hasAutoPopulatedEmailRef.current = true;
+    } else {
+      console.log('❌ Not auto-populating because:', {
+        hasProfileEmail: !!profileEmail,
+        hasAuthEmail: !!authEmail,
+        isDirty
+      });
     }
   }, [profile, user, isDirty]);
   
