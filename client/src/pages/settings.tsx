@@ -400,9 +400,10 @@ export default function Settings() {
                 value={formData.email || ''}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 disabled={balance?.remainingCredits === 0}
+                data-testid="input-email"
               />
-              {/* Suggestion chip for unverified email */}
-              {!formData.email && (user as any)?.email && !(user as any)?.emailVerified && !isDirty && (
+              {/* Suggestion chip for sign-in email */}
+              {!formData.email && (user as any)?.email && !isDirty && (
                 <button
                   type="button"
                   onClick={() => {
@@ -414,8 +415,9 @@ export default function Settings() {
                     }
                   }}
                   className="mt-2 text-sm text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1"
+                  data-testid="button-use-signin-email"
                 >
-                  Use your sign-in email ({(user as any)?.email}) <span className="text-xs opacity-70">(unverified)</span>
+                  Use your sign-in email ({(user as any)?.email})
                 </button>
               )}
             </div>
