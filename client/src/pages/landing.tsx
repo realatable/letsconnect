@@ -66,7 +66,7 @@ export default function Landing() {
                 </div>
                 <div>
                   <h3 className="font-bold font-oswald text-base md:text-lg text-[#003A42]">Sync Anywhere</h3>
-                  <p className="text-xs md:text-sm text-[#003A42]/80 font-oswald">Access your contacts anytime, on any device</p>
+                  <p className="md:text-sm font-oswald text-[16px] text-[#4b5563]">Access your contacts anytime, on any device</p>
                 </div>
               </div>
             </div>
