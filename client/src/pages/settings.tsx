@@ -11,6 +11,7 @@ import { ArrowLeft, Save, Check, X, Lock, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useTrial } from "@/hooks/use-trial";
+import { useAuth } from "@/hooks/useAuth";
 import ProfileAvatar from "@/components/profile-avatar";
 import type { UserProfile } from "@/types/contact";
 import { setupInstallPromptHooks, triggerInstall, isInstalled, getPlatformInstructions } from "@/lib/install";
@@ -72,6 +73,7 @@ function OCRStatusDisplay() {
 export default function Settings() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { subscription, isPro, isTrialActive } = useTrial();
   const [showInstallButton, setShowInstallButton] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
@@ -172,10 +174,17 @@ export default function Settings() {
     if (hasHydratedRef.current && isDirty) return; // Don't overwrite user edits
     
     const normalizedProfile = normalizeData(profile);
+    
+    // Auto-populate email with sign-in email if profile email is empty
+    const authEmail = (user as any)?.claims?.email;
+    if (!normalizedProfile.email?.trim() && authEmail) {
+      normalizedProfile.email = authEmail;
+    }
+    
     setFormData(normalizedProfile);
     setInitialData(normalizedProfile);
     hasHydratedRef.current = true;
-  }, [profile, isDirty]);
+  }, [profile, isDirty, user]);
   
   
 
