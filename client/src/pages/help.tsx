@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, HelpCircle, Upload, Search, Mail, Settings, Home, ChevronDown, ChevronUp, Camera } from "lucide-react";
+import { ArrowLeft, HelpCircle, Search, Mail, Settings, Home, ChevronDown, ChevronUp, Camera } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -132,7 +132,6 @@ export default function Help() {
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [email, setEmail] = useState("");
-  const [screenshot, setScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeView, setActiveView] = useState<"support" | "faq">("faq");
   const [searchQuery, setSearchQuery] = useState("");
@@ -192,33 +191,6 @@ export default function Help() {
     }
   };
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast({
-          title: "File too large",
-          description: "Please choose an image smaller than 5MB",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
-        toast({
-          title: "Invalid file type",
-          description: "Please choose an image file",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      setScreenshot(file);
-    }
-  };
-
   const handleSubmit = async () => {
     if (!category || !description.trim()) {
       toast({
@@ -251,9 +223,7 @@ Category: ${category}
 Reply Email: ${userEmail}
 
 Description:
-${description}${screenshot ? `
-
-Screenshot: ${screenshot.name}` : ''}
+${description}
 
 Submitted at: ${new Date().toLocaleString()}`;
 
@@ -274,11 +244,6 @@ Submitted at: ${new Date().toLocaleString()}`;
       setCategory("");
       setDescription("");
       setEmail("");
-      setScreenshot(null);
-      
-      // Clear file input
-      const fileInput = document.getElementById('screenshot-input') as HTMLInputElement;
-      if (fileInput) fileInput.value = '';
 
     } catch (error) {
       console.error('Support request error:', error);
@@ -475,36 +440,6 @@ Submitted at: ${new Date().toLocaleString()}`;
                     placeholder="Please provide as much detail as possible about your issue or request..."
                     className="min-h-[120px] resize-none"
                   />
-                </div>
-
-                {/* Screenshot Upload */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    📷 Upload a screenshot (optional)
-                    <span className="block text-xs text-gray-500 font-normal mt-1">
-                      Note: You'll need to manually attach this file when your email opens
-                    </span>
-                  </label>
-                  <Button
-                    variant="outline"
-                    onClick={() => document.getElementById('screenshot-input')?.click()}
-                    className="w-full flex items-center gap-2"
-                  >
-                    <Upload className="h-4 w-4" />
-                    Choose File
-                  </Button>
-                  <input
-                    id="screenshot-input"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
-                  {screenshot && (
-                    <p className="text-sm text-gray-600 mt-2">
-                      Selected: {screenshot.name}
-                    </p>
-                  )}
                 </div>
 
                 {/* Email Field */}
