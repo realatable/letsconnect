@@ -7,6 +7,7 @@ import { useTrial } from "@/hooks/use-trial";
 import { useQuery } from "@tanstack/react-query";
 import CameraInterface from "@/components/camera-interface";
 import { processOCR, extractContactFields } from "@/lib/ocr";
+import { normalizeCardImage } from "@/lib/ocr-normalizer";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { OCRResult } from "@/types/contact";
 import { qrDataToContact } from "@/lib/qr-parser";
@@ -83,62 +84,63 @@ export default function Camera() {
     setIsProcessing(true);
 
     try {
-      // Check if we're in offline simulation mode using our offline simulator
-      const isSimulatingOffline = false; // DISABLED: Offline simulator completely disabled in production
+      // Get ROI bounds from the camera interface (stored in window global)
+      const roiBounds = (window as any).__lastCaptureROI;
       
-      // FORCE ONLINE MODE - navigator.onLine can be unreliable in production
-      const forceOnlineMode = true; // TEMPORARY: Force online processing to bypass navigator.onLine issues
+      // Convert base64 to blob for normalization
+      const base64Data = imageData.split(',')[1];
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'image/jpeg' });
       
-      // If online and not simulating offline, use full OCR processing  
-      // FORCE ONLINE: Always use OCR processing (bypass all offline logic)
-      if (true) {
-        console.log("Processing online with hybrid OCR");
-        const ocrResult = await processOCR(imageData);
-        
-        // Show feedback if Cloud Vision was used
-        if (ocrResult.fallbackUsed) {
-          toast({
-            title: "Enhanced OCR used",
-            description: `Improved accuracy with cloud processing (${ocrResult.method})`,
-            variant: "default"
-          });
-        }
-        
-        // Show meeting location dialog before saving
-        setPendingContact({
-          type: 'ocr',
-          data: ocrResult
-        });
-        setShowMeetingDialog(true);
-      } else {
-        // Offline mode: Store image for later processing with basic contact info
-        console.log("Processing in offline mode - storing image for later OCR");
-        
-        // Create a basic contact placeholder for offline scanning
-        const basicData = {
-          name: 'Business Card Contact',
-          title: 'Scanned Offline',
-          company: 'Will be extracted when online',
-          email: '',
-          phone: '',
-          address: '',
-          website: ''
-        };
-        
-        // Store offline and show meeting dialog
-        setPendingContact({
-          type: 'offline',
-          data: basicData,
-          imageData: imageData
-        });
-        setShowMeetingDialog(true);
-        
+      // Normalize the image with ROI bounds from camera
+      console.log('📸 Camera capture: Normalizing with ROI bounds', roiBounds);
+      const normalized = await normalizeCardImage(blob, roiBounds, 'camera');
+      
+      // Convert normalized blob back to base64 for OCR
+      const reader = new FileReader();
+      const normalizedImageData = await new Promise<string>((resolve) => {
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(normalized.blob);
+      });
+      
+      // Telemetry: Log OCR input details (no images, text only)
+      console.log('📊 OCR Telemetry (Camera):', {
+        source: 'camera',
+        normalizedSize: { width: normalized.width, height: normalized.height },
+        rotationApplied: normalized.rotationApplied
+      });
+      
+      console.log("Processing online with hybrid OCR (normalized image)");
+      const ocrResult = await processOCR(normalizedImageData);
+      
+      // Telemetry: Log OCR output details
+      console.log('📊 OCR Telemetry (Results):', {
+        chosenName: ocrResult.extractedData?.name || 'NOT FOUND',
+        avgConf: ocrResult.confidence,
+        method: ocrResult.method,
+        fallbackUsed: ocrResult.fallbackUsed
+      });
+      
+      // Show feedback if Cloud Vision was used
+      if (ocrResult.fallbackUsed) {
         toast({
-          title: "Card saved offline",
-          description: "Text extraction will happen automatically when you're back online",
+          title: "Enhanced OCR used",
+          description: `Improved accuracy with cloud processing (${ocrResult.method})`,
           variant: "default"
         });
       }
+      
+      // Show meeting location dialog before saving
+      setPendingContact({
+        type: 'ocr',
+        data: ocrResult
+      });
+      setShowMeetingDialog(true);
     } catch (error: any) {
       console.error("OCR processing failed:", error);
       
@@ -249,32 +251,53 @@ export default function Camera() {
     setIsProcessing(true);
     
     try {
-      // Convert file to data URL for processing - must happen BEFORE QR scan
+      console.log('📤 Upload: Normalizing uploaded file before OCR');
+      
+      // Normalize the uploaded file (no ROI bounds for uploads - use full image)
+      const normalized = await normalizeCardImage(file, undefined, 'upload');
+      
+      // Convert normalized blob to base64 for OCR
       const reader = new FileReader();
+      const normalizedImageData = await new Promise<string>((resolve, reject) => {
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(normalized.blob);
+      });
       
-      // Start reading the file immediately
-      reader.readAsDataURL(file);
+      // Telemetry: Log OCR input details (no images, text only)
+      console.log('📊 OCR Telemetry (Upload):', {
+        source: 'upload',
+        normalizedSize: { width: normalized.width, height: normalized.height },
+        rotationApplied: normalized.rotationApplied
+      });
       
-      reader.onload = async (e) => {
-        const imageData = e.target?.result as string;
-        
-        // Validate imageData before processing
-        if (!imageData || !imageData.startsWith('data:image/')) {
-          console.error('Invalid image data from file upload');
-          setIsProcessing(false);
-          toast({
-            title: "Upload failed",
-            description: "Unable to read the uploaded image. Please try a different file.",
-            variant: "destructive"
-          });
-          return;
-        }
-        
-        console.log('✅ Image file read successfully, processing with OCR');
-        
-        // Process uploaded image directly with OCR (no QR scanning for uploaded files)
-        handleCapture(imageData);
-      };
+      console.log('✅ Upload file normalized, processing with OCR');
+      const ocrResult = await processOCR(normalizedImageData);
+      
+      // Telemetry: Log OCR output details
+      console.log('📊 OCR Telemetry (Results):', {
+        chosenName: ocrResult.extractedData?.name || 'NOT FOUND',
+        avgConf: ocrResult.confidence,
+        method: ocrResult.method,
+        fallbackUsed: ocrResult.fallbackUsed
+      });
+      
+      // Show feedback if Cloud Vision was used
+      if (ocrResult.fallbackUsed) {
+        toast({
+          title: "Enhanced OCR used",
+          description: `Improved accuracy with cloud processing (${ocrResult.method})`,
+          variant: "default"
+        });
+      }
+      
+      // Show meeting location dialog before saving
+      setPendingContact({
+        type: 'ocr',
+        data: ocrResult
+      });
+      setShowMeetingDialog(true);
+      setIsProcessing(false);
       
     } catch (error) {
       console.error("File upload processing failed:", error);

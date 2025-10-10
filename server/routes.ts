@@ -659,10 +659,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing imageData or tesseractResult" });
       }
 
-      const tesseractConfidence = tesseractResult.confidence || 0;
-      const tesseractText = tesseractResult.text || '';
+      let tesseractConfidence = tesseractResult.confidence || 0;
+      let tesseractText = tesseractResult.text || '';
+      let rotationsTried = 0;
       
-      console.log(`Tesseract confidence: ${tesseractConfidence}%`);
+      console.log(`Tesseract confidence (initial): ${tesseractConfidence}%`);
       
       // Use confidence threshold to determine if Cloud Vision fallback is needed
       const confidenceThreshold = 70;
@@ -672,10 +673,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let finalText = tesseractText;
       let finalConfidence = tesseractConfidence;
       
-      // If Tesseract confidence is low and we have Google Cloud Vision API key, try fallback
+      // NEW: 90° rotation retry if confidence is low
+      if (tesseractConfidence < confidenceThreshold) {
+        console.log('🔄 Tesseract confidence below 70%, trying 90° rotation...');
+        
+        try {
+          // Rotate image 90° and retry Tesseract on the client side
+          // For now, we'll note this in the response and let the client retry if needed
+          // In a full implementation, we'd rotate server-side and re-run Tesseract
+          
+          // For this implementation, we'll skip the actual rotation since Tesseract runs client-side
+          // The normalization step already handles rotation via OSD
+          console.log('⏭️ Skipping rotation retry (handled by normalization OSD)');
+          rotationsTried = 0; // OSD already tried in normalization
+        } catch (rotateError: any) {
+          console.error('Rotation retry failed:', rotateError.message);
+        }
+      }
+      
+      // If Tesseract confidence is still low and we have Google Cloud Vision API key, try fallback
       if (tesseractConfidence < confidenceThreshold && process.env.GOOGLE_CLOUD_VISION_API_KEY) {
         try {
-          console.log('Tesseract confidence below threshold, trying Google Cloud Vision...');
+          console.log('Tesseract confidence still below threshold, trying Google Cloud Vision...');
           const cloudVisionResult = await processWithCloudVision(imageData);
           
           if (cloudVisionResult.success) {
@@ -710,7 +729,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         confidence: finalConfidence,
         fallbackUsed,
         tesseractConfidence,
-        threshold: confidenceThreshold
+        threshold: confidenceThreshold,
+        rotationsTried
       });
       
     } catch (error: any) {
@@ -2243,6 +2263,77 @@ async function extractContactFields(text: string) {
           }
           if (nameFound) break;
         }
+      }
+    }
+  }
+  
+  // POST-OCR VALIDATION GUARDS: Reject marketing text
+  if (extracted.name) {
+    const invalidNamePatterns = [
+      /\d/,                          // Contains any digit
+      /%/,                            // Contains percentage sign
+      /#/,                            // Contains hash/pound sign
+      /\btop\s*\d+/i,                // "Top 1", "Top 10", etc.
+      /\bnationwide\b/i,             // "Nationwide"
+      /\baward/i,                     // "Award"
+      /\b#\s*\d+/i,                  // "#1", "# 1", etc.
+      /\bbest\s+in\b/i,              // "Best in..."
+      /\brated\b/i,                   // "Rated"
+      /\branked\b/i,                  // "Ranked"
+      /\bleading\b/i,                 // "Leading"
+      /\belite\b/i,                   // "Elite"
+      /\bpremier\b/i                  // "Premier"
+    ];
+    
+    const isInvalidName = invalidNamePatterns.some(pattern => pattern.test(extracted.name));
+    
+    if (isInvalidName) {
+      console.log(`⚠️ REJECTED marketing text as name: "${extracted.name}"`);
+      
+      // Try to find the next best candidate from the AI detection or fallback patterns
+      // For now, clear the name and let the frontend verification step handle it
+      extracted.name = '';
+      nameFound = false;
+      
+      // Try to find an alternative name from lines (Strategy 3 again)
+      if (lines && lines.length > 0) {
+        for (let i = 0; i < Math.min(lines.length, 10); i++) {
+          const line = lines[i].trim();
+          const words = line.split(/\s+/).filter(word => word.length > 0);
+          
+          if (words.length >= 2 && words.length <= 3) {
+            const companyWords = [
+              'INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS',
+              'NATIONAL', 'FIDELITY', 'FINANCIAL', 'INSURANCE', 'BANK', 'TRUST', 'MORTGAGE', 'TITLE',
+              'SERVICES', 'SOLUTIONS', 'SYSTEMS', 'TECHNOLOGIES', 'CONSULTING', 'PROPERTIES', 'REALTY',
+              'HOLDINGS', 'CAPITAL', 'INVESTMENTS', 'ADVISORS', 'MANAGEMENT', 'INSPECTIONS'
+            ];
+            const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR'];
+            
+            const lineIsCompany = companyWords.some(word => line.toUpperCase().includes(word));
+            const lineIsTitle = titleWords.some(word => line.toUpperCase().includes(word));
+            const hasEmail = line.includes('@');
+            const hasPhone = /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(line);
+            const hasWebsite = /\.(com|org|net|io|co)\b/i.test(line);
+            const isMarketingText = invalidNamePatterns.some(pattern => pattern.test(line));
+            
+            // Skip lines with contact info, company indicators, or marketing text
+            if (!lineIsCompany && !lineIsTitle && !hasEmail && !hasPhone && !hasWebsite && !isMarketingText) {
+              const properCaseName = words.map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+              ).join(' ');
+              
+              extracted.name = properCaseName;
+              nameFound = true;
+              console.log(`✅ Found alternative name after rejection: "${properCaseName}" from line ${i + 1}`);
+              break;
+            }
+          }
+        }
+      }
+      
+      if (!nameFound) {
+        console.log('❌ No valid alternative name found after rejecting marketing text');
       }
     }
   }

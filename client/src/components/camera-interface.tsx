@@ -224,7 +224,7 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
     }
   };
 
-  const capturePhoto = () => {
+  const capturePhoto = async () => {
     // If no video stream is available, trigger upload instead
     if (!videoRef.current?.srcObject || !canvasRef.current) {
       console.log("No video stream available, triggering upload instead");
@@ -269,8 +269,51 @@ export default function CameraInterface({ onCapture, onQRDetected, onUpload }: C
     // Draw video frame to canvas
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
+    // Calculate ROI bounds from the teal viewfinder frame
+    // The frame is w-64 (256px) x 160px centered on screen
+    // We need to map these screen coordinates to canvas coordinates
+    const videoElement = videoRef.current;
+    const videoRect = videoElement.getBoundingClientRect();
+    
+    // Frame dimensions in screen pixels (w-64 = 16rem = 256px, height = 160px)
+    const frameWidthPx = 256;
+    const frameHeightPx = 160;
+    
+    // Calculate scale factors
+    const scaleX = canvas.width / videoRect.width;
+    const scaleY = canvas.height / videoRect.height;
+    
+    // Center of video in screen coordinates
+    const centerX = videoRect.width / 2;
+    const centerY = videoRect.height / 2;
+    
+    // ROI bounds in screen coordinates
+    const roiScreenX = centerX - (frameWidthPx / 2);
+    const roiScreenY = centerY - (frameHeightPx / 2);
+    
+    // Convert to canvas coordinates
+    const roiBounds = {
+      x: Math.max(0, roiScreenX * scaleX),
+      y: Math.max(0, roiScreenY * scaleY),
+      width: Math.min(frameWidthPx * scaleX, canvas.width),
+      height: Math.min(frameHeightPx * scaleY, canvas.height)
+    };
+    
+    console.log('📐 ROI bounds calculated:', roiBounds);
+    
     // Convert to base64 image data
     const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    
+    // Pass both image data and ROI bounds to camera.tsx via a data attribute
+    // We'll modify onCapture to accept ROI bounds
+    const captureData = {
+      imageData,
+      roiBounds
+    };
+    
+    // Store ROI in a way that camera.tsx can access it
+    (window as any).__lastCaptureROI = roiBounds;
+    
     onCapture(imageData);
   };
 
