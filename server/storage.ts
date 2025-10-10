@@ -26,6 +26,10 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, ilike, and, or, sql, sum } from "drizzle-orm";
+import Stripe from "stripe";
+import { getCreditPack } from "./credit-packs";
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export interface IStorage {
   // Users - Reference: blueprint:javascript_log_in_with_replit
@@ -59,10 +63,12 @@ export interface IStorage {
   ledgerEventExists(stripeEventId: string): Promise<boolean>; // Check if Stripe event already processed
   hasAnyLedgerEntries(userId: string): Promise<boolean>; // Check if user has any ledger entries (for new user detection)
   ensureStripeCustomerForUser(userId: string): Promise<string>; // Get or create Stripe customer ID
+  maybeAutoReload(userId: string, currentBalance: number): Promise<void>; // Check and trigger auto-reload if needed (ledger-based)
   
   // Billing Settings - auto-reload preferences
   getBillingSettings(userId: string): Promise<UsersBillingSettings | undefined>;
   upsertBillingSettings(settings: InsertUsersBillingSettings): Promise<UsersBillingSettings>;
+  clearPendingAutoReload(userId: string): Promise<void>; // Clear pending auto-reload flag after successful webhook processing
   
   // Email Templates
   getEmailTemplates(userId: string): Promise<EmailTemplate[]>;
@@ -278,37 +284,37 @@ export class DatabaseStorage implements IStorage {
 
 
   async checkAutoReload(userId: string): Promise<boolean> {
+    // DEPRECATED: Old subscription-based auto-reload check
+    // This is kept for backward compatibility but should not be used
+    // Use maybeAutoReload() instead which uses the new ledger system
     const subscription = await this.getSubscription(userId);
     if (!subscription || !subscription.autoReloadEnabled) {
       return false;
     }
 
-    // Get current credit balance including purchased credits
     const freeTrialCredits = 10;
     const purchasedCredits = subscription.purchasedCredits || 0;
     const totalCredits = freeTrialCredits + purchasedCredits;
     const usedCredits = subscription.scanCount || 0;
     const remainingCredits = Math.max(0, totalCredits - usedCredits);
 
-    // Check if we should trigger auto-reload
     return remainingCredits <= (subscription.autoReloadThreshold || 5);
   }
 
   async triggerAutoReload(userId: string): Promise<boolean> {
+    // DEPRECATED: Old subscription-based auto-reload trigger
+    // This is kept for backward compatibility but should not be used
+    // Use maybeAutoReload() instead which uses the new ledger system
     const subscription = await this.getSubscription(userId);
     if (!subscription || !subscription.autoReloadEnabled) {
       return false;
     }
 
     try {
-      // In real implementation, this would trigger Stripe payment
-      // For demo purposes, we'll simulate adding credits
       console.log(`Auto-reload triggered: Adding ${subscription.autoReloadAmount} credits for $${subscription.autoReloadPrice! / 100}`);
       
-      // Add the purchased credits to the existing purchased credits
       const newPurchasedCredits = (subscription.purchasedCredits || 0) + (subscription.autoReloadAmount || 250);
       
-      // Update subscription with auto-reload timestamp and new purchased credits
       await this.updateSubscription(userId, {
         lastAutoReload: new Date(),
         purchasedCredits: newPurchasedCredits
@@ -417,6 +423,133 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return result;
+  }
+
+  async maybeAutoReload(userId: string, currentBalance: number): Promise<void> {
+    try {
+      // Get billing settings
+      const billingSettings = await this.getBillingSettings(userId);
+      
+      // Check if auto-reload is enabled and balance is below threshold
+      if (!billingSettings || !billingSettings.autoReloadEnabled) {
+        console.log(`⚡ Auto-reload disabled for user ${userId}`);
+        return;
+      }
+
+      if (currentBalance > billingSettings.autoReloadThreshold) {
+        console.log(`⚡ Balance ${currentBalance} above threshold ${billingSettings.autoReloadThreshold}, no auto-reload needed`);
+        return;
+      }
+
+      // Get the pack details
+      const packId = billingSettings.defaultPackPriceId;
+      if (!packId) {
+        console.error(`❌ No pack ID configured for auto-reload for user ${userId}`);
+        return;
+      }
+      
+      const pack = getCreditPack(packId);
+      if (!pack) {
+        console.error(`❌ Invalid pack ID for auto-reload: ${packId}`);
+        return;
+      }
+
+      // Get subscription to check for Stripe customer ID
+      const subscription = await this.getSubscription(userId);
+      if (!subscription?.stripeCustomerId) {
+        console.error(`❌ No Stripe customer ID found for user ${userId}`);
+        return;
+      }
+
+      if (!subscription.hasPaymentMethod) {
+        console.error(`❌ No payment method saved for user ${userId}`);
+        return;
+      }
+
+      // ATOMIC IDEMPOTENCY CHECK: Prevent duplicate auto-reload charges
+      // Atomically set pending timestamp ONLY if no pending reload exists or it's older than 5 minutes
+      const FIVE_MINUTES_AGO = new Date(Date.now() - 5 * 60 * 1000);
+      
+      const updateResult = await db
+        .update(usersBillingSettings)
+        .set({ pendingAutoReloadAt: new Date() })
+        .where(
+          and(
+            eq(usersBillingSettings.userId, userId),
+            or(
+              sql`${usersBillingSettings.pendingAutoReloadAt} IS NULL`,
+              sql`${usersBillingSettings.pendingAutoReloadAt} < ${FIVE_MINUTES_AGO}`
+            )
+          )
+        )
+        .returning();
+
+      // If update failed (0 rows affected), another request already set the pending flag
+      if (!updateResult || updateResult.length === 0) {
+        console.log(`⚡ Auto-reload already pending for user ${userId}, skipping duplicate (atomic check)`);
+        return;
+      }
+
+      console.log(`⚡ Auto-reload triggered for user ${userId}: ${pack.name} (${pack.amount} credits) for $${pack.autoReloadPrice / 100}`);
+
+      // Get the customer's default payment method
+      const customer = await stripe.customers.retrieve(subscription.stripeCustomerId);
+      
+      if (customer.deleted) {
+        console.error(`❌ Stripe customer ${subscription.stripeCustomerId} was deleted`);
+        return;
+      }
+
+      const defaultPaymentMethodId = customer.invoice_settings?.default_payment_method;
+      
+      if (!defaultPaymentMethodId) {
+        console.error(`❌ No default payment method found for customer ${subscription.stripeCustomerId}`);
+        return;
+      }
+
+      // Create a PaymentIntent with off_session payment
+      // The metadata will help the webhook identify this as an auto-reload purchase
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: pack.autoReloadPrice,
+        currency: 'usd',
+        customer: subscription.stripeCustomerId,
+        payment_method: defaultPaymentMethodId as string,
+        off_session: true,
+        confirm: true,
+        metadata: {
+          userId,
+          packId: pack.id,
+          autoReload: 'true', // Must match webhook handler expectation
+          credits: pack.amount.toString()
+        }
+      });
+
+      console.log(`✅ Auto-reload payment initiated: ${paymentIntent.id}`);
+      
+    } catch (error: any) {
+      // Handle payment failures gracefully
+      // Clear pending flag so user isn't locked out
+      await this.clearPendingAutoReload(userId);
+      
+      if (error.type === 'StripeCardError') {
+        console.error(`❌ Auto-reload payment failed for user ${userId}: ${error.message}`);
+        // TODO: Notify user that auto-reload failed (email/notification)
+      } else {
+        console.error(`❌ Auto-reload error for user ${userId}:`, error);
+      }
+    }
+  }
+
+  async clearPendingAutoReload(userId: string): Promise<void> {
+    const settings = await this.getBillingSettings(userId);
+    if (!settings) return;
+
+    await db
+      .update(usersBillingSettings)
+      .set({ pendingAutoReloadAt: null })
+      .where(eq(usersBillingSettings.userId, userId));
+    
+    console.log(`✅ Cleared pending auto-reload flag for user ${userId}`);
   }
 
   async getAdminStats() {

@@ -278,6 +278,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (isAutoReload) {
               updateData.autoReloadEnabled = true;
               updateData.lastAutoReload = new Date();
+              
+              // Clear the pending auto-reload flag to allow future auto-reloads
+              await storage.clearPendingAutoReload(userId);
             }
             
             await storage.updateSubscription(userId, updateData);
@@ -898,8 +901,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newBalance = await storage.getBalance(userId);
       console.log(`💳 Credit deducted. New balance: ${newBalance}`);
       
-      // TODO: Implement auto-reload check with new ledger system
-      // (Will be implemented in next task)
+      // Check and trigger auto-reload if needed
+      await storage.maybeAutoReload(userId, newBalance);
       
       res.json(contact);
     } catch (error) {
@@ -1460,21 +1463,23 @@ Submitted at: ${new Date().toISOString()}
       }
       
       const userId = req.user.claims.sub;
-      const { autoReloadEnabled, threshold, defaultPackId } = req.body;
+      // Frontend sends: enabled, threshold, packId
+      const { enabled, threshold, packId } = req.body;
       
       // Validate the pack ID if auto-reload is being enabled
-      if (autoReloadEnabled && defaultPackId) {
-        const pack = getCreditPack(defaultPackId);
+      if (enabled && packId) {
+        const pack = getCreditPack(packId);
         if (!pack) {
           return res.status(400).json({ error: "Invalid pack ID" });
         }
       }
       
+      // Map frontend request to database columns
       await storage.upsertBillingSettings({
         userId,
-        autoReloadEnabled: !!autoReloadEnabled,
+        autoReloadEnabled: !!enabled,
         autoReloadThreshold: Math.max(0, Number(threshold ?? 5)),
-        defaultPackPriceId: autoReloadEnabled ? defaultPackId : null,
+        defaultPackPriceId: enabled ? packId : null,
       });
       
       res.json({ ok: true });
@@ -1495,15 +1500,20 @@ Submitted at: ${new Date().toISOString()}
       const settings = await storage.getBillingSettings(userId);
       
       if (!settings) {
-        // Return default settings if none exist
+        // Return default settings if none exist (mapped to frontend interface)
         return res.json({
-          autoReloadEnabled: false,
-          autoReloadThreshold: 5,
-          defaultPackPriceId: null
+          enabled: false,
+          threshold: 5,
+          packId: 'growth'
         });
       }
       
-      res.json(settings);
+      // Map database columns to frontend interface
+      res.json({
+        enabled: settings.autoReloadEnabled,
+        threshold: settings.autoReloadThreshold,
+        packId: settings.defaultPackPriceId || 'growth'
+      });
     } catch (error: any) {
       console.error('Billing settings fetch error:', error);
       res.status(500).json({ error: "Failed to fetch billing settings" });

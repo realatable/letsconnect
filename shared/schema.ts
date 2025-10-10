@@ -132,6 +132,7 @@ export const usersBillingSettings = pgTable("users_billing_settings", {
   autoReloadEnabled: boolean("auto_reload_enabled").notNull().default(false),
   autoReloadThreshold: integer("auto_reload_threshold").notNull().default(5), // Trigger when balance <= this
   defaultPackPriceId: text("default_pack_price_id"), // Stripe price ID (e.g., 'price_micro', 'price_growth')
+  pendingAutoReloadAt: timestamp("pending_auto_reload_at"), // Timestamp of last auto-reload attempt for idempotency
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
