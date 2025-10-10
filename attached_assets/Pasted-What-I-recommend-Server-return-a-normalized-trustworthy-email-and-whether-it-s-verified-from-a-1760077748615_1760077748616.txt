@@ -1,0 +1,94 @@
+What I recommend
+
+Server: return a normalized, trustworthy email (and whether it’s verified) from /api/whoami.
+
+email: string | null
+
+emailVerified: boolean (true if provider marks it verified)
+
+UI pattern (low-friction, safe):
+
+If the profile email field is empty and whoami.email exists:
+
+Show a small inline chip/button under the field:
+“Use your sign-in email (you@domain.com
+)”
+
+On click → fill the field.
+
+If emailVerified === false (e.g., GitHub sometimes), show the chip but with subtle copy:
+“Use sign-in email (unverified)”.
+
+Never overwrite a value the user already typed (no silent auto-fill once the field is dirty).
+
+Only auto-fill automatically when:
+
+field is empty and
+
+whoami.email exists and
+
+emailVerified === true.
+Otherwise, show the “Use my sign-in email” chip.
+
+Copy-paste for your Agent
+
+Server — extend /api/whoami:
+
+app.get('/api/whoami', identityResolver, async (req, res) => {
+  const u = req.user; // loaded from DB
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    userId: u.id,
+    provider: 'replit',
+    plan: u.plan,
+    status: u.status,
+    email: u.email ?? null,
+    emailVerified: u.email_verified === true, // add column if helpful; otherwise infer from provider
+  });
+});
+
+
+Client — Settings field behavior:
+
+const { data: whoami } = useQuery({
+  queryKey: ['whoami'],
+  queryFn: () => fetch('/api/whoami', { cache: 'no-store' }).then(r=>r.json())
+});
+
+const [dirty, setDirty] = useState(false);
+const emailVal = watch('email');
+
+// Auto-fill only when safe
+useEffect(() => {
+  if (!dirty && !emailVal && whoami?.email && whoami?.emailVerified) {
+    setValue('email', whoami.email);
+  }
+}, [dirty, emailVal, whoami?.email, whoami?.emailVerified]);
+
+// Suggestion chip shown if we have an email but didn’t auto-fill
+const showSuggest = !dirty && !emailVal && whoami?.email && !whoami?.emailVerified;
+
+return (
+  <Field
+    label="Email Address"
+    value={emailVal}
+    onChange={(v)=>{ setValue('email', v); if (!dirty) setDirty(true); }}
+    helper={
+      (!emailVal && whoami?.email) ? (
+        <Suggestion>
+          <button type="button" onClick={() => setValue('email', whoami.email)}>
+            Use your sign-in email {whoami.emailVerified ? '' : '(unverified)'}
+          </button>
+        </Suggestion>
+      ) : null
+    }
+  />
+);
+
+Why this works
+
+Streamlines when we have a solid email (Google, most providers) → 0 extra steps.
+
+Respects edge cases (GitHub private email, missing scopes) → user can opt-in with one tap.
+
+No surprises: never overwrites typed input.
