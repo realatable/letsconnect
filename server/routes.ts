@@ -2180,8 +2180,8 @@ async function extractContactFields(text: string) {
         const companyWords = [
           'INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS',
           'NATIONAL', 'FIDELITY', 'FINANCIAL', 'INSURANCE', 'BANK', 'TRUST', 'MORTGAGE', 'TITLE',
-          'SERVICES', 'SOLUTIONS', 'SYSTEMS', 'TECHNOLOGIES', 'CONSULTING', 'PROPERTIES', 'REALTY',
-          'HOLDINGS', 'CAPITAL', 'INVESTMENTS', 'ADVISORS', 'MANAGEMENT', 'INSPECTIONS'
+          'SERVICES', 'SOLUTIONS', 'SYSTEMS', 'TECHNOLOGIES', 'CONSULTING', 'PROPERTIES', 'REALTY', 'ESTATES',
+          'HOLDINGS', 'CAPITAL', 'INVESTMENTS', 'ADVISORS', 'MANAGEMENT', 'INSPECTIONS', 'HOMES', 'PENINSULA'
         ];
         const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR', 'SALESPERSON', 'INSPECTOR', 'AGENT', 'BROKER', 'SPECIALIST', 'CONSULTANT'];
         
@@ -2296,37 +2296,66 @@ async function extractContactFields(text: string) {
       nameFound = false;
       
       // Try to find an alternative name from lines (Strategy 3 again)
+      // PRIORITY: Look for proper FirstName LastName patterns first
       if (lines && lines.length > 0) {
-        for (let i = 0; i < Math.min(lines.length, 10); i++) {
+        const companyWords = [
+          'INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS',
+          'NATIONAL', 'FIDELITY', 'FINANCIAL', 'INSURANCE', 'BANK', 'TRUST', 'MORTGAGE', 'TITLE',
+          'SERVICES', 'SOLUTIONS', 'SYSTEMS', 'TECHNOLOGIES', 'CONSULTING', 'PROPERTIES', 'REALTY', 'ESTATES',
+          'HOLDINGS', 'CAPITAL', 'INVESTMENTS', 'ADVISORS', 'MANAGEMENT', 'INSPECTIONS', 'HOMES', 'PENINSULA'
+        ];
+        const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR'];
+        
+        // FIRST PASS: Look for FirstName LastName pattern (Title Case or proper capitalization)
+        for (let i = 0; i < Math.min(lines.length, 15); i++) {
           const line = lines[i].trim();
-          const words = line.split(/\s+/).filter(word => word.length > 0);
           
-          if (words.length >= 2 && words.length <= 3) {
-            const companyWords = [
-              'INC', 'LLC', 'CORP', 'LTD', 'CO', 'COMPANY', 'CORPORATION', 'GROUP', 'ASSOCIATES', 'PARTNERS',
-              'NATIONAL', 'FIDELITY', 'FINANCIAL', 'INSURANCE', 'BANK', 'TRUST', 'MORTGAGE', 'TITLE',
-              'SERVICES', 'SOLUTIONS', 'SYSTEMS', 'TECHNOLOGIES', 'CONSULTING', 'PROPERTIES', 'REALTY',
-              'HOLDINGS', 'CAPITAL', 'INVESTMENTS', 'ADVISORS', 'MANAGEMENT', 'INSPECTIONS'
-            ];
-            const titleWords = ['MANAGER', 'DIRECTOR', 'PRESIDENT', 'CEO', 'VP', 'VICE', 'SENIOR', 'JUNIOR'];
+          // Match "FirstName LastName" pattern (capital letter followed by lowercase)
+          const namePattern = /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/;
+          const nameMatch = line.match(namePattern);
+          
+          if (nameMatch) {
+            const potentialName = `${nameMatch[1]} ${nameMatch[2]}`;
+            const lineIsCompany = companyWords.some(word => potentialName.toUpperCase().includes(word));
+            const lineIsTitle = titleWords.some(word => potentialName.toUpperCase().includes(word));
+            const hasEmail = potentialName.includes('@');
+            const hasWebsite = /\.(com|org|net|io|co)\b/i.test(potentialName);
+            const isMarketingText = invalidNamePatterns.some(pattern => pattern.test(potentialName));
             
-            const lineIsCompany = companyWords.some(word => line.toUpperCase().includes(word));
-            const lineIsTitle = titleWords.some(word => line.toUpperCase().includes(word));
-            const hasEmail = line.includes('@');
-            const hasPhone = /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(line);
-            const hasWebsite = /\.(com|org|net|io|co)\b/i.test(line);
-            const isMarketingText = invalidNamePatterns.some(pattern => pattern.test(line));
-            
-            // Skip lines with contact info, company indicators, or marketing text
-            if (!lineIsCompany && !lineIsTitle && !hasEmail && !hasPhone && !hasWebsite && !isMarketingText) {
-              const properCaseName = words.map(word => 
-                word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-              ).join(' ');
-              
-              extracted.name = properCaseName;
+            if (!lineIsCompany && !lineIsTitle && !hasEmail && !hasWebsite && !isMarketingText) {
+              extracted.name = potentialName;
               nameFound = true;
-              console.log(`✅ Found alternative name after rejection: "${properCaseName}" from line ${i + 1}`);
+              console.log(`✅ Found alternative name after rejection: "${potentialName}" from line ${i + 1} (FirstName LastName pattern)`);
               break;
+            }
+          }
+        }
+        
+        // SECOND PASS: If no FirstName LastName found, fall back to 2-3 word check
+        if (!nameFound) {
+          for (let i = 0; i < Math.min(lines.length, 10); i++) {
+            const line = lines[i].trim();
+            const words = line.split(/\s+/).filter(word => word.length > 0);
+            
+            if (words.length >= 2 && words.length <= 3) {
+              const lineIsCompany = companyWords.some(word => line.toUpperCase().includes(word));
+              const lineIsTitle = titleWords.some(word => line.toUpperCase().includes(word));
+              const hasEmail = line.includes('@');
+              const hasPhone = /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(line);
+              const hasWebsite = /\.(com|org|net|io|co)\b/i.test(line);
+              const isMarketingText = invalidNamePatterns.some(pattern => pattern.test(line));
+              
+              // Skip lines with contact info, company indicators, or marketing text
+              if (!lineIsCompany && !lineIsTitle && !hasEmail && !hasPhone && !hasWebsite && !isMarketingText) {
+                const properCaseName = words.map(word => 
+                  word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+                ).join(' ');
+                
+                extracted.name = properCaseName;
+                nameFound = true;
+                console.log(`✅ Found alternative name after rejection: "${properCaseName}" from line ${i + 1} (fallback)`);
+                break;
+              }
             }
           }
         }
