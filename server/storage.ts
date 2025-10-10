@@ -5,6 +5,8 @@ import {
   subscriptions,
   emailTemplates,
   webhookEvents,
+  creditsLedger,
+  usersBillingSettings,
   type User, 
   type UpsertUser,
   type UserProfile,
@@ -16,10 +18,14 @@ import {
   type EmailTemplate,
   type InsertEmailTemplate,
   type WebhookEvent,
-  type InsertWebhookEvent
+  type InsertWebhookEvent,
+  type CreditsLedger,
+  type InsertCreditsLedger,
+  type UsersBillingSettings,
+  type InsertUsersBillingSettings
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, ilike, and, or } from "drizzle-orm";
+import { eq, desc, ilike, and, or, sql, sum } from "drizzle-orm";
 
 export interface IStorage {
   // Users - Reference: blueprint:javascript_log_in_with_replit
@@ -46,6 +52,17 @@ export interface IStorage {
   incrementExportCount(userId: string): Promise<void>;
   checkAutoReload(userId: string): Promise<boolean>; // Check if auto-reload should trigger
   triggerAutoReload(userId: string): Promise<boolean>; // Execute auto-reload purchase
+  
+  // Credits Ledger - new ledger-based credit system
+  getBalance(userId: string): Promise<number>; // Get current credit balance from ledger
+  insertLedger(entry: InsertCreditsLedger): Promise<CreditsLedger>; // Add entry to ledger
+  ledgerEventExists(stripeEventId: string): Promise<boolean>; // Check if Stripe event already processed
+  hasAnyLedgerEntries(userId: string): Promise<boolean>; // Check if user has any ledger entries (for new user detection)
+  ensureStripeCustomerForUser(userId: string): Promise<string>; // Get or create Stripe customer ID
+  
+  // Billing Settings - auto-reload preferences
+  getBillingSettings(userId: string): Promise<UsersBillingSettings | undefined>;
+  upsertBillingSettings(settings: InsertUsersBillingSettings): Promise<UsersBillingSettings>;
   
   // Email Templates
   getEmailTemplates(userId: string): Promise<EmailTemplate[]>;
@@ -326,6 +343,80 @@ export class DatabaseStorage implements IStorage {
         processingError: error || null
       })
       .where(eq(webhookEvents.eventId, eventId));
+  }
+
+  // Credits Ledger implementations
+  async getBalance(userId: string): Promise<number> {
+    const result = await db
+      .select({ total: sql<number>`COALESCE(SUM(${creditsLedger.delta}), 0)` })
+      .from(creditsLedger)
+      .where(eq(creditsLedger.userId, userId));
+    
+    return result[0]?.total ?? 0;
+  }
+
+  async insertLedger(entry: InsertCreditsLedger): Promise<CreditsLedger> {
+    const [newEntry] = await db
+      .insert(creditsLedger)
+      .values(entry)
+      .returning();
+    return newEntry;
+  }
+
+  async ledgerEventExists(stripeEventId: string): Promise<boolean> {
+    const [entry] = await db
+      .select()
+      .from(creditsLedger)
+      .where(eq(creditsLedger.stripeEventId, stripeEventId))
+      .limit(1);
+    return !!entry;
+  }
+
+  async hasAnyLedgerEntries(userId: string): Promise<boolean> {
+    const [entry] = await db
+      .select()
+      .from(creditsLedger)
+      .where(eq(creditsLedger.userId, userId))
+      .limit(1);
+    return !!entry;
+  }
+
+  async ensureStripeCustomerForUser(userId: string): Promise<string> {
+    const subscription = await this.getSubscription(userId);
+    
+    // If customer ID already exists, return it
+    if (subscription?.stripeCustomerId) {
+      return subscription.stripeCustomerId;
+    }
+    
+    // This will be set later by the Stripe checkout/webhook
+    // For now, return empty string and let the calling code create the customer
+    return '';
+  }
+
+  // Billing Settings implementations
+  async getBillingSettings(userId: string): Promise<UsersBillingSettings | undefined> {
+    const [settings] = await db
+      .select()
+      .from(usersBillingSettings)
+      .where(eq(usersBillingSettings.userId, userId))
+      .limit(1);
+    return settings || undefined;
+  }
+
+  async upsertBillingSettings(settings: InsertUsersBillingSettings): Promise<UsersBillingSettings> {
+    const [result] = await db
+      .insert(usersBillingSettings)
+      .values({ ...settings, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: usersBillingSettings.userId,
+        set: {
+          ...settings,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return result;
   }
 
   async getAdminStats() {

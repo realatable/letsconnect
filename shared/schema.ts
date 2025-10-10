@@ -116,6 +116,25 @@ export const webhookEvents = pgTable("webhook_events", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Credits ledger: append-only audit trail for all credit movements
+export const creditsLedger = pgTable("credits_ledger", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  delta: integer("delta").notNull(), // +add (purchase, free trial) / -spend (scan)
+  reason: text("reason").notNull(), // 'free_trial', 'pack:micro', 'pack:growth', 'scan', 'autoreload:growth', 'refund'
+  stripeEventId: text("stripe_event_id").unique(), // For webhook idempotency - prevents double-processing
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Per-user auto-reload settings
+export const usersBillingSettings = pgTable("users_billing_settings", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  autoReloadEnabled: boolean("auto_reload_enabled").notNull().default(false),
+  autoReloadThreshold: integer("auto_reload_threshold").notNull().default(5), // Trigger when balance <= this
+  defaultPackPriceId: text("default_pack_price_id"), // Stripe price ID (e.g., 'price_micro', 'price_growth')
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod schemas for Replit Auth users
 export const upsertUserSchema = z.object({
   id: z.string(),
@@ -166,6 +185,15 @@ export const insertWebhookEventSchema = createInsertSchema(webhookEvents).omit({
   createdAt: true,
 });
 
+export const insertCreditsLedgerSchema = createInsertSchema(creditsLedger).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUsersBillingSettingsSchema = createInsertSchema(usersBillingSettings).omit({
+  updatedAt: true,
+});
+
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
@@ -178,3 +206,7 @@ export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type InsertWebhookEvent = z.infer<typeof insertWebhookEventSchema>;
 export type WebhookEvent = typeof webhookEvents.$inferSelect;
+export type InsertCreditsLedger = z.infer<typeof insertCreditsLedgerSchema>;
+export type CreditsLedger = typeof creditsLedger.$inferSelect;
+export type InsertUsersBillingSettings = z.infer<typeof insertUsersBillingSettingsSchema>;
+export type UsersBillingSettings = typeof usersBillingSettings.$inferSelect;

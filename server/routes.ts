@@ -106,18 +106,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (event.type === 'payment_intent.succeeded') {
         const paymentIntentFromWebhook = event.data.object;
         
-        // SECURITY: Idempotency protection - check if already processed
-        const eventId = `payment_intent_${paymentIntentFromWebhook.id}`;
-        const alreadyProcessed = await storage.isWebhookProcessed(eventId);
+        // SECURITY: Ledger-based idempotency - check if already processed
+        const eventId = paymentIntentFromWebhook.id;
+        const alreadyProcessedInLedger = await storage.ledgerEventExists(eventId);
+        
+        if (alreadyProcessedInLedger) {
+          console.log(`⚠️ Webhook already processed in ledger: ${eventId}`);
+          return res.json({ received: true, message: 'Already processed in ledger' });
+        }
+        
+        // Also check old webhook events table for backward compatibility
+        const oldEventId = `payment_intent_${paymentIntentFromWebhook.id}`;
+        const alreadyProcessed = await storage.isWebhookProcessed(oldEventId);
         
         if (alreadyProcessed) {
-          console.log(`⚠️ Webhook already processed: ${eventId}`);
+          console.log(`⚠️ Webhook already processed (old system): ${oldEventId}`);
           return res.json({ received: true, message: 'Already processed' });
         }
         
-        // Record webhook event for idempotency
+        // Record webhook event for backward compatibility tracking
         await storage.recordWebhookEvent({
-          eventId,
+          eventId: oldEventId,
           eventType: event.type,
           paymentIntentId: paymentIntentFromWebhook.id,
           processed: false,
@@ -238,17 +247,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
           
-          // All validations passed - add credits to user's account
+          // All validations passed - add credits to ledger
+          
+          // Add credits to the ledger (NEW SYSTEM - source of truth)
+          await storage.insertLedger({
+            userId,
+            delta: expectedCredits,
+            reason: `pack:${packId}`,
+            stripeEventId: eventId  // For idempotency
+          });
+          
+          console.log(`✅ NEW LEDGER: Added ${expectedCredits} credits to user ${userId} (${pack.name})`);
+          
+          // Update subscription metadata (for tracking, not credits)
           const subscription = await storage.getSubscription(userId);
           if (subscription) {
-            const newCredits = (subscription.purchasedCredits || 0) + expectedCredits;
-            
-            // Prepare subscription update
             const updateData: any = {
-              purchasedCredits: newCredits,
               purchaseDate: new Date(),
               hasPaymentMethod: true,
-              autoReloadEnabled: isAutoReload || subscription.autoReloadEnabled
             };
             
             // Special handling for Enterprise Pack purchase
@@ -258,18 +274,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.log(`🎯 Enterprise Pack purchased - enabling admin features for user ${userId}`);
             }
             
+            // Update auto-reload settings if this was an auto-reload purchase
+            if (isAutoReload) {
+              updateData.autoReloadEnabled = true;
+              updateData.lastAutoReload = new Date();
+            }
+            
             await storage.updateSubscription(userId, updateData);
-            
-            console.log(`✅ Secure payment processed: Added ${expectedCredits} credits to user ${userId} (${pack.name})`);
-            
-            // Mark webhook as successfully processed
-            await storage.markWebhookProcessed(eventId);
           } else {
-            const errorMsg = `No subscription found for user ${userId}`;
-            console.error('❌', errorMsg);
-            await storage.markWebhookProcessed(eventId, errorMsg);
-            return res.status(400).json({ error: 'User subscription not found' });
+            console.log(`⚠️ No subscription record for user ${userId}, credits still added to ledger`);
           }
+          
+          console.log(`✅ Secure payment processed: Added ${expectedCredits} credits to user ${userId} (${pack.name})`);
+          
+          // Mark webhook as successfully processed (old system)
+          await storage.markWebhookProcessed(oldEventId);
           
         } catch (processingError: any) {
           console.error('❌ Webhook processing error:', processingError);
@@ -840,25 +859,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const contactData = insertContactSchema.parse(req.body);
       
-      // Check if subscription enforcement is enabled
-      const enforceSubscription = process.env.ENFORCE_SUBSCRIPTION === 'true';
+      // NEW LEDGER SYSTEM: Check balance from ledger (always enforced)
+      const balance = await storage.getBalance(userId);
       
-      if (enforceSubscription) {
-        // Only enforce subscription checks when explicitly enabled
-        const subscription = await storage.getSubscription(userId);
-        if (!subscription) {
-          return res.status(403).json({ error: "Subscription not found." });
-        }
-        
-        // Calculate remaining credits (free trial: 10, purchased credits from purchasedCredits field)
-        const freeTrialCredits = 10;
-        const totalCredits = freeTrialCredits + (subscription.purchasedCredits || 0);
-        const remainingCredits = totalCredits - (subscription.scanCount || 0);
-        
-        if (remainingCredits <= 0) {
-          return res.status(403).json({ error: "No credits remaining. Purchase more credits to continue scanning." });
-        }
+      if (balance <= 0) {
+        console.log(`❌ User ${userId} has insufficient credits: balance=${balance}`);
+        return res.status(402).json({ 
+          error: "no_credits", 
+          message: "You're out of credits! Purchase more to continue scanning.",
+          action: "offer_purchase" 
+        });
       }
+      
+      console.log(`✅ User ${userId} has sufficient credits: balance=${balance}`);
       
       const contactWithUserId = { ...contactData, userId };
       if (process.env.NODE_ENV === 'development') {
@@ -872,16 +885,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Contact created successfully");
       }
       
+      // Increment scan count (for backward compatibility/analytics)
       await storage.incrementScanCount(userId);
       
-      // Check if auto-reload should trigger after creating contact
-      const shouldAutoReload = await storage.checkAutoReload(userId);
-      if (shouldAutoReload) {
-        const success = await storage.triggerAutoReload(userId);
-        if (success) {
-          console.log('Auto-reload triggered successfully after scan');
-        }
-      }
+      // NEW LEDGER SYSTEM: Deduct 1 credit AFTER successful scan
+      await storage.insertLedger({
+        userId,
+        delta: -1,
+        reason: 'scan'
+      });
+      
+      const newBalance = await storage.getBalance(userId);
+      console.log(`💳 Credit deducted. New balance: ${newBalance}`);
+      
+      // TODO: Implement auto-reload check with new ledger system
+      // (Will be implemented in next task)
       
       res.json(contact);
     } catch (error) {
@@ -1414,6 +1432,83 @@ Submitted at: ${new Date().toISOString()}
   });
 
   // REMOVED: Duplicate webhook handler - using secure /stripe/webhook instead
+
+  // NEW LEDGER-BASED BILLING ENDPOINTS
+  
+  // Get user's current credit balance from ledger
+  app.get("/api/billing/balance", async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      const userId = req.user.claims.sub;
+      const balance = await storage.getBalance(userId);
+      
+      res.set('Cache-Control', 'no-store').json({ balance });
+    } catch (error: any) {
+      console.error('Balance fetch error:', error);
+      res.status(500).json({ error: "Failed to fetch balance" });
+    }
+  });
+
+  // Save/update user's auto-reload billing settings
+  app.post("/api/billing/settings", async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      const userId = req.user.claims.sub;
+      const { autoReloadEnabled, threshold, defaultPackId } = req.body;
+      
+      // Validate the pack ID if auto-reload is being enabled
+      if (autoReloadEnabled && defaultPackId) {
+        const pack = getCreditPack(defaultPackId);
+        if (!pack) {
+          return res.status(400).json({ error: "Invalid pack ID" });
+        }
+      }
+      
+      await storage.upsertBillingSettings({
+        userId,
+        autoReloadEnabled: !!autoReloadEnabled,
+        autoReloadThreshold: Math.max(0, Number(threshold ?? 5)),
+        defaultPackPriceId: autoReloadEnabled ? defaultPackId : null,
+      });
+      
+      res.json({ ok: true });
+    } catch (error: any) {
+      console.error('Billing settings update error:', error);
+      res.status(500).json({ error: "Failed to update billing settings" });
+    }
+  });
+
+  // Get user's billing settings
+  app.get("/api/billing/settings", async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      const userId = req.user.claims.sub;
+      const settings = await storage.getBillingSettings(userId);
+      
+      if (!settings) {
+        // Return default settings if none exist
+        return res.json({
+          autoReloadEnabled: false,
+          autoReloadThreshold: 5,
+          defaultPackPriceId: null
+        });
+      }
+      
+      res.json(settings);
+    } catch (error: any) {
+      console.error('Billing settings fetch error:', error);
+      res.status(500).json({ error: "Failed to fetch billing settings" });
+    }
+  });
 
   // Admin Authentication endpoint
   app.post("/api/admin/login", (req, res) => {

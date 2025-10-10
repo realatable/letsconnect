@@ -59,6 +59,7 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  const userId = claims["sub"];
   const email = claims["email"] ?? null;
   const issuer = claims["iss"] ?? null; // OIDC issuer (e.g., 'https://accounts.google.com')
   
@@ -82,13 +83,27 @@ async function upsertUser(
     (isGoogle && !!email);
   
   await storage.upsertUser({
-    id: claims["sub"],
+    id: userId,
     email: email,
     emailVerified: emailVerified,
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
   });
+  
+  // NEW LEDGER SYSTEM: Add free trial credits for new users
+  // Check if user has ANY ledger entries - if not, they're a new user
+  const hasLedgerEntries = await storage.hasAnyLedgerEntries(userId);
+  
+  if (!hasLedgerEntries) {
+    // No ledger entries found - this is a new user, add free trial credits
+    await storage.insertLedger({
+      userId,
+      delta: 10,
+      reason: 'free_trial'
+    });
+    console.log(`🎁 Added 10 free trial credits to new user ${userId}`);
+  }
 }
 
 export async function setupAuth(app: Express) {
