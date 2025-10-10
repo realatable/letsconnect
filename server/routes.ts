@@ -1183,6 +1183,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get balance from credits ledger (source of truth)
       const remainingCredits = await storage.getBalance(userId);
       
+      console.log(`🔍 /api/subscription/balance - userId: ${userId}, ledger balance: ${remainingCredits}`);
+      
       // For backward compatibility, provide breakdown estimates
       // (Settings page mainly needs remainingCredits)
       const freeTrialCredits = 10; // All users start with 10 free trial credits
@@ -1199,6 +1201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFreeTrial: !subscription?.isPro
       });
     } catch (error) {
+      console.error('❌ Subscription balance error:', error);
       res.status(500).json({ error: "Failed to fetch credits balance" });
     }
   });
