@@ -29,6 +29,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Feature Specifications
 - **Landing Page**: Marketing page with "Scan. Save. Connect." tagline, sign-in CTA, and feature cards (Smart Recognition, Secure Storage, Sync Anywhere).
+- **Home Page Hero**: Intelligent hero section that displays user's QR code when profile exists (name, email, or phone), or "Scan. Save. Connect." tagline for new users. Includes loading skeleton to prevent UI flicker. Provides instant contact sharing for returning users.
 - **Camera & OCR System**: Real-time camera interface for text and QR code extraction, flash control, file upload fallback.
 - **Contact Management**: Full CRUD operations, search, inline editing, verification, confidence scoring, CSV export, QR code generation. Contacts automatically saved.
 - **Offline-First Scanning**: Basic OCR offline with automatic data enhancement and sync upon reconnection.
