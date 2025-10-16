@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
+import QRGenerator from "@/lib/qr-generator";
+import { generateVCard } from "@/lib/vcard";
+import type { UserProfile } from "@/types/contact";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -19,6 +22,13 @@ export default function Home() {
   const { data: balance } = useQuery<CreditsBalance>({
     queryKey: ['/api/subscription/balance'],
   });
+
+  const { data: profile, isLoading: profileLoading, isError: profileError } = useQuery<UserProfile>({
+    queryKey: ['/api/profile'],
+  });
+
+  // Check if user has a meaningful profile (at least name, email, or phone)
+  const hasProfile = profile && (profile.fullName || profile.email || profile.phone);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -45,12 +55,42 @@ export default function Home() {
       {/* Hero Section */}
       <div className="bg-primary text-primary-foreground px-6 py-8">
         <div className="max-w-md mx-auto text-center">
-          {/* Brand Tagline */}
-          <div className="space-y-2 mb-8">
-            <h2 className="text-3xl font-bold font-oswald">Scan.</h2>
-            <h2 className="text-3xl font-bold font-oswald">Save.</h2>
-            <h2 className="text-3xl font-bold font-oswald">Connect.</h2>
-          </div>
+          {/* Show QR Code if profile exists, loading state, or brand tagline */}
+          {profileLoading ? (
+            <div className="space-y-4">
+              <div className="h-8 w-48 bg-white/20 rounded mx-auto animate-pulse" />
+              <div className="flex justify-center">
+                <div className="w-[232px] h-[232px] bg-white/20 rounded-lg animate-pulse" />
+              </div>
+              <div className="h-4 w-40 bg-white/20 rounded mx-auto animate-pulse" />
+            </div>
+          ) : profileError ? (
+            <div className="space-y-2 mb-8">
+              <h2 className="text-3xl font-bold font-oswald">Scan.</h2>
+              <h2 className="text-3xl font-bold font-oswald">Save.</h2>
+              <h2 className="text-3xl font-bold font-oswald">Connect.</h2>
+            </div>
+          ) : hasProfile ? (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold font-oswald">Your QR Code</h2>
+              <div className="flex justify-center">
+                <div className="bg-white p-4 rounded-lg">
+                  <QRGenerator 
+                    value={generateVCard(profile!)} 
+                    size={200}
+                    data-testid="qr-code-hero"
+                  />
+                </div>
+              </div>
+              <p className="text-sm opacity-90">Share your contact info instantly</p>
+            </div>
+          ) : (
+            <div className="space-y-2 mb-8">
+              <h2 className="text-3xl font-bold font-oswald">Scan.</h2>
+              <h2 className="text-3xl font-bold font-oswald">Save.</h2>
+              <h2 className="text-3xl font-bold font-oswald">Connect.</h2>
+            </div>
+          )}
         </div>
       </div>
 
