@@ -17,7 +17,7 @@ interface GroupEmailDialogProps {
 }
 
 export default function GroupEmailDialog({ open, onOpenChange, selectedContactIds, onSuccess }: GroupEmailDialogProps) {
-  const [templateType, setTemplateType] = useState<'initial' | 'groupVisit' | 'custom'>('groupVisit');
+  const [templateType, setTemplateType] = useState<'groupVisit' | 'custom'>('groupVisit');
   const [visitLocation, setVisitLocation] = useState('');
   const [visitDate, setVisitDate] = useState('');
   const [customSubject, setCustomSubject] = useState('');
@@ -113,12 +113,6 @@ export default function GroupEmailDialog({ open, onOpenChange, selectedContactId
             <Label>Email Template</Label>
             <RadioGroup value={templateType} onValueChange={(value) => setTemplateType(value as any)}>
               <div className="flex items-center space-x-2">
-                <RadioGroupItem value="initial" id="initial" data-testid="radio-template-initial" />
-                <Label htmlFor="initial" className="font-normal cursor-pointer">
-                  Initial Intro - Standard follow-up email
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
                 <RadioGroupItem value="groupVisit" id="groupVisit" data-testid="radio-template-group-visit" />
                 <Label htmlFor="groupVisit" className="font-normal cursor-pointer">
                   Group Visit - Visiting a location
@@ -191,16 +185,6 @@ export default function GroupEmailDialog({ open, onOpenChange, selectedContactId
               </div>
               <p className="text-sm text-muted-foreground">
                 Your signature with AI quote will be automatically added at the end.
-              </p>
-            </div>
-          )}
-
-          {/* Initial Template Info */}
-          {templateType === 'initial' && (
-            <div className="bg-muted p-3 rounded-md text-sm">
-              <p className="font-medium mb-1">Standard Follow-up Template</p>
-              <p className="text-muted-foreground">
-                Uses your default follow-up email template with personalized greeting and AI-generated quote.
               </p>
             </div>
           )}

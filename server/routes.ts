@@ -1247,15 +1247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let plainTextBody = '';
 
       // Generate email based on template type
-      if (templateType === 'initial') {
-        // Use the existing template for first contact
-        const aiQuote = await generateAIQuote();
-        const firstContact = validContacts[0];
-        const emailTemplate = generateEmailFromTemplate(firstContact, effectiveProfile, aiQuote, false);
-        subject = `Following up from our meeting`;
-        body = emailTemplate.body;
-        plainTextBody = emailTemplate.plainTextBody;
-      } else if (templateType === 'groupVisit') {
+      if (templateType === 'groupVisit') {
         // Group visit template
         const aiQuote = await generateAIQuote();
         subject = `Visiting ${visitLocation} on ${visitDate} — Let's Connect!`;
