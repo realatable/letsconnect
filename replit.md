@@ -50,6 +50,42 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### Address Field Display & OCR Extraction (October 17, 2025)
+
+**Problem Solved:**
+- Address field was conditionally hidden on contact detail page when empty
+- OCR system was not extracting address information from business cards
+- Users expected to always see the address field and have addresses automatically captured
+
+**Solution Implemented:**
+
+**Frontend Changes:**
+1. **Contact Detail Page** (`client/src/pages/contact-detail.tsx`)
+   - Address field now always displays (removed conditional rendering)
+   - Shows "No address provided" placeholder when empty
+   - Maintains copy button functionality when address has data
+   - Preserves multi-line address formatting with proper line breaks
+
+**Backend Changes:**
+1. **OCR Address Extraction** (`server/routes.ts` - `extractContactFields()`)
+   - Added street address pattern matching: `\d+\s+[\w\s]+(Street|St|Avenue|Ave|Road|Rd|...)`
+   - Added city/state/zip pattern matching: `City, ST 12345`
+   - Multi-line address combining (street + city/state/zip)
+   - Fallback: zip code detection to build address from surrounding lines
+   - Positioned after existing field extraction to avoid conflicts
+
+**Search Functionality:**
+- Backend search already supported address field (verified working)
+- Frontend search filters by address using case-insensitive partial matching
+- Users can search contacts by street name, city, state, or zip code
+
+**Testing Results:**
+- ✅ Address field always visible on contact detail page
+- ✅ Placeholder text displays correctly when empty
+- ✅ Multi-line addresses preserved (e.g., "939 Laurel Street, Suite D\nSan Carlos, CA 94070")
+- ✅ Search by address works (street, city, zip code all match correctly)
+- ✅ No regressions in existing OCR extraction (name, email, phone, company still work)
+
 ### Profile Picture Persistence & Security Fix (October 2025)
 
 **Problem Solved:**
