@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Camera, Settings, Plus, Download, AlertTriangle, CreditCard, Star, X, Mail, CheckSquare, Square } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import ContactCard from "@/components/contact-card";
+import GroupEmailDialog from "@/components/group-email-dialog";
 import { downloadAllContactsCSV } from "@/lib/csv-export";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
@@ -25,6 +26,7 @@ export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedContacts, setSelectedContacts] = useState<Set<number>>(new Set());
+  const [showGroupEmailDialog, setShowGroupEmailDialog] = useState(false);
   const { toast } = useToast();
 
   // Initialize search query from sessionStorage on mount
@@ -254,11 +256,7 @@ export default function Contacts() {
                     });
                     return;
                   }
-                  // TODO: Open group email dialog
-                  toast({
-                    title: "Group email feature coming soon",
-                    description: `Selected ${selectedContacts.size} contact${selectedContacts.size > 1 ? 's' : ''}`
-                  });
+                  setShowGroupEmailDialog(true);
                 }}
                 className="w-full bg-primary hover:bg-primary/80"
                 disabled={selectedContacts.size === 0}
@@ -356,6 +354,17 @@ export default function Contacts() {
       </div>
 
       <BottomNavigation />
+
+      {/* Group Email Dialog */}
+      <GroupEmailDialog
+        open={showGroupEmailDialog}
+        onOpenChange={setShowGroupEmailDialog}
+        selectedContactIds={Array.from(selectedContacts)}
+        onSuccess={() => {
+          setSelectionMode(false);
+          setSelectedContacts(new Set());
+        }}
+      />
     </div>
   );
 }

@@ -1205,6 +1205,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Group email sending with BCC
+  app.post("/api/contacts/group-email", async (req, res) => {
+    try {
+      const userId = req.user!.claims.sub;
+      const { contactIds, templateType, visitLocation, visitDate, customSubject, customBody } = req.body;
+      
+      if (!contactIds || contactIds.length === 0) {
+        return res.status(400).json({ error: "No contacts selected" });
+      }
+
+      // Fetch all selected contacts
+      const contacts = await Promise.all(
+        contactIds.map((id: number) => storage.getContact(userId, id))
+      );
+      
+      // Filter out null values and contacts without email
+      const validContacts = contacts.filter(c => c && c.email);
+      
+      if (validContacts.length === 0) {
+        return res.status(400).json({ error: "No valid contacts with email addresses" });
+      }
+
+      const profile = await storage.getUserProfile(userId);
+      
+      const effectiveProfile = profile || {
+        fullName: 'Your Name',
+        email: '',
+        title: '',
+        company: '',
+        phone: '',
+        website: '',
+        linkedin: '',
+        leadMagnetUrl: '',
+        leadMagnetFile: null,
+        bookMeetingUrl: ''
+      };
+
+      let subject = '';
+      let body = '';
+      let plainTextBody = '';
+
+      // Generate email based on template type
+      if (templateType === 'initial') {
+        // Use the existing template for first contact
+        const aiQuote = await generateAIQuote();
+        const firstContact = validContacts[0];
+        const emailTemplate = generateEmailFromTemplate(firstContact, effectiveProfile, aiQuote, false);
+        subject = `Following up from our meeting`;
+        body = emailTemplate.body;
+        plainTextBody = emailTemplate.plainTextBody;
+      } else if (templateType === 'groupVisit') {
+        // Group visit template
+        const aiQuote = await generateAIQuote();
+        subject = `Visiting ${visitLocation} on ${visitDate} — Let's Connect!`;
+        
+        // Build footer
+        const footerLines = [];
+        const plainFooterLines = [];
+        
+        let firstLine = effectiveProfile.fullName || 'Your Name';
+        let plainFirstLine = firstLine;
+        if (effectiveProfile.linkedin) {
+          const linkedinUrl = effectiveProfile.linkedin.startsWith('http') ? effectiveProfile.linkedin : `https://${effectiveProfile.linkedin}`;
+          firstLine += ` | <a href="${linkedinUrl}" target="_blank">LinkedIn</a>`;
+          plainFirstLine += ` | LinkedIn: ${linkedinUrl}`;
+        }
+        footerLines.push(firstLine);
+        plainFooterLines.push(plainFirstLine);
+        
+        if (effectiveProfile.company || effectiveProfile.title) {
+          const secondLine = [effectiveProfile.company, effectiveProfile.title].filter(Boolean).join(' | ');
+          if (secondLine) {
+            footerLines.push(secondLine);
+            plainFooterLines.push(secondLine);
+          }
+        }
+        
+        if (effectiveProfile.website) {
+          const websiteUrl = effectiveProfile.website.startsWith('http') ? effectiveProfile.website : `https://${effectiveProfile.website}`;
+          footerLines.push(`<a href="${websiteUrl}" target="_blank">${effectiveProfile.website}</a>`);
+          plainFooterLines.push(websiteUrl);
+        }
+        
+        const footer = footerLines.join('<br>');
+        const plainFooter = plainFooterLines.join('\n');
+        
+        body = `Hi everyone,<br><br>I hope you're doing well. I'll be in ${visitLocation} on ${visitDate} and would love to meet in person if you're available.<br><br>If you're up for coffee or a quick chat, let me know!<br><br>Warm regards,<br>${footer}<br><br>In case you needed to hear this today:<br><i>"${aiQuote}"</i>`;
+        plainTextBody = `Hi everyone,\n\nI hope you're doing well. I'll be in ${visitLocation} on ${visitDate} and would love to meet in person if you're available.\n\nIf you're up for coffee or a quick chat, let me know!\n\nWarm regards,\n${plainFooter}\n\nIn case you needed to hear this today:\n"${aiQuote}"`;
+      } else if (templateType === 'custom') {
+        // Custom email template
+        subject = customSubject || 'Hello from Let\'s Connect';
+        const aiQuote = await generateAIQuote();
+        
+        // Build footer
+        const footerLines = [];
+        const plainFooterLines = [];
+        
+        let firstLine = effectiveProfile.fullName || 'Your Name';
+        let plainFirstLine = firstLine;
+        if (effectiveProfile.linkedin) {
+          const linkedinUrl = effectiveProfile.linkedin.startsWith('http') ? effectiveProfile.linkedin : `https://${effectiveProfile.linkedin}`;
+          firstLine += ` | <a href="${linkedinUrl}" target="_blank">LinkedIn</a>`;
+          plainFirstLine += ` | LinkedIn: ${linkedinUrl}`;
+        }
+        footerLines.push(firstLine);
+        plainFooterLines.push(plainFirstLine);
+        
+        if (effectiveProfile.company || effectiveProfile.title) {
+          const secondLine = [effectiveProfile.company, effectiveProfile.title].filter(Boolean).join(' | ');
+          if (secondLine) {
+            footerLines.push(secondLine);
+            plainFooterLines.push(secondLine);
+          }
+        }
+        
+        if (effectiveProfile.website) {
+          const websiteUrl = effectiveProfile.website.startsWith('http') ? effectiveProfile.website : `https://${effectiveProfile.website}`;
+          footerLines.push(`<a href="${websiteUrl}" target="_blank">${effectiveProfile.website}</a>`);
+          plainFooterLines.push(websiteUrl);
+        }
+        
+        const footer = footerLines.join('<br>');
+        const plainFooter = plainFooterLines.join('\n');
+        
+        body = `${customBody || 'Hello,'}<br><br>Warm regards,<br>${footer}<br><br>In case you needed to hear this today:<br><i>"${aiQuote}"</i>`;
+        plainTextBody = `${customBody || 'Hello,'}\n\nWarm regards,\n${plainFooter}\n\nIn case you needed to hear this today:\n"${aiQuote}"`;
+      }
+
+      // Create BCC list from all contact emails
+      const bccEmails = validContacts.map(c => c.email).join(',');
+      
+      // Send to self with BCC to all contacts
+      const emailContent = {
+        to: effectiveProfile.email || userId + '@replit.dev',
+        bcc: bccEmails,
+        subject,
+        body,
+        plainTextBody
+      };
+      
+      const result = await emailService.sendEmail(emailContent);
+      
+      res.json({ 
+        success: true, 
+        method: result.method,
+        url: result.url,
+        recipientCount: validContacts.length,
+        message: `Group email ready for ${validContacts.length} contacts`
+      });
+    } catch (error) {
+      console.error("Group email error:", error);
+      res.status(500).json({ error: "Failed to send group email" });
+    }
+  });
+
   // Subscription management
   app.get("/api/subscription", async (req, res) => {
     try {

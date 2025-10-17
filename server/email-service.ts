@@ -4,6 +4,7 @@ interface EmailContent {
   body: string;
   plainTextBody?: string;
   to: string;
+  bcc?: string; // Support for BCC field (comma-separated emails)
   attachments?: Array<{
     filename: string;
     content: string;
@@ -30,7 +31,16 @@ export class EmailService {
     const encodedSubject = encodeURIComponent(emailContent.subject);
     const encodedBody = encodeURIComponent(plainTextBody);
     
-    return `mailto:${encodedTo}?subject=${encodedSubject}&body=${encodedBody}`;
+    // Build mailto URL with optional BCC
+    let mailtoUrl = `mailto:${encodedTo}?subject=${encodedSubject}&body=${encodedBody}`;
+    
+    // Add BCC field if provided
+    if (emailContent.bcc) {
+      const encodedBcc = encodeURIComponent(emailContent.bcc);
+      mailtoUrl += `&bcc=${encodedBcc}`;
+    }
+    
+    return mailtoUrl;
   }
 
   // Main send method (mailto only)
