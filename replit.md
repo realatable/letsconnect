@@ -50,6 +50,38 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### Group Email Template Simplification (October 17, 2025)
+
+**Problem Solved:**
+- "Initial Intro" template in group email feature was redundant with "Custom Email" option
+- Having 3 template options was confusing for users
+- Generic follow-up emails can be written using the Custom template
+
+**Solution Implemented:**
+
+**Frontend Changes:**
+1. **Group Email Dialog** (`client/src/components/group-email-dialog.tsx`)
+   - Removed "Initial Intro" radio button option
+   - Updated TypeScript type from `'initial' | 'groupVisit' | 'custom'` to `'groupVisit' | 'custom'`
+   - Removed info section for initial template
+   - Dialog now shows only 2 clear template options
+
+**Backend Changes:**
+1. **Group Email Endpoint** (`server/routes.ts` - POST `/api/contacts/group-email`)
+   - Removed handling for 'initial' template type
+   - Now only processes 'groupVisit' and 'custom' templates
+   - No breaking changes to existing functionality
+
+**Remaining Templates:**
+- ✅ **Group Visit**: For announcing location visits ("I'm visiting San Francisco on December 15")
+- ✅ **Custom Email**: For any custom message, including generic follow-ups
+- ❌ **Initial Intro**: Removed (redundant)
+
+**Benefits:**
+- Simplified user experience with clearer options
+- Custom template provides full flexibility for any generic outreach
+- Reduced cognitive load when selecting email templates
+
 ### Address Field Display & OCR Extraction (October 17, 2025)
 
 **Problem Solved:**
