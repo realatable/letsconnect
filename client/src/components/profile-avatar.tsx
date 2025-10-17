@@ -50,27 +50,49 @@ export default function ProfileAvatar({
     
     setIsUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-
-      const response = await api(uploadEndpoint, {
+      // Step 1: Get presigned URL from backend
+      const uploadUrlResponse = await api('/api/objects/upload', {
         method: 'POST',
-        body: formData,
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
+      if (!uploadUrlResponse.ok) {
+        throw new Error('Failed to get upload URL');
+      }
+
+      const { uploadURL } = await uploadUrlResponse.json();
+
+      // Step 2: Upload file directly to object storage
+      const uploadResponse = await fetch(uploadURL, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': file.type,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload to storage');
+      }
+
+      // Step 3: Update backend with uploaded image URL
+      const updateResponse = await api(uploadEndpoint, {
+        method: 'PUT',
+        body: JSON.stringify({ imageURL: uploadURL }),
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
         throw new Error(errorData.error || 'Upload failed');
       }
 
-      const result = await response.json();
+      const result = await updateResponse.json();
       
       toast({
         title: "Image uploaded successfully!",
         description: "Your profile photo has been updated."
       });
 
-      onImageUpdate?.(result.filename);
+      onImageUpdate?.(result.objectPath);
       setShowUploadDialog(false);
     } catch (error) {
       console.error('Upload error:', error);
@@ -117,7 +139,7 @@ export default function ProfileAvatar({
     document.getElementById('camera-input')?.click();
   };
 
-  const imageUrl = profileImage ? `/uploads/${profileImage}` : undefined;
+  const imageUrl = profileImage ? profileImage : undefined;
 
   const AvatarComponent = (
     <Avatar className={`${sizeClasses[size]} ${className} relative group`}>

@@ -15,6 +15,10 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 
+// Reference: javascript_object_storage integration
+import { ObjectStorageService, ObjectNotFoundError } from './objectStorage';
+import { ObjectPermission } from './objectAcl';
+
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -369,6 +373,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Object storage: Serve uploaded images with ACL checks
+  app.get('/objects/:objectPath(*)', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const objectStorageService = new ObjectStorageService();
+      
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error('Error serving object:', error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
   // Configure multer for file uploads
   const uploadDir = path.join(process.cwd(), 'uploads');
   if (!fs.existsSync(uploadDir)) {
@@ -530,65 +561,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Profile image upload endpoint
-  app.post('/api/profile/image', upload.single('image'), async (req, res) => {
+  // Object storage: Get presigned URL for image upload
+  app.post('/api/objects/upload', isAuthenticated, async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ error: 'No image uploaded' });
-      }
-
-      // Validate image file types
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-      if (!allowedTypes.includes(req.file.mimetype)) {
-        return res.status(400).json({ error: 'Invalid file type. Please upload a JPEG, PNG, GIF, or WebP image.' });
-      }
-
-      // Update profile with the uploaded image filename
       const userId = req.user!.claims.sub;
-      await storage.updateUserProfile(userId, {
-        profileImage: req.file.filename
-      });
-
-      console.log('Profile image uploaded successfully:', req.file.filename);
-      
-      res.json({ 
-        filename: req.file.filename,
-        message: 'Profile image uploaded successfully' 
-      });
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL(userId);
+      res.json({ uploadURL });
     } catch (error) {
-      console.error('Profile image upload error:', error);
-      res.status(500).json({ error: 'Failed to upload profile image' });
+      console.error('Failed to generate upload URL:', error);
+      res.status(500).json({ error: 'Failed to generate upload URL' });
     }
   });
 
-  // Contact image upload endpoint
-  app.post('/api/contacts/:id/image', upload.single('image'), async (req, res) => {
+  // Profile image: Set ACL policy after upload
+  app.put('/api/profile/image', isAuthenticated, async (req, res) => {
+    try {
+      if (!req.body.imageURL) {
+        return res.status(400).json({ error: 'imageURL is required' });
+      }
+
+      const userId = req.user!.claims.sub;
+      const objectStorageService = new ObjectStorageService();
+      
+      // Set ACL policy - profile images are public (visible to everyone)
+      // SECURITY: userId is verified in trySetObjectEntityAclPolicy to prevent object takeover
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: 'public',
+        },
+        userId
+      );
+
+      // Update profile with the object path
+      await storage.updateUserProfile(userId, {
+        profileImage: objectPath
+      });
+
+      console.log('Profile image set successfully:', objectPath);
+      
+      res.json({ 
+        objectPath,
+        message: 'Profile image uploaded successfully' 
+      });
+    } catch (error) {
+      console.error('Profile image update error:', error);
+      res.status(500).json({ error: 'Failed to update profile image' });
+    }
+  });
+
+  // Contact image: Set ACL policy after upload
+  app.put('/api/contacts/:id/image', isAuthenticated, async (req, res) => {
     try {
       const contactId = parseInt(req.params.id);
       
-      if (!req.file) {
-        return res.status(400).json({ error: 'No image uploaded' });
+      if (!req.body.imageURL) {
+        return res.status(400).json({ error: 'imageURL is required' });
       }
 
-      // Validate image file types
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-      if (!allowedTypes.includes(req.file.mimetype)) {
-        return res.status(400).json({ error: 'Invalid file type. Please upload a JPEG, PNG, GIF, or WebP image.' });
-      }
-
-      // Update contact with profile image
       const userId = req.user!.claims.sub;
-      await storage.updateContact(userId, contactId, { profileImage: req.file.filename });
+      const objectStorageService = new ObjectStorageService();
       
-      console.log('Contact profile image uploaded successfully:', req.file.filename);
+      // Set ACL policy - contact images are public (visible to everyone)
+      // SECURITY: userId is verified in trySetObjectEntityAclPolicy to prevent object takeover
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: 'public',
+        },
+        userId
+      );
+
+      // Update contact with object path
+      await storage.updateContact(userId, contactId, { profileImage: objectPath });
+      
+      console.log('Contact profile image set successfully:', objectPath);
       
       res.json({ 
-        filename: req.file.filename,
+        objectPath,
         message: 'Contact profile image uploaded successfully' 
       });
     } catch (error) {
-      console.error('Contact profile image upload error:', error);
-      res.status(500).json({ error: 'Failed to upload contact profile image' });
+      console.error('Contact profile image update error:', error);
+      res.status(500).json({ error: 'Failed to update contact profile image' });
     }
   });
 
