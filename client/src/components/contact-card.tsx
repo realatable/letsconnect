@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Share, Download, Mail, Phone } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCSV } from "@/lib/csv-export";
 import ProfileAvatar from "@/components/profile-avatar";
@@ -8,9 +9,12 @@ import type { Contact } from "@/types/contact";
 
 interface ContactCardProps {
   contact: Contact;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelection?: () => void;
 }
 
-export default function ContactCard({ contact }: ContactCardProps) {
+export default function ContactCard({ contact, selectionMode = false, isSelected = false, onToggleSelection }: ContactCardProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -61,11 +65,21 @@ export default function ContactCard({ contact }: ContactCardProps) {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow p-4 border border-gray-100">
+    <div className={`bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow p-4 border ${isSelected ? 'border-primary border-2' : 'border-gray-100'}`}>
       <div className="flex items-start justify-between">
+        {selectionMode && (
+          <div className="mr-3 pt-1">
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={onToggleSelection}
+              data-testid={`checkbox-contact-${contact.id}`}
+            />
+          </div>
+        )}
+        
         <div 
           className="flex items-start space-x-3 flex-1 cursor-pointer"
-          onClick={() => setLocation(`/contact/${contact.id}`)}
+          onClick={() => selectionMode ? onToggleSelection?.() : setLocation(`/contact/${contact.id}`)}
         >
           <ProfileAvatar 
             name={contact.name}
@@ -99,25 +113,27 @@ export default function ContactCard({ contact }: ContactCardProps) {
           </div>
         </div>
         
-        {/* Contact Actions */}
-        <div className="flex flex-col space-y-2 ml-4">
-          <Button
-            size="sm"
-            variant="outline"
-            className="p-2 h-8 w-8"
-            onClick={handleShare}
-          >
-            <Share className="h-3 w-3" />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="p-2 h-8 w-8"
-            onClick={handleExport}
-          >
-            <Download className="h-3 w-3" />
-          </Button>
-        </div>
+        {/* Contact Actions - hide in selection mode */}
+        {!selectionMode && (
+          <div className="flex flex-col space-y-2 ml-4">
+            <Button
+              size="sm"
+              variant="outline"
+              className="p-2 h-8 w-8"
+              onClick={handleShare}
+            >
+              <Share className="h-3 w-3" />
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="p-2 h-8 w-8"
+              onClick={handleExport}
+            >
+              <Download className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Contact Meta */}

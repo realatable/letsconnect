@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Camera, Settings, Plus, Download, AlertTriangle, CreditCard, Star, X } from "lucide-react";
+import { Search, Camera, Settings, Plus, Download, AlertTriangle, CreditCard, Star, X, Mail, CheckSquare, Square } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import ContactCard from "@/components/contact-card";
 import { downloadAllContactsCSV } from "@/lib/csv-export";
@@ -23,6 +23,8 @@ interface CreditsBalance {
 export default function Contacts() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedContacts, setSelectedContacts] = useState<Set<number>>(new Set());
   const { toast } = useToast();
 
   // Initialize search query from sessionStorage on mount
@@ -44,6 +46,30 @@ export default function Contacts() {
 
   const clearSearch = () => {
     setSearchQuery("");
+  };
+
+  const toggleSelectionMode = () => {
+    setSelectionMode(!selectionMode);
+    setSelectedContacts(new Set());
+  };
+
+  const toggleContactSelection = (contactId: number) => {
+    const newSelected = new Set(selectedContacts);
+    if (newSelected.has(contactId)) {
+      newSelected.delete(contactId);
+    } else {
+      newSelected.add(contactId);
+    }
+    setSelectedContacts(newSelected);
+  };
+
+  const selectAll = () => {
+    const allIds = new Set(contacts.map(c => c.id));
+    setSelectedContacts(allIds);
+  };
+
+  const deselectAll = () => {
+    setSelectedContacts(new Set());
   };
 
   const { data: contacts = [], isLoading } = useQuery<Contact[]>({
@@ -131,16 +157,17 @@ export default function Contacts() {
         </div>
       )}
 
-      {/* Search Bar and Export */}
+      {/* Search Bar and Actions */}
       <div className="sticky top-0 bg-secondary z-10 p-4 border-b border-gray-200">
         <div className="space-y-3">
           <div className="relative">
             <Input
               type="text"
-              placeholder="Search contacts..."
+              placeholder="Search contacts by name, location, company..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 pr-10"
+              data-testid="input-search-contacts"
             />
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             {searchQuery && (
@@ -149,28 +176,98 @@ export default function Contacts() {
                 size="sm"
                 onClick={clearSearch}
                 className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
+                data-testid="button-clear-search"
               >
                 <X className="h-4 w-4 text-gray-400" />
               </Button>
             )}
           </div>
           
-          {/* Export All Button */}
-          {contacts.length > 0 && (
-            <Button
-              onClick={() => {
-                downloadAllContactsCSV(contacts);
-                toast({
-                  title: "Export Complete",
-                  description: `${contacts.length} contacts exported to CSV file`
-                });
-              }}
-              className="w-full"
-              variant="outline"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Export All Contacts ({contacts.length})
-            </Button>
+          {/* Action Buttons */}
+          {contacts.length > 0 && !selectionMode && (
+            <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  downloadAllContactsCSV(contacts);
+                  toast({
+                    title: "Export Complete",
+                    description: `${contacts.length} contacts exported to CSV file`
+                  });
+                }}
+                className="flex-1"
+                variant="outline"
+                data-testid="button-export-all"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Export All
+              </Button>
+              <Button
+                onClick={toggleSelectionMode}
+                className="flex-1"
+                variant="outline"
+                data-testid="button-select-mode"
+              >
+                <CheckSquare className="h-4 w-4 mr-2" />
+                Select
+              </Button>
+            </div>
+          )}
+
+          {/* Selection Mode Actions */}
+          {selectionMode && (
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <Button
+                  onClick={selectAll}
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  data-testid="button-select-all"
+                >
+                  Select All
+                </Button>
+                <Button
+                  onClick={deselectAll}
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  data-testid="button-deselect-all"
+                >
+                  Deselect All
+                </Button>
+                <Button
+                  onClick={toggleSelectionMode}
+                  variant="outline"
+                  size="sm"
+                  data-testid="button-cancel-selection"
+                >
+                  Cancel
+                </Button>
+              </div>
+              <Button
+                onClick={() => {
+                  if (selectedContacts.size === 0) {
+                    toast({
+                      title: "No contacts selected",
+                      description: "Please select at least one contact to send email",
+                      variant: "destructive"
+                    });
+                    return;
+                  }
+                  // TODO: Open group email dialog
+                  toast({
+                    title: "Group email feature coming soon",
+                    description: `Selected ${selectedContacts.size} contact${selectedContacts.size > 1 ? 's' : ''}`
+                  });
+                }}
+                className="w-full bg-primary hover:bg-primary/80"
+                disabled={selectedContacts.size === 0}
+                data-testid="button-send-group-email"
+              >
+                <Mail className="h-4 w-4 mr-2" />
+                Send Group Email ({selectedContacts.size})
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -192,7 +289,13 @@ export default function Contacts() {
         ) : contacts.length > 0 ? (
           <div className="space-y-4">
             {contacts.map((contact) => (
-              <ContactCard key={contact.id} contact={contact} />
+              <ContactCard 
+                key={contact.id} 
+                contact={contact}
+                selectionMode={selectionMode}
+                isSelected={selectedContacts.has(contact.id)}
+                onToggleSelection={() => toggleContactSelection(contact.id)}
+              />
             ))}
           </div>
         ) : (
