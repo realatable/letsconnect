@@ -20,6 +20,7 @@ Preferred communication style: Simple, everyday language.
 - **Frontend**: React with TypeScript (Vite), Wouter for routing, TanStack Query for server state.
 - **Backend**: Express.js with TypeScript, PostgreSQL with Drizzle ORM (Neon serverless).
 - **Session Management**: Express sessions with PostgreSQL store.
+- **Object Storage**: Replit Object Storage with presigned URL uploads and ACL-based access control. Images stored in user-specific directories (`/uploads/{userId}/{objectId}`) with automatic ownership validation to prevent cross-user object takeover.
 - **OCR**: Browser-based OCR using Tesseract.js, augmented by Google Cloud Vision as fallback.
 - **AI**: OpenAI GPT-4o for AI-powered name detection and email content generation.
 - **Email**: OAuth-based integration with Gmail API, with mailto fallback and offline queuing.
@@ -43,8 +44,9 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL with Drizzle ORM for type-safe, relational data management.
 - **Serverless**: Utilizes Neon for serverless PostgreSQL.
 - **Scalability**: Designed for multi-device access and enterprise team management.
-- **Security**: OAuth for email integration, secure session management, atomic idempotency for payments.
-- **Modularity**: Separation of concerns between frontend and backend, with clear service definitions (e.g., credit ledger, OCR processing).
+- **Security**: OAuth for email integration, secure session management, atomic idempotency for payments, ACL-based object storage with path validation to prevent unauthorized access.
+- **Modularity**: Separation of concerns between frontend and backend, with clear service definitions (e.g., credit ledger, OCR processing, object storage management).
+- **Image Persistence**: Profile and contact images stored in Replit Object Storage with presigned upload URLs, automatic ACL policy enforcement, and user-specific path validation (`/objects/uploads/{userId}/{objectId}`).
 
 ## External Dependencies
 
