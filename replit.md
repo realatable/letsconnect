@@ -48,6 +48,55 @@ Preferred communication style: Simple, everyday language.
 - **Modularity**: Separation of concerns between frontend and backend, with clear service definitions (e.g., credit ledger, OCR processing, object storage management).
 - **Image Persistence**: Profile and contact images stored in Replit Object Storage with presigned upload URLs, automatic ACL policy enforcement, and user-specific path validation (`/objects/uploads/{userId}/{objectId}`).
 
+## Recent Changes
+
+### Profile Picture Persistence & Security Fix (October 2025)
+
+**Problem Solved:**
+- Profile and contact images were disappearing after some time due to ephemeral local storage
+- Critical security vulnerability where users could hijack other users' images
+
+**Solution Implemented:**
+Migrated from ephemeral local filesystem to persistent Replit Object Storage with comprehensive security controls:
+
+**Backend Changes:**
+1. **User-Specific Upload Paths** (`server/objectStorage.ts`)
+   - All uploads now go to `/uploads/{userId}/{objectId}` directories
+   - Each user's images are isolated in their own namespace
+   - `getObjectEntityUploadURL(userId)` creates presigned URLs with user-specific paths
+
+2. **Ownership Validation** (`server/objectStorage.ts`)
+   - `trySetObjectEntityAclPolicy()` validates object paths before setting ACL
+   - Rejects any path not matching `/objects/uploads/{userId}/` pattern
+   - Prevents cross-user object takeover attempts
+   - Rejects malformed paths that don't normalize to `/objects/` namespace
+
+3. **API Endpoints** (`server/routes.ts`)
+   - POST `/api/objects/upload` - generates presigned upload URL for authenticated user
+   - PUT `/api/profile/image` - sets ACL policy after upload (with ownership check)
+   - PUT `/api/contacts/:id/image` - sets ACL policy after upload (with ownership check)
+
+**Frontend Implementation:**
+1. **Three-Step Upload Flow** (`client/src/components/profile-avatar.tsx`)
+   - Step 1: Request presigned URL from backend (`/api/objects/upload`)
+   - Step 2: Upload file directly to object storage using presigned URL
+   - Step 3: Notify backend to set ACL policy and update database
+
+2. **Used By:**
+   - User profile images in Settings page (`/api/profile/image`)
+   - Contact profile images in Contact Detail page (`/api/contacts/:id/image`)
+
+**Security Guarantees:**
+- Users can only upload to their own user directory
+- Users cannot claim or access other users' images
+- All paths are validated and normalized before ACL policies are set
+- Bypass attempts via malformed paths are blocked
+
+**Publishing Notes:**
+- Environment variables required: `DEFAULT_OBJECT_STORAGE_BUCKET_ID`, `PRIVATE_OBJECT_DIR`, `PUBLIC_OBJECT_SEARCH_PATHS`
+- These are automatically set by Replit Object Storage integration
+- No manual configuration needed when republishing
+
 ## External Dependencies
 
 - **@neondatabase/serverless**: Serverless PostgreSQL connection.
