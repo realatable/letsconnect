@@ -2286,6 +2286,63 @@ async function extractContactFields(text: string) {
     }
   }
 
+  // Address extraction - look for street address and city/state/zip patterns
+  let addressLines: string[] = [];
+  
+  // Pattern for street address: number + street name + optional suite/apt/unit
+  const streetPattern = /\b\d+\s+[\w\s]+(Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl|Circle|Cir|Parkway|Pkwy|Suite|Ste|Unit|Apt|#)[.,\s]*([\w\s#-]*)/i;
+  
+  // Pattern for city, state, zip: City, ST 12345 or City ST 12345
+  const cityStateZipPattern = /\b([A-Z][a-zA-Z\s]+),?\s+([A-Z]{2})\s+(\d{5}(?:-\d{4})?)\b/;
+  
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    
+    // Check for street address
+    if (streetPattern.test(trimmedLine) && !extracted.email?.includes(trimmedLine)) {
+      addressLines.push(trimmedLine);
+    }
+    // Check for city, state, zip
+    else if (cityStateZipPattern.test(trimmedLine)) {
+      addressLines.push(trimmedLine);
+    }
+  }
+  
+  // Combine address lines if found
+  if (addressLines.length > 0) {
+    extracted.address = addressLines.join('\n');
+  }
+  
+  // If no structured address found, try to find multi-line addresses by looking for zip codes
+  if (!extracted.address) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const zipMatch = line.match(/\b\d{5}(?:-\d{4})?\b/);
+      
+      if (zipMatch) {
+        // Found a zip code - build address from current and previous lines
+        const potentialAddressLines = [];
+        
+        // Look back up to 2 lines for street address
+        if (i > 0) {
+          const prevLine = lines[i - 1];
+          // Check if previous line looks like a street address (has numbers and street indicators)
+          if (/\d+/.test(prevLine) && /(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|suite|ste|unit|apt)/i.test(prevLine)) {
+            potentialAddressLines.push(prevLine.trim());
+          }
+        }
+        
+        // Add the line with city/state/zip
+        potentialAddressLines.push(line.trim());
+        
+        if (potentialAddressLines.length > 0) {
+          extracted.address = potentialAddressLines.join('\n');
+          break;
+        }
+      }
+    }
+  }
+
   // Smart name extraction - look for patterns like "Name Title" or "Name, Title"
   let nameFound = false;
   

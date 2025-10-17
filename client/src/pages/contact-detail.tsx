@@ -395,38 +395,38 @@ export default function ContactDetail() {
             </div>
           )}
 
-          {(isEditing || contact.address) && (
-            <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
-                <MapPin className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm text-gray-600 font-medium">Address</p>
-                {isEditing ? (
-                  <Textarea
-                    value={editData.address || ''}
-                    onChange={(e) => setEditData({ ...editData, address: e.target.value })}
-                    placeholder="123 Main St, City, State 12345"
-                    className="mt-1"
-                    rows={2}
-                  />
-                ) : (
-                  <p className="text-gray-900 font-medium whitespace-pre-line">
-                    {contact.address}
-                  </p>
-                )}
-              </div>
-              {!isEditing && contact.address && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => copyToClipboard(contact.address!, "Address")}
-                >
-                  <Copy className="h-4 w-4" />
-                </Button>
+          <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
+            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-4">
+              <MapPin className="h-5 w-5 text-primary-foreground" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm text-gray-600 font-medium">Address</p>
+              {isEditing ? (
+                <Textarea
+                  value={editData.address || ''}
+                  onChange={(e) => setEditData({ ...editData, address: e.target.value })}
+                  placeholder="123 Main St, City, State 12345"
+                  className="mt-1"
+                  rows={2}
+                  data-testid="textarea-address"
+                />
+              ) : (
+                <p className="text-gray-900 font-medium whitespace-pre-line">
+                  {contact.address || 'No address provided'}
+                </p>
               )}
             </div>
-          )}
+            {!isEditing && contact.address && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => copyToClipboard(contact.address!, "Address")}
+                data-testid="button-copy-address"
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
 
           {(isEditing || contact.meetingLocation) && (
             <div className="flex items-center p-4 bg-white rounded-lg shadow-sm">
