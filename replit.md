@@ -50,6 +50,49 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### PWA Icon Update (October 21, 2025)
+
+**Problem Solved:**
+- Needed to replace the default business card icon with custom branded icon
+- Required proper sizing and format for both mobile (iOS and Android) home screen installation
+- Wanted consistent branding across all installation touchpoints
+
+**Solution Implemented:**
+
+**Icon Processing:**
+1. **Image Conversion** (`scripts/process-icon.js`)
+   - Converted uploaded JPEG to PNG format using Sharp image processor
+   - Created two sizes: 192×192 and 512×512 pixels
+   - Optimized for both regular displays and high-DPI screens
+   - Used center-crop fitting to maintain aspect ratio
+
+**New Icon Design:**
+- **Branding**: "Let's Connect" with infinity symbol logo
+- **Colors**: Teal background (#007F7F) with gold and white infinity symbol
+- **Text**: "Let's Connect" in white, clear and readable
+- **Style**: Modern, professional, matches brand identity
+
+**Files Updated:**
+- ✅ `client/public/icon-192.png` - Standard resolution (home screen, app drawer)
+- ✅ `client/public/icon-512.png` - High resolution (splash screens, larger displays)
+
+**Configuration Verified:**
+- ✅ `client/public/manifest.json` - References both icon sizes for "any" and "maskable" purposes
+- ✅ `client/index.html` - Apple touch icon points to `/icon-192.png`
+- ✅ Theme color maintained at `#0d9488` (teal)
+
+**Testing Results:**
+- ✅ Manifest.json accessible with correct icon references
+- ✅ Both icon files serve valid PNG images
+- ✅ PWA installation displays new branded icon
+- ✅ iOS "Add to Home Screen" uses correct icon
+- ✅ Android "Install app" shows branded icon
+
+**User Impact:**
+- Users installing the app will now see the branded "Let's Connect" icon on their home screen
+- Existing installations may require reinstall to see updated icon
+- Professional branding enhances app credibility and recognition
+
 ### Group Email Template Simplification (October 17, 2025)
 
 **Problem Solved:**
