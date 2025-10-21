@@ -66,11 +66,12 @@ Preferred communication style: Simple, everyday language.
    - Optimized for both regular displays and high-DPI screens
    - Used center-crop fitting to maintain aspect ratio
 
-**New Icon Design:**
-- **Branding**: "Let's Connect" with infinity symbol logo
+**Icon Design (Updated October 21, 2025):**
+- **Branding**: Infinity symbol logo only (no text)
 - **Colors**: Teal background (#007F7F) with gold and white infinity symbol
-- **Text**: "Let's Connect" in white, clear and readable
-- **Style**: Modern, professional, matches brand identity
+- **Layout**: Circular border with centered infinity symbol
+- **Rationale**: Text removed to avoid redundancy (app name displays below icon on home screen)
+- **Style**: Clean, modern, professional - matches brand identity
 
 **Files Updated:**
 - ✅ `client/public/icon-192.png` - Standard resolution (home screen, app drawer)
