@@ -10,7 +10,7 @@ export default function Landing() {
     <div className="min-h-screen flex flex-col">
       {/* Hero Section - Banner Background */}
       <div 
-        className="relative flex items-center py-10 px-4 md:py-12 md:px-8 text-[#ffffff] font-bold min-h-[400px] md:min-h-[440px] bg-black"
+        className="relative flex items-center py-8 px-4 md:py-10 md:px-8 text-[#ffffff] font-bold min-h-[380px] md:min-h-[420px] bg-black"
         style={{
           backgroundImage: 'url(/banner-bg.png)',
           backgroundSize: 'cover',
