@@ -32,22 +32,6 @@ export const CREDIT_PACKS: Record<string, CreditPack> = {
     price: 1799,       // $17.99
     autoReloadPrice: 1619, // $16.19 (10% off)
     description: '250 scans for growing businesses'
-  },
-  power: {
-    id: 'power',
-    name: 'Power Pack', 
-    amount: 1000,
-    price: 5999,       // $59.99
-    autoReloadPrice: 5399, // $53.99 (10% off)
-    description: '1000 scans for high-volume users'
-  },
-  enterprise: {
-    id: 'enterprise',
-    name: 'Enterprise Pack',
-    amount: 3250, 
-    price: 12999,      // $129.99
-    autoReloadPrice: 11699, // $116.99 (10% off)
-    description: '3250 scans for enterprise teams'
   }
 };
 

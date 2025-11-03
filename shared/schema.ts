@@ -90,6 +90,12 @@ export const subscriptions = pgTable("subscriptions", {
   autoReloadPrice: integer("auto_reload_price").default(1797), // Price in cents
   lastAutoReload: timestamp("last_auto_reload"), // Track last auto-reload
   purchasedCredits: integer("purchased_credits").default(0), // Track purchased credits separately
+  // Pro Connect subscription fields
+  stripeSubscriptionId: text("stripe_subscription_id"), // Stripe recurring subscription ID
+  planType: text("plan_type").default('credit'), // 'credit' for pay-as-you-go, 'pro_connect' for unlimited subscription
+  subscriptionStatus: text("subscription_status"), // 'active', 'canceled', 'past_due', 'incomplete', etc.
+  currentPeriodEnd: timestamp("current_period_end"), // When the subscription renews
+  monthlyScanCount: integer("monthly_scan_count").default(0), // Track scans per billing period for fair use (Pro Connect only)
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -22,6 +22,7 @@ import Settings from "@/pages/settings";
 import Billing from "@/pages/billing";
 import Checkout from "@/pages/checkout";
 import SetupPayment from "@/pages/setup-payment";
+import ProConnectCheckout from "@/pages/pro-connect-checkout";
 import AdminDashboard from "@/pages/admin-dashboard";
 import IconPreview from "@/pages/icon-preview";
 import NotFound from "@/pages/not-found";
@@ -46,6 +47,7 @@ function Router() {
           <Route path="/billing" component={Billing} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/setup-payment" component={SetupPayment} />
+          <Route path="/pro-connect-checkout" component={ProConnectCheckout} />
           <Route path="/admin-dashboard" component={AdminDashboard} />
           <Route path="/icon-preview" component={IconPreview} />
         </>

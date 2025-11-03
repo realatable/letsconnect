@@ -321,6 +321,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Pro Connect subscription lifecycle events
+      if (event.type === 'customer.subscription.updated') {
+        const stripeSubscription = event.data.object;
+        const userId = stripeSubscription.metadata?.userId;
+        
+        if (userId) {
+          const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
+          await storage.updateSubscription(userId, {
+            subscriptionStatus: stripeSubscription.status as string,
+            currentPeriodEnd
+          });
+          
+          console.log(`✅ Subscription updated for user ${userId}: status=${stripeSubscription.status}`);
+        }
+      }
+      
+      if (event.type === 'customer.subscription.deleted') {
+        const stripeSubscription = event.data.object;
+        const userId = stripeSubscription.metadata?.userId;
+        
+        if (userId) {
+          await storage.cancelProConnectSubscription(userId);
+          console.log(`✅ Subscription canceled for user ${userId}`);
+        }
+      }
+      
+      if (event.type === 'invoice.payment_succeeded') {
+        const invoice = event.data.object;
+        const stripeSubscriptionId = invoice.subscription as string;
+        
+        if (stripeSubscriptionId) {
+          // This is a recurring payment for Pro Connect subscription
+          // Reset the monthly scan count for the new billing period
+          const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+          const userId = stripeSubscription.metadata?.userId;
+          
+          if (userId) {
+            // Reset monthly scan count for new billing period
+            await storage.resetMonthlyScanCount(userId);
+            
+            // Update current period end
+            const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
+            await storage.updateSubscription(userId, {
+              currentPeriodEnd,
+              subscriptionStatus: stripeSubscription.status as string
+            });
+            
+            console.log(`✅ Invoice paid for user ${userId}, monthly scan count reset`);
+          }
+        }
+      }
+      
       res.json({ received: true });
     } catch (error: any) {
       console.error('❌ Secure webhook error:', error);
@@ -940,19 +992,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const contactData = insertContactSchema.parse(req.body);
       
-      // NEW LEDGER SYSTEM: Check balance from ledger (always enforced)
-      const balance = await storage.getBalance(userId);
+      // Check for active Pro Connect subscription
+      const proConnectSub = await storage.getActiveProConnectSubscription(userId);
       
-      if (balance <= 0) {
-        console.log(`❌ User ${userId} has insufficient credits: balance=${balance}`);
-        return res.status(402).json({ 
-          error: "no_credits", 
-          message: "You're out of credits! Purchase more to continue scanning.",
-          action: "offer_purchase" 
-        });
+      let fairUseWarning = null;
+      
+      if (proConnectSub) {
+        // Pro Connect user: unlimited scans with fair use monitoring
+        console.log(`✅ Pro Connect user ${userId} - unlimited scans enabled`);
+        
+        // Check fair use threshold BEFORE incrementing
+        const fairUse = await storage.checkFairUseThreshold(userId);
+        
+        // Increment monthly scan count
+        const newCount = await storage.incrementMonthlyScanCount(userId);
+        console.log(`📊 Pro Connect: Monthly scan count increased to ${newCount}`);
+        
+        // Show warning if approaching limit (4500+)
+        if (fairUse.nearLimit) {
+          fairUseWarning = {
+            message: "You're approaching the monthly scan limit for typical professional use. Need more? Contact us to extend your allowance.",
+            count: newCount,
+            limit: 5000
+          };
+          console.log(`⚠️ Fair use warning for user ${userId}: ${newCount} scans this month`);
+        }
+      } else {
+        // Credit-based user: check balance and deduct
+        const balance = await storage.getBalance(userId);
+        
+        if (balance <= 0) {
+          console.log(`❌ User ${userId} has insufficient credits: balance=${balance}`);
+          return res.status(402).json({ 
+            error: "no_credits", 
+            message: "You're out of credits! Purchase more to continue scanning.",
+            action: "offer_purchase" 
+          });
+        }
+        
+        console.log(`✅ User ${userId} has sufficient credits: balance=${balance}`);
       }
-      
-      console.log(`✅ User ${userId} has sufficient credits: balance=${balance}`);
       
       const contactWithUserId = { ...contactData, userId };
       if (process.env.NODE_ENV === 'development') {
@@ -969,20 +1048,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Increment scan count (for backward compatibility/analytics)
       await storage.incrementScanCount(userId);
       
-      // NEW LEDGER SYSTEM: Deduct 1 credit AFTER successful scan
-      await storage.insertLedger({
-        userId,
-        delta: -1,
-        reason: 'scan'
-      });
+      if (!proConnectSub) {
+        // Only deduct credits for non-Pro Connect users
+        await storage.insertLedger({
+          userId,
+          delta: -1,
+          reason: 'scan'
+        });
+        
+        const newBalance = await storage.getBalance(userId);
+        console.log(`💳 Credit deducted. New balance: ${newBalance}`);
+        
+        // Check and trigger auto-reload if needed
+        await storage.maybeAutoReload(userId, newBalance);
+      }
       
-      const newBalance = await storage.getBalance(userId);
-      console.log(`💳 Credit deducted. New balance: ${newBalance}`);
+      // Return contact with optional fair use warning
+      const response: any = { ...contact };
+      if (fairUseWarning) {
+        response.fairUseWarning = fairUseWarning;
+      }
       
-      // Check and trigger auto-reload if needed
-      await storage.maybeAutoReload(userId, newBalance);
-      
-      res.json(contact);
+      res.json(response);
     } catch (error) {
       console.error("Contact creation error:", error);
       if (error instanceof z.ZodError) {
@@ -1469,12 +1556,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user!.claims.sub;
       const subscription = await storage.getSubscription(userId);
       
-      // Include discount pricing information
+      // Include discount pricing information (Power and Enterprise packs removed)
       const packPricing = {
         micro: { regular: 499, autoReload: 449, savings: 50 },
-        growth: { regular: 1799, autoReload: 1619, savings: 180 },
-        power: { regular: 5999, autoReload: 5399, savings: 600 },
-        enterprise: { regular: 12999, autoReload: 11699, savings: 1300 }
+        growth: { regular: 1799, autoReload: 1619, savings: 180 }
       };
       
       res.json({
@@ -1489,6 +1574,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch auto-reload status" });
+    }
+  });
+
+  // Pro Connect subscription routes
+  app.post("/api/subscription/pro-connect", async (req, res) => {
+    try {
+      const userId = req.user!.claims.sub;
+      
+      // Get or create Stripe customer
+      const stripeCustomerId = await storage.ensureStripeCustomerForUser(userId);
+      
+      // Create Stripe subscription for Pro Connect ($7.99/month)
+      const PRO_CONNECT_PRICE = 799; // $7.99 in cents
+      
+      const stripeSubscription = await stripe.subscriptions.create({
+        customer: stripeCustomerId,
+        items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Pro Connect',
+              description: 'Unlimited scans for active networkers'
+            },
+            unit_amount: PRO_CONNECT_PRICE,
+            recurring: {
+              interval: 'month'
+            }
+          } as any
+        }],
+        payment_behavior: 'default_incomplete',
+        payment_settings: { save_default_payment_method: 'on_subscription' },
+        expand: ['latest_invoice.payment_intent'],
+        metadata: {
+          userId: userId
+        }
+      });
+      
+      // Store subscription in database
+      const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
+      await storage.createProConnectSubscription(
+        userId,
+        stripeSubscription.id,
+        currentPeriodEnd
+      );
+      
+      res.json({
+        subscriptionId: stripeSubscription.id,
+        clientSecret: (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret,
+        status: stripeSubscription.status
+      });
+    } catch (error: any) {
+      console.error("Pro Connect subscription creation error:", error);
+      res.status(500).json({ error: "Failed to create Pro Connect subscription", details: error.message });
+    }
+  });
+
+  app.delete("/api/subscription/pro-connect", async (req, res) => {
+    try {
+      const userId = req.user!.claims.sub;
+      const subscription = await storage.getActiveProConnectSubscription(userId);
+      
+      if (!subscription || !subscription.stripeSubscriptionId) {
+        return res.status(404).json({ error: "No active Pro Connect subscription found" });
+      }
+      
+      // Cancel Stripe subscription
+      await stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+      
+      // Update local database
+      await storage.cancelProConnectSubscription(userId);
+      
+      res.json({ success: true, message: "Pro Connect subscription canceled" });
+    } catch (error: any) {
+      console.error("Pro Connect cancellation error:", error);
+      res.status(500).json({ error: "Failed to cancel Pro Connect subscription", details: error.message });
+    }
+  });
+
+  app.get("/api/subscription/status", async (req, res) => {
+    try {
+      const userId = req.user!.claims.sub;
+      const subscription = await storage.getSubscription(userId);
+      const creditBalance = await storage.getBalance(userId);
+      const proConnectSubscription = await storage.getActiveProConnectSubscription(userId);
+      
+      res.json({
+        planType: subscription?.planType || 'credit',
+        subscriptionStatus: subscription?.subscriptionStatus || null,
+        isProConnect: !!proConnectSubscription,
+        creditBalance,
+        currentPeriodEnd: subscription?.currentPeriodEnd || null,
+        monthlyScanCount: subscription?.monthlyScanCount || 0,
+        hasPaymentMethod: subscription?.hasPaymentMethod || false
+      });
+    } catch (error) {
+      console.error("Subscription status error:", error);
+      res.status(500).json({ error: "Failed to fetch subscription status" });
+    }
+  });
+
+  app.post("/api/subscription/fair-use-check", async (req, res) => {
+    try {
+      const userId = req.user!.claims.sub;
+      const result = await storage.checkFairUseThreshold(userId);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Fair use check error:", error);
+      res.status(500).json({ error: "Failed to check fair use threshold" });
     }
   });
 

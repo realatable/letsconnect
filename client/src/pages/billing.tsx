@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Check, Zap, Users, Crown, Star, CreditCard } from "lucide-react";
+import { ArrowLeft, Check, Zap, Users, Crown, Star, CreditCard, Sparkles, X } from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -37,22 +37,6 @@ const creditPacks: CreditPack[] = [
     notes: "Great value jump from Micro, ideal for moderate users",
     icon: <Star className="h-5 w-5" />,
     popular: true
-  },
-  {
-    name: "Power Pack",
-    price: 59.99,
-    scans: 1000,
-    perScanPrice: 0.060,
-    notes: "Best value per scan, great for frequent users",
-    icon: <Crown className="h-5 w-5" />
-  },
-  {
-    name: "Enterprise Pack",
-    price: 129.99,
-    scans: 3250,
-    perScanPrice: 0.040,
-    notes: "Excellent bulk discount for teams and orgs",
-    icon: <Users className="h-5 w-5" />
   }
 ];
 
@@ -64,6 +48,16 @@ interface BillingSettings {
   enabled: boolean;
   threshold: number;
   packId: string;
+}
+
+interface SubscriptionStatus {
+  planType: string;
+  subscriptionStatus: string | null;
+  isProConnect: boolean;
+  creditBalance: number;
+  currentPeriodEnd: string | null;
+  monthlyScanCount: number;
+  hasPaymentMethod: boolean;
 }
 
 export default function Billing() {
@@ -79,6 +73,10 @@ export default function Billing() {
 
   const { data: billingSettings } = useQuery<BillingSettings>({
     queryKey: ['/api/billing/settings'],
+  });
+
+  const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
+    queryKey: ['/api/subscription/status'],
   });
 
   // Update local state when billing settings load
@@ -162,7 +160,38 @@ export default function Billing() {
     setLocation(`/checkout?pack=${packId}&autoReload=false`);
   };
 
+  const cancelProConnectMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest('DELETE', '/api/subscription/pro-connect', {});
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/status'] });
+      toast({
+        title: "Subscription canceled",
+        description: "Your Pro Connect subscription has been canceled."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Cancellation failed",
+        description: error.message || "Failed to cancel subscription",
+        variant: "destructive"
+      });
+    }
+  });
 
+  const handleCancelProConnect = () => {
+    if (confirm("Are you sure you want to cancel your Pro Connect subscription?")) {
+      cancelProConnectMutation.mutate();
+    }
+  };
+
+  const handleStartProConnect = () => {
+    setLocation("/pro-connect-checkout");
+  };
+
+  const isProConnectActive = subscriptionStatus?.isProConnect;
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -174,10 +203,11 @@ export default function Billing() {
             size="sm"
             className="text-primary-foreground hover:bg-primary/80"
             onClick={() => setLocation("/settings")}
+            data-testid="button-back"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="font-oswald text-xl font-bold">Billing & Credits</h1>
+          <h1 className="font-oswald text-xl font-bold">Billing & Plans</h1>
           <div className="w-8" />
         </div>
       </header>
@@ -195,8 +225,119 @@ export default function Billing() {
           </CardContent>
         </Card>
 
+        {/* Pro Connect Hero Card (shown to non-subscribers) */}
+        {!isProConnectActive && (
+          <Card className="relative overflow-hidden border-2 border-amber-400 shadow-xl" data-testid="card-pro-connect">
+            {/* Gradient Background */}
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 opacity-60" />
+            
+            <CardContent className="relative p-6 space-y-4">
+              {/* Limited-Time Offer Badge */}
+              <div className="flex justify-center">
+                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-1 text-sm">
+                  <Sparkles className="h-3 w-3 mr-1" />
+                  Limited-Time Offer
+                </Badge>
+              </div>
 
-        {/* Auto-Reload Settings */}
+              {/* Hero Content */}
+              <div className="text-center space-y-3">
+                <h2 className="font-oswald text-3xl font-bold text-gray-900">
+                  Pro Connect
+                </h2>
+                <p className="text-lg text-gray-700 font-medium">
+                  Unlimited scans, zero limits - connect without counting credits
+                </p>
+                
+                {/* Price */}
+                <div className="flex items-baseline justify-center gap-2">
+                  <span className="text-5xl font-bold text-primary">$7.99</span>
+                  <span className="text-xl text-gray-600">/month</span>
+                </div>
+
+                {/* Benefits */}
+                <div className="pt-4 space-y-2">
+                  <div className="flex items-center justify-center gap-2">
+                    <Check className="h-5 w-5 text-green-600" />
+                    <span className="text-gray-800">Unlimited scans for active networkers</span>
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <Check className="h-5 w-5 text-green-600" />
+                    <span className="text-gray-800">No credit counting or top-ups</span>
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <Check className="h-5 w-5 text-green-600" />
+                    <span className="text-gray-800">Cancel anytime</span>
+                  </div>
+                </div>
+
+                {/* CTA Button */}
+                <Button 
+                  onClick={handleStartProConnect}
+                  size="lg"
+                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-lg shadow-lg"
+                  data-testid="button-start-pro-connect"
+                >
+                  Start Pro Connect
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Subscription Management Card (shown to Pro Connect subscribers) */}
+        {isProConnectActive && subscriptionStatus && (
+          <Card className="border-amber-400" data-testid="card-subscription-management">
+            <CardHeader className="bg-gradient-to-r from-amber-50 to-orange-50">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Crown className="h-5 w-5 text-amber-600" />
+                  Pro Connect
+                </CardTitle>
+                <Badge className="bg-green-600 text-white">Active</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-600">Plan</p>
+                  <p className="font-semibold">Pro Connect</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Status</p>
+                  <p className="font-semibold capitalize">{subscriptionStatus.subscriptionStatus || 'Active'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Monthly Scans</p>
+                  <p className="font-semibold">{subscriptionStatus.monthlyScanCount || 0} scans</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Renews On</p>
+                  <p className="font-semibold">
+                    {subscriptionStatus.currentPeriodEnd 
+                      ? new Date(subscriptionStatus.currentPeriodEnd).toLocaleDateString()
+                      : 'N/A'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t">
+                <Button 
+                  variant="outline"
+                  onClick={handleCancelProConnect}
+                  disabled={cancelProConnectMutation.isPending}
+                  className="w-full text-red-600 border-red-300 hover:bg-red-50"
+                  data-testid="button-cancel-subscription"
+                >
+                  {cancelProConnectMutation.isPending ? 'Canceling...' : 'Cancel Subscription'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Auto-Reload Settings (hidden for Pro Connect users) */}
+        {!isProConnectActive && (
         <Card className="bg-blue-50 border-blue-200">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-blue-900">
@@ -232,7 +373,6 @@ export default function Billing() {
                     >
                       <option value="micro">Micro Pack - $4.49 (30 scans) - 10% OFF!</option>
                       <option value="growth">Growth Pack - $16.19 (250 scans) - 10% OFF! ⭐ Recommended</option>
-                      <option value="power">Power Pack - $53.99 (1000 scans) - 10% OFF!</option>
                     </select>
                   </div>
                   <div className="bg-blue-100 p-3 rounded-md">
@@ -250,10 +390,11 @@ export default function Billing() {
             </div>
           </CardContent>
         </Card>
+        )}
 
-
-        {/* Credit Packs */}
-        <div className="space-y-4" data-credit-packs>
+        {/* Credit Packs (hidden for Pro Connect users) */}
+        {!isProConnectActive && (
+          <div className="space-y-4" data-credit-packs>
           <h2 className="font-oswald text-xl font-semibold text-[#ffffff]">
             Pay-as-you-go Credit Packs
           </h2>
@@ -335,35 +476,30 @@ export default function Billing() {
             </Card>
           </div>
         </div>
-
-
+        )}
 
         {/* Benefits */}
         <Card>
           <CardHeader>
-            <CardTitle>Why Credit Packs?</CardTitle>
+            <CardTitle>Why Flexible Plans?</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm text-gray-800">Credits never expire</span>
+                <span className="text-sm text-gray-800">Choose what fits you best</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm text-gray-800">Pay only for what you use</span>
+                <span className="text-sm text-gray-800">No wasted spend</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm text-gray-800">Better pricing with larger packs</span>
+                <span className="text-sm text-gray-800">Seamless experience</span>
               </div>
               <div className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm text-gray-800">No monthly commitments</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Check className="h-4 w-4 text-green-600" />
-                <span className="text-sm text-gray-800">Volume discounts for teams</span>
+                <span className="text-sm text-gray-800">Simple, transparent pricing</span>
               </div>
             </div>
           </CardContent>

@@ -39,7 +39,7 @@ import BottomNavigation from "@/components/bottom-navigation";
 const mockTeamData = {
   organization: {
     name: "TechCorp Solutions",
-    plan: "Enterprise Pack",
+    plan: "Team Plan",
     totalCredits: 3250,
     usedCredits: 847,
     remainingCredits: 2403,

@@ -6,14 +6,13 @@ import { Camera, Users, CreditCard, Home, HelpCircle, BarChart3 } from "lucide-r
 export default function BottomNavigation() {
   const [location, setLocation] = useLocation();
 
-  // Check subscription status to determine if admin tab should show
-  const { data: subscription } = useQuery({
-    queryKey: ['/api/subscription'],
+  // Check user role to determine if admin tab should show
+  const { data: userRole } = useQuery<{ role: string }>({
+    queryKey: ['/api/user/role'],
   });
 
-  // Show admin tab only for Enterprise Pack customers
-  const showAdminTab = (subscription as any)?.plan === 'Enterprise Pack' || 
-                      (subscription as any)?.isEnterprise;
+  // Show admin tab only for team administrators
+  const showAdminTab = userRole?.role === 'Admin' || userRole?.role === 'Manager';
 
   const baseNavItems = [
     { path: "/", icon: Home, label: "Home" },
@@ -23,7 +22,7 @@ export default function BottomNavigation() {
     { path: "/help", icon: HelpCircle, label: "Help" },
   ];
 
-  // Only add admin tab for Enterprise Pack users in production
+  // Only add admin tab for team administrators
   const navItems = showAdminTab 
     ? [...baseNavItems, { path: "/admin-dashboard", icon: BarChart3, label: "Admin" }]
     : baseNavItems;

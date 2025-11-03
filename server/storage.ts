@@ -57,6 +57,14 @@ export interface IStorage {
   checkAutoReload(userId: string): Promise<boolean>; // Check if auto-reload should trigger
   triggerAutoReload(userId: string): Promise<boolean>; // Execute auto-reload purchase
   
+  // Pro Connect subscription management
+  createProConnectSubscription(userId: string, stripeSubscriptionId: string, currentPeriodEnd: Date): Promise<Subscription>;
+  cancelProConnectSubscription(userId: string): Promise<Subscription>;
+  getActiveProConnectSubscription(userId: string): Promise<Subscription | null>; // Returns active Pro Connect subscription or null
+  incrementMonthlyScanCount(userId: string): Promise<number>; // Increment and return new count
+  resetMonthlyScanCount(userId: string): Promise<void>; // Reset count to 0 (for billing period reset)
+  checkFairUseThreshold(userId: string): Promise<{ count: number; nearLimit: boolean }>; // Check if approaching 5k limit
+  
   // Credits Ledger - new ledger-based credit system
   getBalance(userId: string): Promise<number>; // Get current credit balance from ledger
   insertLedger(entry: InsertCreditsLedger): Promise<CreditsLedger>; // Add entry to ledger
@@ -282,6 +290,73 @@ export class DatabaseStorage implements IStorage {
     return newTemplate;
   }
 
+
+  async createProConnectSubscription(userId: string, stripeSubscriptionId: string, currentPeriodEnd: Date): Promise<Subscription> {
+    return await this.updateSubscription(userId, {
+      stripeSubscriptionId,
+      planType: 'pro_connect',
+      subscriptionStatus: 'active',
+      currentPeriodEnd,
+      monthlyScanCount: 0,
+    });
+  }
+
+  async cancelProConnectSubscription(userId: string): Promise<Subscription> {
+    return await this.updateSubscription(userId, {
+      subscriptionStatus: 'canceled',
+      planType: 'credit',
+    });
+  }
+
+  async getActiveProConnectSubscription(userId: string): Promise<Subscription | null> {
+    const subscription = await this.getSubscription(userId);
+    if (!subscription) {
+      return null;
+    }
+    
+    if (subscription.planType === 'pro_connect' && subscription.subscriptionStatus === 'active') {
+      return subscription;
+    }
+    
+    return null;
+  }
+
+  async incrementMonthlyScanCount(userId: string): Promise<number> {
+    const subscription = await this.getSubscription(userId);
+    if (!subscription) {
+      return 0;
+    }
+    
+    const newCount = (subscription.monthlyScanCount || 0) + 1;
+    await db
+      .update(subscriptions)
+      .set({ monthlyScanCount: newCount })
+      .where(eq(subscriptions.id, subscription.id));
+    
+    return newCount;
+  }
+
+  async resetMonthlyScanCount(userId: string): Promise<void> {
+    const subscription = await this.getSubscription(userId);
+    if (subscription) {
+      await db
+        .update(subscriptions)
+        .set({ monthlyScanCount: 0 })
+        .where(eq(subscriptions.id, subscription.id));
+    }
+  }
+
+  async checkFairUseThreshold(userId: string): Promise<{ count: number; nearLimit: boolean }> {
+    const subscription = await this.getSubscription(userId);
+    const count = subscription?.monthlyScanCount || 0;
+    const FAIR_USE_LIMIT = 5000;
+    const WARNING_THRESHOLD = 4500;
+    
+    return {
+      count,
+      nearLimit: count >= WARNING_THRESHOLD,
+    };
+  }
 
   async checkAutoReload(userId: string): Promise<boolean> {
     // DEPRECATED: Old subscription-based auto-reload check
