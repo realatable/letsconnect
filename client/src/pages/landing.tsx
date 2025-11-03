@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { ScanLine, Database, RefreshCw } from "lucide-react";
-import bannerBg from "@assets/Realatable Lets Connect Banner (Website) (1)_1762202079855.png";
 
 export default function Landing() {
   const handleLogin = () => {
@@ -13,7 +12,7 @@ export default function Landing() {
       <div 
         className="relative flex items-center py-12 px-4 md:py-16 md:px-8 text-[#ffffff] font-bold min-h-[500px] md:min-h-[600px] bg-black"
         style={{
-          backgroundImage: `url(${bannerBg})`,
+          backgroundImage: 'url(/banner-bg.png)',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat'
