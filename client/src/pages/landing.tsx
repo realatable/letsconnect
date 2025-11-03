@@ -13,9 +13,7 @@ export default function Landing() {
         <div className="max-w-[640px] w-full">
           <h1 className="text-3xl md:text-5xl font-bold mb-2 text-[#ffffff]">Let's Connect</h1>
           <h2 className="text-xl md:text-3xl mb-3 md:mb-4 text-[#ffffff] font-bold">Scan. Save. Connect.</h2>
-          <p className="mb-5 md:mb-6 text-sm md:text-lg max-w-md mx-auto text-[#ffffff] pt-[10px] pb-[10px] font-bold">
-            Transform business cards into digital contacts instantly. Access your network anywhere, anytime.
-          </p>
+          <p className="mb-5 md:mb-6 text-sm md:text-lg max-w-md mx-auto text-[#ffffff] pt-[10px] pb-[10px] font-bold">Turn every business card into a genuine relationship.         All in one simple, human-centered app</p>
           <Button 
             onClick={handleLogin}
             className="bg-[#e6b933] hover:bg-[#D4A82E] text-white font-bold text-[20px] rounded-lg px-[30px] py-[24px] mt-[4px] mb-[4px]"
