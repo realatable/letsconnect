@@ -79,4 +79,11 @@
   .font-oswald {
     font-family: 'Oswald', system-ui, -apple-system, sans-serif;
   }
+  
+  .landing-banner-bg {
+    background-image: url('/banner-bg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
 }
