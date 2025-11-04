@@ -45,10 +45,18 @@ export async function normalizeCardImage(
           console.log('✅ Image loaded successfully:', { width: img.width, height: img.height });
           resolve(null);
         };
-        img.onerror = (error) => {
-          console.error('❌ Image load error:', error);
-          reject(new Error(`Failed to load image: ${error instanceof Error ? error.message : 'Unknown error'}`));
+        img.onerror = (event) => {
+          console.error('❌ Image load error event:', {
+            type: event?.type,
+            target: event?.target,
+            currentTarget: event?.currentTarget,
+            blobUrl: url,
+            blobType: input.type,
+            blobSize: input.size
+          });
+          reject(new Error(`Failed to load blob as image. Blob type: ${input.type}, size: ${input.size}`));
         };
+        console.log('Setting img.src to blob URL:', url);
         img.src = url;
       });
       
