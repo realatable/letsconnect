@@ -26,6 +26,16 @@ interface CreditsBalance {
   isFreeTrial: boolean;
 }
 
+interface SubscriptionStatus {
+  planType: string;
+  subscriptionStatus: string | null;
+  isProConnect: boolean;
+  creditBalance: number;
+  currentPeriodEnd: string | null;
+  monthlyScanCount: number;
+  hasPaymentMethod: boolean;
+}
+
 // Using QR Scanner + Tesseract.js OCR system
 
 function OCRStatusDisplay() {
@@ -122,6 +132,10 @@ export default function Settings() {
 
   const { data: balance } = useQuery<CreditsBalance>({
     queryKey: ['/api/subscription/balance'],
+  });
+
+  const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
+    queryKey: ['/api/subscription/status'],
   });
 
 
@@ -567,28 +581,77 @@ export default function Settings() {
 
         {/* Account Info */}
         <div className="bg-white rounded-2xl p-6 shadow-md">
-          <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
-            Account & Credits
-          </h3>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-gray-900">Credits remaining</span>
-              <span className="text-2xl font-bold text-primary">
-                {balance?.remainingCredits ?? '--'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-900">Free trial scans</span>
-              <span className="text-gray-600">10 included</span>
-            </div>
-          </div>
+          {subscriptionStatus?.isProConnect ? (
+            <>
+              <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
+                Your Pro Connect Plan
+              </h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-900">Plan Status</span>
+                  <span className={`text-lg font-semibold ${
+                    subscriptionStatus.subscriptionStatus === 'active' ? 'text-green-600' :
+                    subscriptionStatus.subscriptionStatus === 'past_due' ? 'text-amber-600' :
+                    subscriptionStatus.subscriptionStatus === 'canceled' ? 'text-red-600' :
+                    'text-gray-600'
+                  }`}>
+                    {subscriptionStatus.subscriptionStatus === 'active' ? 'Active' :
+                     subscriptionStatus.subscriptionStatus === 'past_due' ? 'Past Due' :
+                     subscriptionStatus.subscriptionStatus === 'canceled' ? 'Canceled' :
+                     subscriptionStatus.subscriptionStatus || 'Unknown'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-900">Monthly scans used</span>
+                  <span className="text-gray-600">{subscriptionStatus.monthlyScanCount || 0}</span>
+                </div>
+                {subscriptionStatus.currentPeriodEnd && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-900">Next billing date</span>
+                    <span className="text-gray-600">
+                      {new Date(subscriptionStatus.currentPeriodEnd).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </span>
+                  </div>
+                )}
+              </div>
 
-          <Button 
-            className="w-full mt-4 bg-primary hover:bg-primary/80"
-            onClick={() => setLocation("/billing")}
-          >
-            Purchase Credit Packs
-          </Button>
+              <Button 
+                className="w-full mt-4 bg-primary hover:bg-primary/80"
+                onClick={() => setLocation("/billing")}
+              >
+                Manage Subscription
+              </Button>
+            </>
+          ) : (
+            <>
+              <h3 className="font-oswald text-xl font-semibold text-gray-900 mb-4">
+                Account & Credits
+              </h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-900">Credits remaining</span>
+                  <span className="text-2xl font-bold text-primary">
+                    {balance?.remainingCredits ?? '--'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-900">Free trial scans</span>
+                  <span className="text-gray-600">10 included</span>
+                </div>
+              </div>
+
+              <Button 
+                className="w-full mt-4 bg-primary hover:bg-primary/80"
+                onClick={() => setLocation("/billing")}
+              >
+                Purchase Credit Packs
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Install App */}

@@ -442,38 +442,6 @@ export default function Billing() {
                 </CardContent>
               </Card>
             ))}
-
-            {/* Custom Pack */}
-            <Card className="border-dashed">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gray-100 rounded-lg text-gray-600">
-                      <Users className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-oswald text-lg font-semibold text-gray-900">Custom Pack</h3>
-                      <p className="text-sm text-gray-700">Tailored for high-volume needs with potential volume pricing tiers</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-lg font-semibold text-gray-900">Custom</div>
-                    <div className="text-sm text-gray-700">10,000+ scans</div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between mt-4">
-                  <div className="text-sm text-gray-700">
-                    Negotiated pricing
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => window.location.href = 'mailto:support@realatable.io?subject=Custom Credit Pack Inquiry'}
-                  >
-                    Contact Us
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
         )}

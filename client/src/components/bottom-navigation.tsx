@@ -1,31 +1,17 @@
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Camera, Users, CreditCard, Home, HelpCircle, BarChart3 } from "lucide-react";
+import { Camera, Users, CreditCard, Home, HelpCircle } from "lucide-react";
 
 export default function BottomNavigation() {
   const [location, setLocation] = useLocation();
 
-  // Check user role to determine if admin tab should show
-  const { data: userRole } = useQuery<{ role: string }>({
-    queryKey: ['/api/user/role'],
-  });
-
-  // Show admin tab only for team administrators
-  const showAdminTab = userRole?.role === 'Admin' || userRole?.role === 'Manager';
-
-  const baseNavItems = [
+  const navItems = [
     { path: "/", icon: Home, label: "Home" },
     { path: "/contacts", icon: Users, label: "Contacts" },
     { path: "/camera", icon: Camera, label: "Scan" },
     { path: "/my-card", icon: CreditCard, label: "My Card" },
     { path: "/help", icon: HelpCircle, label: "Help" },
   ];
-
-  // Only add admin tab for team administrators
-  const navItems = showAdminTab 
-    ? [...baseNavItems, { path: "/admin-dashboard", icon: BarChart3, label: "Admin" }]
-    : baseNavItems;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40">

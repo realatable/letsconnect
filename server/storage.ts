@@ -470,9 +470,33 @@ export class DatabaseStorage implements IStorage {
       return subscription.stripeCustomerId;
     }
     
-    // This will be set later by the Stripe checkout/webhook
-    // For now, return empty string and let the calling code create the customer
-    return '';
+    // Get user profile for email
+    const user = await this.getUser(userId);
+    const profile = await this.getUserProfile(userId);
+    
+    // Create Stripe customer
+    const customer = await stripe.customers.create({
+      email: user?.email || profile?.email || undefined,
+      metadata: {
+        userId: userId
+      }
+    });
+    
+    // Update subscription with new customer ID
+    if (subscription) {
+      await this.updateSubscription(userId, {
+        stripeCustomerId: customer.id
+      });
+    } else {
+      // Create subscription record if it doesn't exist
+      await this.createSubscription({
+        userId,
+        stripeCustomerId: customer.id,
+        planType: 'credit'
+      });
+    }
+    
+    return customer.id;
   }
 
   // Billing Settings implementations

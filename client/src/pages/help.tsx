@@ -72,22 +72,27 @@ const faqData = [
     ]
   },
   {
-    category: "Billing & Credits",
+    category: "Billing & Plans",
     emoji: "💳", 
     questions: [
       {
-        question: "💰 How does the credit system work?",
-        answer: "You start with 10 free trial credits. Each business card scan uses 1 credit. When you run low, purchase credit packs that never expire: Micro ($4.99/30 scans), Growth ($17.99/250 scans), Power ($59.99/1000 scans), or Enterprise ($129.99/3250 scans).",
-        actionButton: { text: "Buy Credit Packs", link: "/billing" }
+        question: "💰 What pricing options are available?",
+        answer: "Choose what fits your networking style: Pro Connect subscription ($7.99/month) for unlimited scans with fair use, or pay-as-you-go credit packs that never expire - Micro ($4.99/30 scans) or Growth ($17.99/250 scans). Start with 10 free trial credits to explore the app.",
+        actionButton: { text: "View Plans", link: "/billing" }
+      },
+      {
+        question: "🚀 What is Pro Connect?",
+        answer: "Pro Connect is our unlimited subscription at $7.99/month, perfect for active networkers. Scan unlimited business cards with a fair use policy. Cancel anytime, no contracts or commitments.",
+        actionButton: { text: "Start Pro Connect", link: "/billing" }
       },
       {
         question: "🔄 What is auto-reload and how do I save 10%?",
-        answer: "Auto-reload automatically purchases more credits when you reach 5 or fewer remaining. You save 10% on all credit packs with auto-reload: Micro $4.49 (save $0.50), Growth $16.19 (save $1.80), Power $53.99 (save $6.00), Enterprise $116.99 (save $13.00). Set up a payment method in Settings to enable this money-saving feature.",
+        answer: "Auto-reload automatically purchases more credits when you reach 5 or fewer remaining. You save 10% on credit packs with auto-reload: Micro $4.49 (save $0.50), Growth $16.19 (save $1.80). Set up a payment method in Settings to enable this money-saving feature.",
         actionButton: { text: "Enable Auto-Reload", link: "/billing" }
       },
       {
         question: "📊 What happens when I run out of credits?",
-        answer: "Scanning is disabled at 0 credits, but you can still view contacts and export data. Email sending is also paused until you purchase more credits. Simply buy a credit pack to continue scanning business cards.",
+        answer: "Scanning is disabled at 0 credits, but you can still view contacts and export data. Email sending is also paused until you purchase more credits. Simply buy a credit pack or upgrade to Pro Connect for unlimited scanning.",
         actionButton: { text: "Check Balance", link: "/settings" }
       }
     ]
