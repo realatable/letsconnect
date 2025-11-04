@@ -35,28 +35,15 @@ export async function normalizeCardImage(
   
   if (input instanceof Blob) {
     // Convert blob to image
-    console.log('📥 Loading blob as image:', { type: input.type, size: input.size });
     const url = URL.createObjectURL(input);
     const img = new Image();
     
     try {
       await new Promise((resolve, reject) => {
-        img.onload = () => {
-          console.log('✅ Image loaded successfully:', { width: img.width, height: img.height });
-          resolve(null);
+        img.onload = () => resolve(null);
+        img.onerror = (error) => {
+          reject(new Error(`Failed to load image blob`));
         };
-        img.onerror = (event) => {
-          console.error('❌ Image load error event:', {
-            type: event?.type,
-            target: event?.target,
-            currentTarget: event?.currentTarget,
-            blobUrl: url,
-            blobType: input.type,
-            blobSize: input.size
-          });
-          reject(new Error(`Failed to load blob as image. Blob type: ${input.type}, size: ${input.size}`));
-        };
-        console.log('Setting img.src to blob URL:', url);
         img.src = url;
       });
       
@@ -66,7 +53,6 @@ export async function normalizeCardImage(
       URL.revokeObjectURL(url);
     }
   } else {
-    console.log('📥 Using existing canvas/image element');
     sourceImage = input;
   }
   
