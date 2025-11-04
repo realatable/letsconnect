@@ -27,11 +27,24 @@ export default function ProConnectCheckout() {
         console.log('Checkout session response:', data);
         
         if (data.checkoutUrl) {
-          console.log('Redirecting to Stripe Checkout:', data.checkoutUrl);
-          // Add a small delay to ensure UI updates before redirect
-          setTimeout(() => {
-            window.location.href = data.checkoutUrl;
-          }, 100);
+          console.log('Opening Stripe Checkout in new tab:', data.checkoutUrl);
+          // Open Stripe Checkout in a new tab for better display
+          const checkoutWindow = window.open(data.checkoutUrl, '_blank');
+          
+          if (!checkoutWindow) {
+            // Popup blocked - show message and provide manual link
+            toast({
+              title: "Pop-up Blocked",
+              description: "Please allow pop-ups and try again, or click the link below.",
+              variant: "default",
+            });
+            setIsRedirecting(false);
+          } else {
+            // Successfully opened - redirect back to billing
+            setTimeout(() => {
+              window.location.href = '/billing';
+            }, 1000);
+          }
         } else {
           console.error('No checkout URL in response:', data);
           throw new Error('No checkout URL received');
