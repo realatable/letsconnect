@@ -1649,51 +1649,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user!.claims.sub;
       
-      // Check if there's already an incomplete subscription
-      const existingIncomplete = await storage.getIncompleteProConnectSubscription(userId);
-      
-      if (existingIncomplete && existingIncomplete.stripeSubscriptionId) {
-        // Reuse existing incomplete subscription
-        console.log(`♻️ Reusing existing incomplete subscription: ${existingIncomplete.stripeSubscriptionId}`);
-        
-        const stripeSubscription = await stripe.subscriptions.retrieve(existingIncomplete.stripeSubscriptionId, {
-          expand: ['latest_invoice.payment_intent']
-        });
-        
-        const latestInvoice = stripeSubscription.latest_invoice as any;
-        const paymentIntent = latestInvoice?.payment_intent;
-        const clientSecret = paymentIntent?.client_secret;
-        
-        console.log(`📊 Subscription status: ${stripeSubscription.status}`);
-        console.log(`📄 Latest invoice ID: ${latestInvoice?.id}`);
-        console.log(`💳 Payment intent status: ${paymentIntent?.status}`);
-        console.log(`🔑 Client secret exists: ${!!clientSecret}`);
-        
-        if (!clientSecret) {
-          console.error('❌ No client_secret found for existing subscription. Canceling and creating new one...');
-          
-          // Cancel the old incomplete subscription in Stripe
-          await stripe.subscriptions.cancel(existingIncomplete.stripeSubscriptionId);
-          
-          // Delete from our database
-          await storage.cancelProConnectSubscription(userId);
-          
-          // Fall through to create a new subscription below
-        } else {
-          return res.json({
-            subscriptionId: stripeSubscription.id,
-            clientSecret: clientSecret,
-            status: stripeSubscription.status,
-            reused: true
-          });
-        }
-      }
-      
-      // If we reach here, either no incomplete subscription exists or we canceled the old one
-      if (existingIncomplete) {
-        console.log('🔄 Creating new subscription after canceling incomplete one...');
-      }
-      
       // Get or create Stripe customer
       const stripeCustomerId = await storage.ensureStripeCustomerForUser(userId);
       
@@ -1709,70 +1664,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
             sub.metadata?.userId === userId) {
           console.log(`🧹 Canceling old incomplete subscription: ${sub.id}`);
           await stripe.subscriptions.cancel(sub.id);
+          // Also clean up from our database
+          await storage.cancelProConnectSubscription(userId);
         }
       }
       
       // Get the Pro Connect price ID (uses cache to speed up)
       const priceId = await getProConnectPriceId();
       
-      // Create Stripe subscription with idempotency key
-      const idempotencyKey = `pro-connect-${userId}`;
-      const stripeSubscription = await stripe.subscriptions.create({
+      // Get base URL for redirect
+      const baseUrl = process.env.REPLIT_DOMAINS 
+        ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}`
+        : 'http://localhost:5000';
+      
+      // Create Stripe Checkout Session for subscription
+      const session = await stripe.checkout.sessions.create({
         customer: stripeCustomerId,
-        items: [{ price: priceId }],
-        payment_behavior: 'default_incomplete',
-        payment_settings: { 
-          save_default_payment_method: 'on_subscription',
-          payment_method_types: ['card']
-        },
-        expand: ['latest_invoice.payment_intent'],
+        mode: 'subscription',
+        line_items: [{
+          price: priceId,
+          quantity: 1
+        }],
+        success_url: `${baseUrl}/billing?subscription=success`,
+        cancel_url: `${baseUrl}/billing?subscription=canceled`,
         metadata: {
           userId: userId
+        },
+        subscription_data: {
+          metadata: {
+            userId: userId
+          }
         }
-      }, {
-        idempotencyKey
       });
       
-      // Store subscription in database
-      const periodEndTimestamp = (stripeSubscription as any).current_period_end;
-      const currentPeriodEnd = periodEndTimestamp 
-        ? new Date(periodEndTimestamp * 1000) 
-        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-      
-      await storage.createProConnectSubscription(
-        userId,
-        stripeSubscription.id,
-        currentPeriodEnd
-      );
-      
-      const latestInvoice = stripeSubscription.latest_invoice as any;
-      const paymentIntent = latestInvoice?.payment_intent;
-      let clientSecret = paymentIntent?.client_secret;
-      
-      console.log(`📊 New subscription created: ${stripeSubscription.id}`);
-      console.log(`📄 Latest invoice ID: ${latestInvoice?.id}`);
-      console.log(`💳 Payment intent ID: ${paymentIntent?.id}`);
-      console.log(`💳 Payment intent status: ${paymentIntent?.status}`);
-      console.log(`🔑 Client secret exists: ${!!clientSecret}`);
-      
-      // If no client secret, the invoice may not have been finalized
-      if (!clientSecret && latestInvoice?.id) {
-        console.log('⚠️ No client secret on new subscription, retrieving invoice...');
-        const invoice = await stripe.invoices.retrieve(latestInvoice.id, {
-          expand: ['payment_intent']
-        });
-        clientSecret = (invoice.payment_intent as any)?.client_secret;
-        console.log(`🔑 Client secret after invoice retrieve: ${!!clientSecret}`);
-      }
+      console.log(`✅ Checkout session created: ${session.id}`);
+      console.log(`🔗 Checkout URL: ${session.url}`);
       
       res.json({
-        subscriptionId: stripeSubscription.id,
-        clientSecret: clientSecret,
-        status: stripeSubscription.status
+        sessionId: session.id,
+        url: session.url
       });
     } catch (error: any) {
       console.error("❌ [Pro Connect] Error:", error.message);
-      res.status(500).json({ error: "Failed to create Pro Connect subscription", details: error.message });
+      res.status(500).json({ error: "Failed to create Pro Connect checkout session", details: error.message });
     }
   });
 
