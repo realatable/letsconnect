@@ -1592,21 +1592,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const PRO_CONNECT_PRICE = 799; // $7.99 in cents
       console.log(`[Pro Connect] Creating Stripe subscription with price $${PRO_CONNECT_PRICE/100}`);
       
+      // Get or create the Pro Connect product and price
+      const products = await stripe.products.list({ active: true });
+      let product = products.data.find(p => p.name === 'Pro Connect');
+      
+      if (!product) {
+        console.log(`[Pro Connect] Creating new product: Pro Connect`);
+        product = await stripe.products.create({
+          name: 'Pro Connect',
+          description: 'Unlimited scans for active networkers'
+        });
+      }
+      
+      // Check if a price already exists for this product
+      const prices = await stripe.prices.list({ 
+        product: product.id,
+        active: true,
+        type: 'recurring'
+      });
+      
+      let price = prices.data.find(p => 
+        p.unit_amount === PRO_CONNECT_PRICE && 
+        p.currency === 'usd' &&
+        p.recurring?.interval === 'month'
+      );
+      
+      if (!price) {
+        console.log(`[Pro Connect] Creating new price: $${PRO_CONNECT_PRICE/100}/month`);
+        price = await stripe.prices.create({
+          product: product.id,
+          unit_amount: PRO_CONNECT_PRICE,
+          currency: 'usd',
+          recurring: {
+            interval: 'month'
+          }
+        });
+      }
+      console.log(`[Pro Connect] Using price: ${price.id}`);
+      
       const stripeSubscription = await stripe.subscriptions.create({
         customer: stripeCustomerId,
-        items: [{
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'Pro Connect',
-              description: 'Unlimited scans for active networkers'
-            },
-            unit_amount: PRO_CONNECT_PRICE,
-            recurring: {
-              interval: 'month'
-            }
-          } as any
-        }],
+        items: [{ price: price.id }],
         payment_behavior: 'default_incomplete',
         payment_settings: { save_default_payment_method: 'on_subscription' },
         expand: ['latest_invoice.payment_intent'],
