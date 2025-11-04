@@ -1660,14 +1660,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
           expand: ['latest_invoice.payment_intent']
         });
         
-        const clientSecret = (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret;
+        const latestInvoice = stripeSubscription.latest_invoice as any;
+        const paymentIntent = latestInvoice?.payment_intent;
+        const clientSecret = paymentIntent?.client_secret;
         
-        return res.json({
-          subscriptionId: stripeSubscription.id,
-          clientSecret: clientSecret,
-          status: stripeSubscription.status,
-          reused: true
-        });
+        console.log(`📊 Subscription status: ${stripeSubscription.status}`);
+        console.log(`📄 Latest invoice ID: ${latestInvoice?.id}`);
+        console.log(`💳 Payment intent status: ${paymentIntent?.status}`);
+        console.log(`🔑 Client secret exists: ${!!clientSecret}`);
+        
+        if (!clientSecret) {
+          console.error('❌ No client_secret found for existing subscription. Canceling and creating new one...');
+          
+          // Cancel the old incomplete subscription in Stripe
+          await stripe.subscriptions.cancel(existingIncomplete.stripeSubscriptionId);
+          
+          // Delete from our database
+          await storage.cancelProConnectSubscription(userId);
+          
+          // Fall through to create a new subscription below
+        } else {
+          return res.json({
+            subscriptionId: stripeSubscription.id,
+            clientSecret: clientSecret,
+            status: stripeSubscription.status,
+            reused: true
+          });
+        }
+      }
+      
+      // If we reach here, either no incomplete subscription exists or we canceled the old one
+      if (existingIncomplete) {
+        console.log('🔄 Creating new subscription after canceling incomplete one...');
       }
       
       // Get or create Stripe customer
@@ -1697,7 +1721,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customer: stripeCustomerId,
         items: [{ price: priceId }],
         payment_behavior: 'default_incomplete',
-        payment_settings: { save_default_payment_method: 'on_subscription' },
+        payment_settings: { 
+          save_default_payment_method: 'on_subscription',
+          payment_method_types: ['card']
+        },
         expand: ['latest_invoice.payment_intent'],
         metadata: {
           userId: userId
@@ -1718,7 +1745,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentPeriodEnd
       );
       
-      const clientSecret = (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret;
+      const latestInvoice = stripeSubscription.latest_invoice as any;
+      const paymentIntent = latestInvoice?.payment_intent;
+      let clientSecret = paymentIntent?.client_secret;
+      
+      console.log(`📊 New subscription created: ${stripeSubscription.id}`);
+      console.log(`📄 Latest invoice ID: ${latestInvoice?.id}`);
+      console.log(`💳 Payment intent ID: ${paymentIntent?.id}`);
+      console.log(`💳 Payment intent status: ${paymentIntent?.status}`);
+      console.log(`🔑 Client secret exists: ${!!clientSecret}`);
+      
+      // If no client secret, the invoice may not have been finalized
+      if (!clientSecret && latestInvoice?.id) {
+        console.log('⚠️ No client secret on new subscription, retrieving invoice...');
+        const invoice = await stripe.invoices.retrieve(latestInvoice.id, {
+          expand: ['payment_intent']
+        });
+        clientSecret = (invoice.payment_intent as any)?.client_secret;
+        console.log(`🔑 Client secret after invoice retrieve: ${!!clientSecret}`);
+      }
       
       res.json({
         subscriptionId: stripeSubscription.id,

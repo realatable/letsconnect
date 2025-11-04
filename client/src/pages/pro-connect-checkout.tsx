@@ -167,6 +167,8 @@ export default function ProConnectCheckout() {
       .then((res) => res.json())
       .then((data) => {
         clearTimeout(timeoutId);
+        console.log('Pro Connect response:', data);
+        
         if (data.clientSecret) {
           setClientSecret(data.clientSecret);
           setIsLoading(false);
@@ -181,6 +183,15 @@ export default function ProConnectCheckout() {
           toast({
             title: "Subscription Failed",
             description: data.error,
+            variant: "destructive"
+          });
+          setTimeout(() => setLocation('/billing'), 2000);
+        } else {
+          console.error('No clientSecret in response:', data);
+          setIsLoading(false);
+          toast({
+            title: "Setup Issue",
+            description: "Payment form couldn't be initialized. Please try again.",
             variant: "destructive"
           });
           setTimeout(() => setLocation('/billing'), 2000);
