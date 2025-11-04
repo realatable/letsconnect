@@ -14,13 +14,26 @@ export default function ProConnectCheckout() {
     const initiateCheckout = async () => {
       setIsRedirecting(true);
       try {
+        console.log('Creating Pro Connect checkout session...');
         const response = await apiRequest("POST", "/api/subscription/pro-connect", {});
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('API error response:', errorText);
+          throw new Error(`API returned ${response.status}: ${errorText}`);
+        }
+        
         const data = await response.json();
+        console.log('Checkout session response:', data);
         
         if (data.checkoutUrl) {
-          console.log('Redirecting to Stripe Checkout...');
-          window.location.href = data.checkoutUrl;
+          console.log('Redirecting to Stripe Checkout:', data.checkoutUrl);
+          // Add a small delay to ensure UI updates before redirect
+          setTimeout(() => {
+            window.location.href = data.checkoutUrl;
+          }, 100);
         } else {
+          console.error('No checkout URL in response:', data);
           throw new Error('No checkout URL received');
         }
       } catch (error) {
@@ -28,7 +41,7 @@ export default function ProConnectCheckout() {
         setIsRedirecting(false);
         toast({
           title: "Setup Failed",
-          description: "Unable to start Pro Connect checkout. Please try again.",
+          description: error instanceof Error ? error.message : "Unable to start Pro Connect checkout. Please try again.",
           variant: "destructive"
         });
       }
