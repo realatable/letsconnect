@@ -27,6 +27,7 @@ Preferred communication style: Simple, everyday language.
 - **Image Processing**: Unified image normalization pipeline for consistent OCR quality across camera and upload (ROI cropping, orientation correction, resizing, grayscale conversion, contrast enhancement, sharpening).
 - **Name Extraction**: Intelligent, multi-strategy approach for person name detection (AI-powered, specific patterns, and two-pass pattern matching with validation guards).
 - **Authentication**: Replit's built-in authentication with email verification detection.
+- **Content Security Policy (CSP)**: Critical configuration for Tesseract.js OCR functionality. Required directives: `worker-src 'self' blob:` and `child-src 'self' blob:` for Web Workers, `img-src 'self' data: blob: https:` for image normalization, `connect-src` includes `https://cdn.jsdelivr.net https://unpkg.com` for Tesseract language files. Stripe integration requires: `script-src` includes `https://js.stripe.com https://m.stripe.network`, `frame-src` includes `https://js.stripe.com https://hooks.stripe.com`.
 
 ### Feature Specifications
 - **Landing Page**: Marketing page with "Scan. Save. Connect." tagline, sign-in CTA, and feature cards.
