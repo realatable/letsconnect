@@ -1703,9 +1703,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('📋 Creating Stripe Checkout session for Pro Connect...');
       
-      // Determine success/cancel URLs
-      const baseUrl = process.env.REPL_SLUG 
-        ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`
+      // Determine success/cancel URLs - use REPLIT_DOMAINS for correct URL
+      const baseUrl = process.env.REPLIT_DOMAINS
+        ? `https://${process.env.REPLIT_DOMAINS}`
         : `http://localhost:${process.env.PORT || 5000}`;
       
       // Create Stripe Checkout session
@@ -1738,6 +1738,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("❌ [Pro Connect] Error:", error.message);
       res.status(500).json({ error: "Failed to create Pro Connect checkout session", details: error.message });
+    }
+  });
+
+  // Manual activation endpoint for test mode (when webhooks can't be delivered)
+  app.post("/api/subscription/pro-connect/activate/:sessionId", async (req, res) => {
+    try {
+      const userId = req.user!.claims.sub;
+      const sessionId = req.params.sessionId;
+      
+      console.log(`🔧 Manual activation for session: ${sessionId}`);
+      
+      // Retrieve the checkout session
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      
+      if (!session.subscription) {
+        return res.status(400).json({ error: "No subscription found for this session" });
+      }
+      
+      // Get the subscription details
+      const stripeSubscriptionId = session.subscription as string;
+      const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+      const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
+      
+      // Create Pro Connect subscription in database
+      await storage.createProConnectSubscription(
+        userId,
+        stripeSubscriptionId,
+        currentPeriodEnd
+      );
+      
+      console.log(`✅ Manual activation complete for user ${userId}`);
+      
+      res.json({ 
+        success: true, 
+        message: "Pro Connect subscription activated",
+        subscriptionId: stripeSubscriptionId
+      });
+    } catch (error: any) {
+      console.error("Manual activation error:", error);
+      res.status(500).json({ error: "Failed to activate subscription", details: error.message });
     }
   });
 
