@@ -187,11 +187,17 @@ export default function Billing() {
     }
   };
 
+  const [isNavigatingToCheckout, setIsNavigatingToCheckout] = useState(false);
+
   const handleStartProConnect = () => {
+    if (isNavigatingToCheckout) return; // Prevent double-click
+    setIsNavigatingToCheckout(true);
     setLocation("/pro-connect-checkout");
   };
 
   const isProConnectActive = subscriptionStatus?.isProConnect;
+  const isProConnectIncomplete = subscriptionStatus?.planType === 'pro_connect' && 
+    (subscriptionStatus?.subscriptionStatus === 'incomplete' || subscriptionStatus?.subscriptionStatus === 'past_due');
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -225,8 +231,33 @@ export default function Billing() {
           </CardContent>
         </Card>
 
+        {/* Incomplete Pro Connect Banner */}
+        {isProConnectIncomplete && (
+          <Card className="border-2 border-amber-400 bg-amber-50" data-testid="card-incomplete-subscription">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <Sparkles className="h-6 w-6 text-amber-600 flex-shrink-0 mt-1" />
+                <div className="flex-1">
+                  <h3 className="font-bold text-amber-900 text-lg">Almost there!</h3>
+                  <p className="text-amber-800 mt-1">
+                    Finish your payment to activate Pro Connect and start enjoying unlimited scans.
+                  </p>
+                </div>
+              </div>
+              <Button 
+                onClick={handleStartProConnect}
+                disabled={isNavigatingToCheckout}
+                className="w-full bg-amber-600 hover:bg-amber-700 text-white"
+                data-testid="button-complete-setup"
+              >
+                {isNavigatingToCheckout ? 'Loading...' : 'Complete Setup'}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Pro Connect Hero Card (shown to non-subscribers) */}
-        {!isProConnectActive && (
+        {!isProConnectActive && !isProConnectIncomplete && (
           <Card className="relative overflow-hidden border-2 border-amber-400 shadow-xl" data-testid="card-pro-connect">
             {/* Gradient Background */}
             <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 opacity-60" />
@@ -274,11 +305,12 @@ export default function Billing() {
                 {/* CTA Button */}
                 <Button 
                   onClick={handleStartProConnect}
+                  disabled={isNavigatingToCheckout}
                   size="lg"
-                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-lg shadow-lg"
+                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-lg shadow-lg disabled:opacity-50"
                   data-testid="button-start-pro-connect"
                 >
-                  Start Pro Connect
+                  {isNavigatingToCheckout ? 'Loading...' : 'Start Pro Connect'}
                 </Button>
               </div>
             </CardContent>

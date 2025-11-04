@@ -61,6 +61,7 @@ export interface IStorage {
   createProConnectSubscription(userId: string, stripeSubscriptionId: string, currentPeriodEnd: Date): Promise<Subscription>;
   cancelProConnectSubscription(userId: string): Promise<Subscription>;
   getActiveProConnectSubscription(userId: string): Promise<Subscription | null>; // Returns active Pro Connect subscription or null
+  getIncompleteProConnectSubscription(userId: string): Promise<Subscription | null>; // Returns incomplete/past_due Pro Connect subscription or null
   incrementMonthlyScanCount(userId: string): Promise<number>; // Increment and return new count
   resetMonthlyScanCount(userId: string): Promise<void>; // Reset count to 0 (for billing period reset)
   checkFairUseThreshold(userId: string): Promise<{ count: number; nearLimit: boolean }>; // Check if approaching 5k limit
@@ -295,7 +296,7 @@ export class DatabaseStorage implements IStorage {
     return await this.updateSubscription(userId, {
       stripeSubscriptionId,
       planType: 'pro_connect',
-      subscriptionStatus: 'active',
+      subscriptionStatus: 'incomplete',
       currentPeriodEnd,
       monthlyScanCount: 0,
     });
@@ -314,7 +315,22 @@ export class DatabaseStorage implements IStorage {
       return null;
     }
     
+    // Only return if truly active (not incomplete or past_due)
     if (subscription.planType === 'pro_connect' && subscription.subscriptionStatus === 'active') {
+      return subscription;
+    }
+    
+    return null;
+  }
+
+  async getIncompleteProConnectSubscription(userId: string): Promise<Subscription | null> {
+    const subscription = await this.getSubscription(userId);
+    if (!subscription) {
+      return null;
+    }
+    
+    if (subscription.planType === 'pro_connect' && 
+        (subscription.subscriptionStatus === 'incomplete' || subscription.subscriptionStatus === 'past_due')) {
       return subscription;
     }
     

@@ -353,22 +353,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (stripeSubscriptionId) {
           // This is a recurring payment for Pro Connect subscription
-          // Reset the monthly scan count for the new billing period
           const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
           const userId = stripeSubscription.metadata?.userId;
           
           if (userId) {
-            // Reset monthly scan count for new billing period
-            await storage.resetMonthlyScanCount(userId);
+            const currentSubscription = await storage.getSubscription(userId);
+            const isFirstPayment = currentSubscription?.subscriptionStatus === 'incomplete';
             
-            // Update current period end
+            // Update subscription to active status
             const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
             await storage.updateSubscription(userId, {
               currentPeriodEnd,
-              subscriptionStatus: stripeSubscription.status as string
+              subscriptionStatus: 'active',
+              hasPaymentMethod: true
             });
             
-            console.log(`✅ Invoice paid for user ${userId}, monthly scan count reset`);
+            if (isFirstPayment) {
+              console.log(`🎉 First payment successful for user ${userId} - Pro Connect activated!`);
+            } else {
+              // Reset monthly scan count for recurring billing period
+              await storage.resetMonthlyScanCount(userId);
+              console.log(`✅ Recurring invoice paid for user ${userId}, monthly scan count reset`);
+            }
           }
         }
       }
@@ -1643,13 +1649,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user!.claims.sub;
       
+      // Check if there's already an incomplete subscription
+      const existingIncomplete = await storage.getIncompleteProConnectSubscription(userId);
+      
+      if (existingIncomplete && existingIncomplete.stripeSubscriptionId) {
+        // Reuse existing incomplete subscription
+        console.log(`♻️ Reusing existing incomplete subscription: ${existingIncomplete.stripeSubscriptionId}`);
+        
+        const stripeSubscription = await stripe.subscriptions.retrieve(existingIncomplete.stripeSubscriptionId, {
+          expand: ['latest_invoice.payment_intent']
+        });
+        
+        const clientSecret = (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret;
+        
+        return res.json({
+          subscriptionId: stripeSubscription.id,
+          clientSecret: clientSecret,
+          status: stripeSubscription.status,
+          reused: true
+        });
+      }
+      
       // Get or create Stripe customer
       const stripeCustomerId = await storage.ensureStripeCustomerForUser(userId);
+      
+      // Clean up old incomplete/past_due subscriptions in Stripe
+      const customerSubs = await stripe.subscriptions.list({
+        customer: stripeCustomerId,
+        status: 'all',
+        limit: 10
+      });
+      
+      for (const sub of customerSubs.data) {
+        if ((sub.status === 'incomplete' || sub.status === 'past_due') && 
+            sub.metadata?.userId === userId) {
+          console.log(`🧹 Canceling old incomplete subscription: ${sub.id}`);
+          await stripe.subscriptions.cancel(sub.id);
+        }
+      }
       
       // Get the Pro Connect price ID (uses cache to speed up)
       const priceId = await getProConnectPriceId();
       
-      // Create Stripe subscription
+      // Create Stripe subscription with idempotency key
+      const idempotencyKey = `pro-connect-${userId}`;
       const stripeSubscription = await stripe.subscriptions.create({
         customer: stripeCustomerId,
         items: [{ price: priceId }],
@@ -1659,6 +1702,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         metadata: {
           userId: userId
         }
+      }, {
+        idempotencyKey
       });
       
       // Store subscription in database

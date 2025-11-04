@@ -148,17 +148,36 @@ const CheckoutForm = () => {
 
 export default function ProConnectCheckout() {
   const [clientSecret, setClientSecret] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadTimeout, setLoadTimeout] = useState(false);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
+    // Set 30 second timeout for Elements loading
+    const timeoutId = setTimeout(() => {
+      if (!clientSecret) {
+        setLoadTimeout(true);
+        setIsLoading(false);
+      }
+    }, 30000);
+
     // Create subscription and get client secret
     apiRequest("POST", "/api/subscription/pro-connect", {})
       .then((res) => res.json())
       .then((data) => {
+        clearTimeout(timeoutId);
         if (data.clientSecret) {
           setClientSecret(data.clientSecret);
+          setIsLoading(false);
+          if (data.reused) {
+            toast({
+              title: "Resuming Setup",
+              description: "Continue where you left off!",
+            });
+          }
         } else if (data.error) {
+          setIsLoading(false);
           toast({
             title: "Subscription Failed",
             description: data.error,
@@ -168,6 +187,8 @@ export default function ProConnectCheckout() {
         }
       })
       .catch((error) => {
+        clearTimeout(timeoutId);
+        setIsLoading(false);
         console.error('Subscription creation error:', error);
         toast({
           title: "Subscription Failed",
@@ -176,9 +197,43 @@ export default function ProConnectCheckout() {
         });
         setTimeout(() => setLocation('/billing'), 2000);
       });
+
+    return () => clearTimeout(timeoutId);
   }, [toast, setLocation]);
 
-  if (!clientSecret) {
+  if (loadTimeout) {
+    return (
+      <div className="min-h-screen bg-secondary flex items-center justify-center p-4">
+        <Card className="max-w-md">
+          <CardHeader>
+            <CardTitle className="text-destructive">Payment Form Timeout</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-muted-foreground">
+              We couldn't load the payment form. Check your connection and try again.
+            </p>
+            <div className="flex gap-3">
+              <Link href="/billing" className="flex-1">
+                <Button variant="outline" className="w-full">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back to Billing
+                </Button>
+              </Link>
+              <Button 
+                onClick={() => window.location.reload()} 
+                className="flex-1"
+                data-testid="button-retry"
+              >
+                Retry
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!clientSecret || isLoading) {
     return (
       <div className="min-h-screen bg-secondary flex items-center justify-center p-4">
         <div className="text-center">
