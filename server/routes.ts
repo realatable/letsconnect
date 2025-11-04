@@ -1581,12 +1581,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/subscription/pro-connect", async (req, res) => {
     try {
       const userId = req.user!.claims.sub;
+      console.log(`[Pro Connect] Starting subscription creation for user ${userId}`);
       
       // Get or create Stripe customer
+      console.log(`[Pro Connect] Ensuring Stripe customer for user ${userId}`);
       const stripeCustomerId = await storage.ensureStripeCustomerForUser(userId);
+      console.log(`[Pro Connect] Got Stripe customer ID: ${stripeCustomerId}`);
       
       // Create Stripe subscription for Pro Connect ($7.99/month)
       const PRO_CONNECT_PRICE = 799; // $7.99 in cents
+      console.log(`[Pro Connect] Creating Stripe subscription with price $${PRO_CONNECT_PRICE/100}`);
       
       const stripeSubscription = await stripe.subscriptions.create({
         customer: stripeCustomerId,
@@ -1610,22 +1614,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: userId
         }
       });
+      console.log(`[Pro Connect] Stripe subscription created: ${stripeSubscription.id}, status: ${stripeSubscription.status}`);
       
       // Store subscription in database
       const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
+      console.log(`[Pro Connect] Storing subscription in database, period ends: ${currentPeriodEnd}`);
       await storage.createProConnectSubscription(
         userId,
         stripeSubscription.id,
         currentPeriodEnd
       );
+      console.log(`[Pro Connect] Subscription stored successfully`);
+      
+      const clientSecret = (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret;
+      console.log(`[Pro Connect] Returning client secret (exists: ${!!clientSecret})`);
       
       res.json({
         subscriptionId: stripeSubscription.id,
-        clientSecret: (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret,
+        clientSecret: clientSecret,
         status: stripeSubscription.status
       });
     } catch (error: any) {
-      console.error("Pro Connect subscription creation error:", error);
+      console.error("❌ [Pro Connect] Subscription creation error:", error);
+      console.error("❌ [Pro Connect] Error details:", error.message);
+      console.error("❌ [Pro Connect] Error stack:", error.stack);
       res.status(500).json({ error: "Failed to create Pro Connect subscription", details: error.message });
     }
   });
