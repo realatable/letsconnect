@@ -88,31 +88,6 @@ export default function Billing() {
     }
   }, [billingSettings]);
 
-  // Handle subscription checkout return
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const subscriptionStatus = params.get('subscription');
-    
-    if (subscriptionStatus === 'success') {
-      toast({
-        title: "Pro Connect Activated! 🎉",
-        description: "Your subscription is being processed. You'll have unlimited scans shortly!",
-      });
-      // Clear the query param
-      window.history.replaceState({}, '', '/billing');
-      // Refresh subscription status
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription/status'] });
-    } else if (subscriptionStatus === 'canceled') {
-      toast({
-        title: "Checkout Canceled",
-        description: "Your subscription wasn't completed. You can try again anytime.",
-        variant: "destructive"
-      });
-      // Clear the query param
-      window.history.replaceState({}, '', '/billing');
-    }
-  }, [toast]);
-
   const autoReloadMutation = useMutation({
     mutationFn: async (settings: { enabled: boolean; packId: string; threshold: number }) => {
       const response = await apiRequest('POST', '/api/billing/settings', settings);

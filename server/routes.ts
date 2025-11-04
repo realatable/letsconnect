@@ -40,6 +40,11 @@ declare module 'express-session' {
       userId: string;
       paymentIntentId: string;
     };
+    pendingSubscription?: {
+      subscriptionId: string;
+      userId: string;
+      priceId: string;
+    };
   }
 }
 
@@ -1672,37 +1677,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get the Pro Connect price ID (uses cache to speed up)
       const priceId = await getProConnectPriceId();
       
-      // Get base URL for redirect
-      const baseUrl = process.env.REPLIT_DOMAINS 
-        ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}`
-        : 'http://localhost:5000';
+      console.log('📋 Creating Pro Connect subscription...');
       
-      // Create Stripe Checkout Session for subscription
-      const session = await stripe.checkout.sessions.create({
+      // Create subscription - Stripe will automatically create and finalize the first invoice
+      const subscription = await stripe.subscriptions.create({
         customer: stripeCustomerId,
-        mode: 'subscription',
-        line_items: [{
+        items: [{
           price: priceId,
-          quantity: 1
         }],
-        success_url: `${baseUrl}/billing?subscription=success`,
-        cancel_url: `${baseUrl}/billing?subscription=canceled`,
+        payment_behavior: 'default_incomplete',
+        payment_settings: {
+          save_default_payment_method: 'on_subscription',
+        },
+        expand: ['latest_invoice.payment_intent'],
         metadata: {
           userId: userId
-        },
-        subscription_data: {
-          metadata: {
-            userId: userId
-          }
         }
       });
       
-      console.log(`✅ Checkout session created: ${session.id}`);
-      console.log(`🔗 Checkout URL: ${session.url}`);
+      console.log(`✅ Subscription created: ${subscription.id}, status: ${subscription.status}`);
+      
+      // Get the invoice and payment_intent
+      const invoice = subscription.latest_invoice as any;
+      if (!invoice || typeof invoice === 'string') {
+        console.error('❌ Invoice was not expanded');
+        throw new Error('Invoice was not expanded properly');
+      }
+      
+      console.log(`📄 Invoice ID: ${invoice.id}, status: ${invoice.status}, amount_due: ${invoice.amount_due}`);
+      
+      // For $0 invoices, Stripe creates a SetupIntent instead of PaymentIntent
+      // Check for both PaymentIntent and SetupIntent
+      let clientSecret: string | null = null;
+      
+      if (invoice.payment_intent) {
+        // PaymentIntent path (for paid subscriptions)
+        const paymentIntent = invoice.payment_intent;
+        if (typeof paymentIntent === 'string') {
+          // Not expanded, need to retrieve it
+          console.log(`🔍 Retrieving payment intent: ${paymentIntent}`);
+          const pi = await stripe.paymentIntents.retrieve(paymentIntent);
+          clientSecret = pi.client_secret;
+        } else {
+          // Already expanded
+          clientSecret = paymentIntent.client_secret;
+        }
+        console.log(`💳 Client secret from PaymentIntent`);
+      } else if (subscription.pending_setup_intent) {
+        // SetupIntent path (for $0 / trial subscriptions)
+        const setupIntent = subscription.pending_setup_intent as any;
+        if (typeof setupIntent === 'string') {
+          const si = await stripe.setupIntents.retrieve(setupIntent);
+          clientSecret = si.client_secret;
+        } else {
+          clientSecret = setupIntent.client_secret;
+        }
+        console.log(`💳 Client secret from SetupIntent (trial/free)`);
+      }
+      
+      if (!clientSecret) {
+        console.error('❌ No client secret found!');
+        console.error('Invoice:', JSON.stringify(invoice, null, 2));
+        console.error('Subscription:', JSON.stringify({
+          id: subscription.id,
+          status: subscription.status,
+          pending_setup_intent: subscription.pending_setup_intent
+        }, null, 2));
+        throw new Error('No client secret found on subscription');
+      }
+      
+      // Store subscription info in session
+      req.session!.pendingSubscription = {
+        subscriptionId: subscription.id,
+        userId: userId,
+        priceId: priceId
+      };
       
       res.json({
-        sessionId: session.id,
-        url: session.url
+        clientSecret: clientSecret,
+        subscriptionId: subscription.id,
+        subscriptionInfo: {
+          name: 'Pro Connect',
+          price: 7.99,
+          description: 'Unlimited scans per month'
+        }
       });
     } catch (error: any) {
       console.error("❌ [Pro Connect] Error:", error.message);
