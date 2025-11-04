@@ -65,3 +65,118 @@ Preferred communication style: Simple, everyday language.
 - **lucide-react**: Icon library.
 - **wouter**: Lightweight client-side routing.
 - **stripe**: Payment processing.
+
+## Recent Changes (November 2025)
+
+### Critical CSP Fix for OCR Functionality
+**Issue**: Tesseract.js Web Workers were blocked by Content Security Policy, causing all scans to fail with "Business Contact" placeholder data instead of extracting real information.
+
+**Root Cause**: Web Workers use `importScripts()` to load external scripts, which requires both:
+1. CDN URLs in `script-src` directive (not just `connect-src`)
+2. `worker-src 'self' blob:` and `child-src 'self' blob:` for blob-based workers
+
+**Solution Applied** (client/index.html):
+```html
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self'; 
+  script-src 'self' 'unsafe-inline' 'unsafe-eval' 
+    https://js.stripe.com https://m.stripe.network 
+    https://cdn.jsdelivr.net https://unpkg.com;
+  worker-src 'self' blob:; 
+  child-src 'self' blob:; 
+  connect-src 'self' https://api.stripe.com https://m.stripe.network 
+    https://cdn.jsdelivr.net https://unpkg.com; 
+  img-src 'self' data: blob: https:;
+  ...
+">
+```
+
+**Verification**: Both camera capture and photo upload now successfully extract contact information with Tesseract.js + Google Cloud Vision fallback. Monthly scan counter increments correctly for Pro Connect subscription.
+
+**Impact**: This fix is **CRITICAL** and must be included in all future deployments. Without it, the core OCR functionality is completely broken.
+
+## Deployment Checklist
+
+### Pre-Deployment Verification
+- [x] CSP configured correctly in client/index.html
+- [x] OCR functionality tested (camera + upload)
+- [x] Scan counter incrementing for Pro Connect
+- [x] Stripe payment flows tested (credit packs + subscription)
+- [x] No LSP errors in codebase
+- [x] All workflows running successfully
+
+### Production Environment Setup
+
+#### Required Environment Variables
+```bash
+# Database (auto-configured by Replit)
+DATABASE_URL=postgresql://...
+
+# Stripe (required for payments)
+STRIPE_SECRET_KEY=sk_live_...
+VITE_STRIPE_PUBLIC_KEY=pk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Google Cloud Vision (optional - OCR fallback)
+GOOGLE_CLOUD_VISION_API_KEY=AIza...
+
+# OpenAI (for AI name detection)
+OPENAI_API_KEY=sk-proj-...
+
+# Replit Auth (auto-configured)
+OIDC_ISSUER_URL=https://...
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+
+# Object Storage (auto-configured by Replit)
+REPLIT_OBJECT_STORAGE_URL=...
+```
+
+#### Stripe Webhook Configuration
+1. **Webhook Endpoint**: `https://your-app.replit.dev/stripe/webhook`
+2. **Events to subscribe**:
+   - `checkout.session.completed` - Pro Connect subscription activation
+   - `customer.subscription.updated` - Plan changes
+   - `customer.subscription.deleted` - Cancellations
+   - `invoice.payment_succeeded` - Recurring payments
+3. **Webhook Secret**: Copy to `STRIPE_WEBHOOK_SECRET` env var
+
+**Note**: Webhooks only work in production (dev mode blocks external requests to localhost).
+
+#### Subscription Enforcement
+- Set `ENFORCE_SUBSCRIPTION=true` in production to enable credit gating
+- Development mode (`ENFORCE_SUBSCRIPTION=false`) allows unlimited scans for testing
+
+### Post-Deployment Verification
+1. Test full OCR flow (camera + upload) on production URL
+2. Verify Stripe credit pack purchase completes
+3. Test Pro Connect subscription checkout flow
+4. Confirm webhook events are received (check Stripe dashboard)
+5. Verify monthly scan counter increments correctly
+6. Test mobile responsiveness and PWA install
+
+### Known Production Considerations
+- **Camera Access**: Requires HTTPS (automatically provided by Replit)
+- **CSP**: Must remain configured as documented above
+- **Webhooks**: Require public URL (not available in dev preview)
+- **Database**: Neon serverless auto-scales
+- **Object Storage**: Replit Object Storage handles profile/contact images
+
+## Support & Troubleshooting
+
+### OCR Not Working
+1. **Check CSP**: Verify script-src includes cdn.jsdelivr.net and unpkg.com
+2. **Check Browser Console**: Look for Web Worker errors
+3. **Verify API Keys**: Ensure Google Cloud Vision API key is set (fallback)
+4. **Test Image Quality**: Try with high-contrast, well-lit business card photos
+
+### Stripe Payments Failing
+1. **Verify API Keys**: Check STRIPE_SECRET_KEY and VITE_STRIPE_PUBLIC_KEY
+2. **Check Webhook**: Confirm endpoint is publicly accessible
+3. **Review Logs**: Check server logs for detailed error messages
+4. **Test Cards**: Use Stripe test cards in development mode
+
+### Database Issues
+1. **Connection**: DATABASE_URL should be auto-configured by Replit
+2. **Migrations**: Run `npm run db:push --force` if schema changes needed
+3. **Rollback**: Use Replit's built-in database rollback feature if needed
