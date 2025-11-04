@@ -1643,8 +1643,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[Pro Connect] Stripe subscription created: ${stripeSubscription.id}, status: ${stripeSubscription.status}`);
       
       // Store subscription in database
-      const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
-      console.log(`[Pro Connect] Storing subscription in database, period ends: ${currentPeriodEnd}`);
+      // For incomplete subscriptions, current_period_end might not be set yet
+      // We'll set it when the webhook confirms payment
+      const periodEndTimestamp = (stripeSubscription as any).current_period_end;
+      const currentPeriodEnd = periodEndTimestamp 
+        ? new Date(periodEndTimestamp * 1000) 
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // Default to 30 days from now
+      
+      console.log(`[Pro Connect] Storing subscription in database, period ends: ${currentPeriodEnd.toISOString()}`);
       await storage.createProConnectSubscription(
         userId,
         stripeSubscription.id,
