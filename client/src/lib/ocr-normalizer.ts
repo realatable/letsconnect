@@ -35,34 +35,53 @@ export async function normalizeCardImage(
   
   if (input instanceof Blob) {
     // Convert blob to image
+    console.log('📥 Loading blob as image:', { type: input.type, size: input.size });
     const url = URL.createObjectURL(input);
     const img = new Image();
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-      img.src = url;
-    });
-    URL.revokeObjectURL(url);
-    sourceImage = img;
+    
+    try {
+      await new Promise((resolve, reject) => {
+        img.onload = () => {
+          console.log('✅ Image loaded successfully:', { width: img.width, height: img.height });
+          resolve(null);
+        };
+        img.onerror = (error) => {
+          console.error('❌ Image load error:', error);
+          reject(new Error(`Failed to load image: ${error instanceof Error ? error.message : 'Unknown error'}`));
+        };
+        img.src = url;
+      });
+      
+      sourceImage = img;
+    } finally {
+      // Always revoke URL, even if loading failed
+      URL.revokeObjectURL(url);
+    }
   } else {
+    console.log('📥 Using existing canvas/image element');
     sourceImage = input;
   }
   
   // Step 2: Crop to ROI if provided (camera path with teal guide)
-  if (roiBounds) {
-    canvas.width = roiBounds.width;
-    canvas.height = roiBounds.height;
-    ctx.drawImage(
-      sourceImage,
-      roiBounds.x, roiBounds.y, roiBounds.width, roiBounds.height,
-      0, 0, roiBounds.width, roiBounds.height
-    );
-    console.log('✂️ Cropped to ROI:', roiBounds);
-  } else {
-    // No ROI - use full image
-    canvas.width = sourceImage.width;
-    canvas.height = sourceImage.height;
-    ctx.drawImage(sourceImage, 0, 0);
+  try {
+    if (roiBounds) {
+      canvas.width = roiBounds.width;
+      canvas.height = roiBounds.height;
+      ctx.drawImage(
+        sourceImage,
+        roiBounds.x, roiBounds.y, roiBounds.width, roiBounds.height,
+        0, 0, roiBounds.width, roiBounds.height
+      );
+      console.log('✂️ Cropped to ROI:', roiBounds);
+    } else {
+      // No ROI - use full image
+      canvas.width = sourceImage.width;
+      canvas.height = sourceImage.height;
+      ctx.drawImage(sourceImage, 0, 0);
+    }
+  } catch (error) {
+    console.error('❌ Failed to draw image to canvas:', error);
+    throw new Error(`Canvas drawing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
   
   // Step 3: Detect orientation using Tesseract OSD (Orientation and Script Detection)
