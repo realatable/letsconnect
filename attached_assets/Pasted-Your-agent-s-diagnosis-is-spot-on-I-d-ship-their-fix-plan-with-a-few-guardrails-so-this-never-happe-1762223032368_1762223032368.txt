@@ -1,0 +1,68 @@
+Your agent’s diagnosis is spot-on. I’d ship their fix plan with a few guardrails so this never happens again.
+
+# What to change (agree + tighten)
+
+1. **Status is Stripe-driven only (single source of truth)**
+
+* On create: set DB status = `incomplete` and store `stripe_subscription_id`, `latest_invoice_id`, `client_secret`.
+* Only move DB → `active` on webhook `invoice.payment_succeeded` (or `customer.subscription.updated` where `status in ['active','trialing']` and `latest_invoice.paid=true`).
+* If `invoice.payment_failed` → set `past_due`.
+* If `customer.subscription.deleted` → set `canceled`.
+
+2. **Before creating a new sub, clean up**
+
+* Query Stripe for this customer; cancel any `incomplete`/`past_due` subs without payment.
+* Reuse an existing `incomplete` sub if present instead of creating a new one.
+* Use an **idempotency key** (userId + “pro-connect”) on the creation call.
+
+3. **Correct server creation flow (Stripe Billing best practice)**
+
+* Create/ensure Customer.
+* `subscriptions.create` with:
+
+  * `payment_behavior: 'default_incomplete'`
+  * `expand: ['latest_invoice.payment_intent']`
+* Return `client_secret = latest_invoice.payment_intent.client_secret` to the client.
+
+4. **Frontend payment flow**
+
+* Load **Payment Element** with the returned `client_secret`.
+* Call `stripe.confirmPayment(...)` and handle SCA.
+* **Timeout + error UI:** if Elements isn’t ready in 30s → show “We couldn’t load the payment form. Retry” and log.
+* **Double-click guard:** disable the CTA after first click until success/fail.
+* If the user refreshes mid-flow, detect `incomplete` and render **“Complete setup”** (re-mount Payment Element with same `client_secret`).
+
+5. **Do not show “Active” until webhook flips it**
+
+* Until then, show **“Finishing setup…”** with a retry link to reopen payment.
+* Hide **credit packs** only when status is `active`/`trialing`. If `incomplete`/`past_due`, keep packs visible.
+
+6. **Webhook hardening**
+
+* Verify signature.
+* Handle events: `invoice.payment_succeeded`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`.
+* Use `stripe_event_id` idempotency in your ledger table to avoid double updates.
+
+7. **Cleanup & monitoring**
+
+* Nightly job: cancel `incomplete` subs older than 24h.
+* Emit metrics: time to load Elements, confirmPayment result, webhook latency, sub status transitions.
+* Log the exact reason when Elements fails to mount (missing pk, CSP, network).
+
+# UI copy (quick wins)
+
+* CTA: **“Start Pro Connect”**
+* Incomplete banner (after refresh):
+  “Almost there — finish your payment to activate Pro Connect.” [Resume setup]
+* Error (timeout):
+  “We couldn’t load the payment form. Check your connection and try again.” [Retry]
+
+# Acceptance criteria (test this)
+
+* Clicking **Start Pro Connect** shows Payment Element within <3s; if not, error in 30s with Retry.
+* No DB record is ever `active` before webhook confirms payment.
+* Refresh mid-checkout resumes payment (no duplicate subs created).
+* Failed/abandoned attempts don’t mark user active and don’t pile up in Stripe.
+* On success, page flips to **Active** within <10s of webhook arrival; credit packs hide.
+
+If you want to simplify even further right now, you can switch the upgrade flow to **Stripe Checkout (mode='subscription')** and let Stripe host the payment page; still use webhooks for status → active. This removes most “Elements didn’t load” risk.
