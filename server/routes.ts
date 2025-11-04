@@ -1790,8 +1790,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "No active Pro Connect subscription found" });
       }
       
-      // Cancel Stripe subscription
-      await stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+      // Check if this is a manual test subscription
+      const isTestSubscription = subscription.stripeSubscriptionId.startsWith('sub_test_');
+      
+      if (!isTestSubscription) {
+        // Only cancel in Stripe if it's a real subscription
+        await stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+        console.log(`✅ Canceled Stripe subscription: ${subscription.stripeSubscriptionId}`);
+      } else {
+        console.log(`⚠️ Skipping Stripe cancellation for test subscription: ${subscription.stripeSubscriptionId}`);
+      }
       
       // Update local database
       await storage.cancelProConnectSubscription(userId);
