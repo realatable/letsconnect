@@ -67,6 +67,32 @@ export default function Billing() {
   const [selectedPackForAutoReload, setSelectedPackForAutoReload] = useState('growth');
   const [threshold, setThreshold] = useState(5); // Default threshold is 5 credits
 
+  // Handle Stripe Checkout redirect responses
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    const canceled = urlParams.get('canceled');
+    
+    if (success === 'true') {
+      toast({
+        title: "Pro Connect Activated! 🎉",
+        description: "Your subscription is now active with unlimited scans!",
+      });
+      // Clean up URL
+      window.history.replaceState({}, '', '/billing');
+      // Invalidate queries to refresh subscription status
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/status'] });
+    } else if (canceled === 'true') {
+      toast({
+        title: "Checkout Canceled",
+        description: "You can start Pro Connect checkout again whenever you're ready.",
+        variant: "default",
+      });
+      // Clean up URL
+      window.history.replaceState({}, '', '/billing');
+    }
+  }, [toast]);
+
   const { data: balance, isLoading } = useQuery<CreditsBalance>({
     queryKey: ['/api/billing/balance'],
   });

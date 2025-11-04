@@ -35,7 +35,10 @@ Preferred communication style: Simple, everyday language.
 - **Contact Management**: Full CRUD operations, search, inline editing, verification, confidence scoring, CSV export, QR code generation.
 - **Offline-First Scanning**: Basic OCR offline with automatic data enhancement and sync upon reconnection.
 - **User Profile & Settings**: Management of personal profiles, email templates, lead magnets. Profile photo upload/editor, simplified settings with auto-save.
-- **Credit & Billing System**: Pay-as-you-go model with credit packs, optional auto-reload, Stripe integration. Functionality is credit-gated.
+- **Credit & Billing System**: Dual payment model with Stripe integration:
+  - **Credit Packs** (Micro $4.99/30 scans, Growth $17.99/250 scans): Inline Stripe Payment Element for seamless, single-page checkout experience
+  - **Pro Connect Subscription** ($7.99/month, unlimited scans with 5,000/month fair use): Stripe Checkout redirect flow for reliable subscription management. Webhook handlers process `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_succeeded` events
+  - Optional auto-reload for credit packs. Functionality is credit-gated.
 - **Enterprise Team Management**: Admin dashboard with role-based access control for Enterprise Pack users.
 - **Meeting Location Feature**: Integrates meeting location capture into the scanning workflow.
 - **Help & Support**: Searchable FAQ and contact form.

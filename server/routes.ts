@@ -327,6 +327,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Pro Connect subscription lifecycle events
+      // Handle successful Stripe Checkout completion for Pro Connect
+      if (event.type === 'checkout.session.completed') {
+        const session = event.data.object;
+        const userId = session.metadata?.userId;
+        
+        if (userId && session.mode === 'subscription') {
+          const stripeSubscriptionId = session.subscription as string;
+          
+          if (stripeSubscriptionId) {
+            // Create Pro Connect subscription in our database
+            const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+            const currentPeriodEnd = new Date((stripeSubscription as any).current_period_end * 1000);
+            
+            await storage.createProConnectSubscription(
+              userId, 
+              stripeSubscriptionId, 
+              currentPeriodEnd
+            );
+            
+            console.log(`🎉 Checkout completed - Pro Connect activated for user ${userId}`);
+          }
+        }
+      }
+      
       if (event.type === 'customer.subscription.updated') {
         const stripeSubscription = event.data.object;
         const userId = stripeSubscription.metadata?.userId;
@@ -1649,7 +1673,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return priceId;
   }
 
-  // Pro Connect subscription routes
+  // Pro Connect subscription routes - Uses Stripe Checkout (redirect)
   app.post("/api/subscription/pro-connect", async (req, res) => {
     try {
       const userId = req.user!.claims.sub;
@@ -1677,90 +1701,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get the Pro Connect price ID (uses cache to speed up)
       const priceId = await getProConnectPriceId();
       
-      console.log('📋 Creating Pro Connect subscription...');
+      console.log('📋 Creating Stripe Checkout session for Pro Connect...');
       
-      // Create subscription - Stripe will automatically create and finalize the first invoice
-      const subscription = await stripe.subscriptions.create({
+      // Determine success/cancel URLs
+      const baseUrl = process.env.REPL_SLUG 
+        ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`
+        : `http://localhost:${process.env.PORT || 5000}`;
+      
+      // Create Stripe Checkout session
+      const session = await stripe.checkout.sessions.create({
         customer: stripeCustomerId,
-        items: [{
+        payment_method_types: ['card'],
+        line_items: [{
           price: priceId,
+          quantity: 1,
         }],
-        payment_behavior: 'default_incomplete',
-        payment_settings: {
-          save_default_payment_method: 'on_subscription',
-        },
-        expand: ['latest_invoice.payment_intent'],
+        mode: 'subscription',
+        success_url: `${baseUrl}/billing?session_id={CHECKOUT_SESSION_ID}&success=true`,
+        cancel_url: `${baseUrl}/billing?canceled=true`,
         metadata: {
           userId: userId
+        },
+        subscription_data: {
+          metadata: {
+            userId: userId
+          }
         }
       });
       
-      console.log(`✅ Subscription created: ${subscription.id}, status: ${subscription.status}`);
-      
-      // Get the invoice and payment_intent
-      const invoice = subscription.latest_invoice as any;
-      if (!invoice || typeof invoice === 'string') {
-        console.error('❌ Invoice was not expanded');
-        throw new Error('Invoice was not expanded properly');
-      }
-      
-      console.log(`📄 Invoice ID: ${invoice.id}, status: ${invoice.status}, amount_due: ${invoice.amount_due}`);
-      
-      // For $0 invoices, Stripe creates a SetupIntent instead of PaymentIntent
-      // Check for both PaymentIntent and SetupIntent
-      let clientSecret: string | null = null;
-      
-      if (invoice.payment_intent) {
-        // PaymentIntent path (for paid subscriptions)
-        const paymentIntent = invoice.payment_intent;
-        if (typeof paymentIntent === 'string') {
-          // Not expanded, need to retrieve it
-          console.log(`🔍 Retrieving payment intent: ${paymentIntent}`);
-          const pi = await stripe.paymentIntents.retrieve(paymentIntent);
-          clientSecret = pi.client_secret;
-        } else {
-          // Already expanded
-          clientSecret = paymentIntent.client_secret;
-        }
-        console.log(`💳 Client secret from PaymentIntent`);
-      } else if (subscription.pending_setup_intent) {
-        // SetupIntent path (for $0 / trial subscriptions)
-        const setupIntent = subscription.pending_setup_intent as any;
-        if (typeof setupIntent === 'string') {
-          const si = await stripe.setupIntents.retrieve(setupIntent);
-          clientSecret = si.client_secret;
-        } else {
-          clientSecret = setupIntent.client_secret;
-        }
-        console.log(`💳 Client secret from SetupIntent (trial/free)`);
-      }
-      
-      if (!clientSecret) {
-        console.error('❌ No client secret found!');
-        console.error('Invoice:', JSON.stringify(invoice, null, 2));
-        console.error('Subscription:', JSON.stringify({
-          id: subscription.id,
-          status: subscription.status,
-          pending_setup_intent: subscription.pending_setup_intent
-        }, null, 2));
-        throw new Error('No client secret found on subscription');
-      }
-      
-      // Store subscription info in session
-      req.session!.pendingSubscription = {
-        subscriptionId: subscription.id,
-        userId: userId,
-        priceId: priceId
-      };
+      console.log(`✅ Checkout session created: ${session.id}`);
       
       res.json({
-        clientSecret: clientSecret,
-        subscriptionId: subscription.id,
-        subscriptionInfo: {
-          name: 'Pro Connect',
-          price: 7.99,
-          description: 'Unlimited scans per month'
-        }
+        checkoutUrl: session.url,
+        sessionId: session.id
       });
     } catch (error: any) {
       console.error("❌ [Pro Connect] Error:", error.message);
