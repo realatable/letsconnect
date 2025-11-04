@@ -1577,62 +1577,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cache for Pro Connect Stripe Price ID (in-memory cache)
+  let cachedProConnectPriceId: string | null = null;
+
+  // Helper function to get or create Pro Connect price (with caching)
+  async function getProConnectPriceId(): Promise<string> {
+    // Return cached value if available
+    if (cachedProConnectPriceId) {
+      return cachedProConnectPriceId;
+    }
+
+    const PRO_CONNECT_PRICE = 799; // $7.99 in cents
+    
+    // Try to find existing product and price
+    const products = await stripe.products.search({
+      query: 'active:"true" AND name:"Pro Connect"',
+      limit: 1
+    });
+    
+    let productId: string;
+    if (products.data.length > 0) {
+      productId = products.data[0].id;
+    } else {
+      // Create product if it doesn't exist
+      const product = await stripe.products.create({
+        name: 'Pro Connect',
+        description: 'Unlimited scans for active networkers'
+      });
+      productId = product.id;
+    }
+    
+    // Find or create the price
+    const prices = await stripe.prices.list({ 
+      product: productId,
+      active: true,
+      type: 'recurring',
+      limit: 10
+    });
+    
+    let priceId = prices.data.find(p => 
+      p.unit_amount === PRO_CONNECT_PRICE && 
+      p.currency === 'usd' &&
+      p.recurring?.interval === 'month'
+    )?.id;
+    
+    if (!priceId) {
+      const price = await stripe.prices.create({
+        product: productId,
+        unit_amount: PRO_CONNECT_PRICE,
+        currency: 'usd',
+        recurring: {
+          interval: 'month'
+        }
+      });
+      priceId = price.id;
+    }
+    
+    // Cache the price ID
+    cachedProConnectPriceId = priceId;
+    return priceId;
+  }
+
   // Pro Connect subscription routes
   app.post("/api/subscription/pro-connect", async (req, res) => {
     try {
       const userId = req.user!.claims.sub;
-      console.log(`[Pro Connect] Starting subscription creation for user ${userId}`);
       
       // Get or create Stripe customer
-      console.log(`[Pro Connect] Ensuring Stripe customer for user ${userId}`);
       const stripeCustomerId = await storage.ensureStripeCustomerForUser(userId);
-      console.log(`[Pro Connect] Got Stripe customer ID: ${stripeCustomerId}`);
       
-      // Create Stripe subscription for Pro Connect ($7.99/month)
-      const PRO_CONNECT_PRICE = 799; // $7.99 in cents
-      console.log(`[Pro Connect] Creating Stripe subscription with price $${PRO_CONNECT_PRICE/100}`);
+      // Get the Pro Connect price ID (uses cache to speed up)
+      const priceId = await getProConnectPriceId();
       
-      // Get or create the Pro Connect product and price
-      const products = await stripe.products.list({ active: true });
-      let product = products.data.find(p => p.name === 'Pro Connect');
-      
-      if (!product) {
-        console.log(`[Pro Connect] Creating new product: Pro Connect`);
-        product = await stripe.products.create({
-          name: 'Pro Connect',
-          description: 'Unlimited scans for active networkers'
-        });
-      }
-      
-      // Check if a price already exists for this product
-      const prices = await stripe.prices.list({ 
-        product: product.id,
-        active: true,
-        type: 'recurring'
-      });
-      
-      let price = prices.data.find(p => 
-        p.unit_amount === PRO_CONNECT_PRICE && 
-        p.currency === 'usd' &&
-        p.recurring?.interval === 'month'
-      );
-      
-      if (!price) {
-        console.log(`[Pro Connect] Creating new price: $${PRO_CONNECT_PRICE/100}/month`);
-        price = await stripe.prices.create({
-          product: product.id,
-          unit_amount: PRO_CONNECT_PRICE,
-          currency: 'usd',
-          recurring: {
-            interval: 'month'
-          }
-        });
-      }
-      console.log(`[Pro Connect] Using price: ${price.id}`);
-      
+      // Create Stripe subscription
       const stripeSubscription = await stripe.subscriptions.create({
         customer: stripeCustomerId,
-        items: [{ price: price.id }],
+        items: [{ price: priceId }],
         payment_behavior: 'default_incomplete',
         payment_settings: { save_default_payment_method: 'on_subscription' },
         expand: ['latest_invoice.payment_intent'],
@@ -1640,26 +1660,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: userId
         }
       });
-      console.log(`[Pro Connect] Stripe subscription created: ${stripeSubscription.id}, status: ${stripeSubscription.status}`);
       
       // Store subscription in database
-      // For incomplete subscriptions, current_period_end might not be set yet
-      // We'll set it when the webhook confirms payment
       const periodEndTimestamp = (stripeSubscription as any).current_period_end;
       const currentPeriodEnd = periodEndTimestamp 
         ? new Date(periodEndTimestamp * 1000) 
-        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // Default to 30 days from now
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
       
-      console.log(`[Pro Connect] Storing subscription in database, period ends: ${currentPeriodEnd.toISOString()}`);
       await storage.createProConnectSubscription(
         userId,
         stripeSubscription.id,
         currentPeriodEnd
       );
-      console.log(`[Pro Connect] Subscription stored successfully`);
       
       const clientSecret = (stripeSubscription.latest_invoice as any)?.payment_intent?.client_secret;
-      console.log(`[Pro Connect] Returning client secret (exists: ${!!clientSecret})`);
       
       res.json({
         subscriptionId: stripeSubscription.id,
@@ -1667,9 +1681,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: stripeSubscription.status
       });
     } catch (error: any) {
-      console.error("❌ [Pro Connect] Subscription creation error:", error);
-      console.error("❌ [Pro Connect] Error details:", error.message);
-      console.error("❌ [Pro Connect] Error stack:", error.stack);
+      console.error("❌ [Pro Connect] Error:", error.message);
       res.status(500).json({ error: "Failed to create Pro Connect subscription", details: error.message });
     }
   });
