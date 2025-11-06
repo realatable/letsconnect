@@ -68,6 +68,53 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (November 2025)
 
+### Address Extraction Fix for Single-Line OCR Results (November 6, 2025)
+**Issue**: Address extraction was failing when OCR returned all text as a single line (common in Tesseract.js output). The extraction logic filtered out entire lines containing phone numbers, causing addresses on the same line to be lost.
+
+**Example Problem Case**:
+- **OCR Output**: `"Avy Suissa 945 American St., San Carlos, CA 94070 Ph: 650.594.0410 Email: avysuissa@gmail.com"`
+- **Previous Behavior**: Address field remained empty because the line was filtered out due to containing a phone number
+- **Expected Behavior**: Extract `"945 American St., San Carlos, CA 94070"`
+
+**Root Cause**: The extraction logic processed text line-by-line and skipped any line containing phone/email patterns. This approach failed when OCR engines returned everything on one line.
+
+**Solution Applied** (server/routes.ts):
+Changed from line-by-line filtering to direct pattern matching on the full OCR text:
+```typescript
+// Before: Filtered lines, then searched each line
+for (const line of lines) {
+  if (phonePattern.test(line) || emailPattern.test(line)) {
+    continue; // Skip entire line, losing address
+  }
+  // Search for address in line...
+}
+
+// After: Search full text with precise regex patterns
+const streetMatch = text.match(streetPattern);
+if (streetMatch) {
+  addressLines.push(streetMatch[0]); // Extract only the matched address portion
+}
+```
+
+**Regex Pattern Improvements**:
+- Limits street names to 1-5 words to prevent greedy matching: `([A-Za-z0-9'.'-]+(?:\s+[A-Za-z0-9'.'-]+){0,4})`
+- Supports directional suffixes (N, S, E, W, NE, NW, SE, SW, North, South, East, West)
+- Handles suite/unit numbers with or without punctuation: `(?:[.,])?\s*(?:(?:Suite|Ste|Unit|Apt|#)\s*[\w-]+)?`
+- Allows alphanumeric street names with hyphens, apostrophes, periods (e.g., "7th Ave", "O'Connor St", "N.W. Blvd")
+
+**Verification**: Tested with multiple business cards:
+- ✅ Max Motors: Correctly extracts `"945 American St., San Carlos, CA 94070"`
+- ✅ Floor & Decor: Correctly extracts `"1541 Adrian Road, Burlingame, CA 94010"`
+- ✅ No phone/email spillover in address fields
+
+**Impact**: This fix ensures addresses are extracted correctly regardless of how OCR engines format their output (single line vs. multi-line).
+
+### UI Branding Update (November 2025)
+**Change**: Replaced camera icon with brand logo (teal infinity symbol) across all page headers.
+- **Location**: Home, Contacts, My Card, Help pages
+- **Implementation**: Rounded button styling with brand teal color (#007F7F)
+- **Files Modified**: `client/src/pages/home.tsx`, `client/src/pages/contacts.tsx`, `client/src/pages/my-card.tsx`, `client/src/pages/help.tsx`
+
 ### Critical CSP Fix for OCR Functionality
 **Issue**: Tesseract.js Web Workers were blocked by Content Security Policy, causing all scans to fail with "Business Contact" placeholder data instead of extracting real information.
 
