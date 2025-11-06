@@ -86,6 +86,11 @@ const faqData = [
         actionButton: { text: "Start Pro Connect", link: "/billing" }
       },
       {
+        question: "💡 Pro Connect checkout not opening?",
+        answer: "If the Stripe payment page doesn't open, enable pop-ups in your browser:\n\n**iPhone/iPad:** Settings → Safari → Turn off \"Block Pop-ups\"\n**Android:** Chrome menu (⋮) → Settings → Site settings → Pop-ups → Allowed\n\nThis works for both browser and installed app versions.",
+        actionButton: { text: "Try Again", link: "/billing" }
+      },
+      {
         question: "🔄 What is auto-reload and how do I save 10%?",
         answer: "Auto-reload automatically purchases more credits when you reach 5 or fewer remaining. You save 10% on credit packs with auto-reload: Micro $4.49 (save $0.50), Growth $16.19 (save $1.80). Set up a payment method in Settings to enable this money-saving feature.",
         actionButton: { text: "Enable Auto-Reload", link: "/billing" }
