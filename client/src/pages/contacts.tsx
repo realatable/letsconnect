@@ -11,6 +11,7 @@ import { downloadAllContactsCSV } from "@/lib/csv-export";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import type { Contact } from "@/types/contact";
+import brandLogo from "@assets/logo_withou_text_1762463960062.png";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -102,7 +103,7 @@ export default function Contacts() {
             onClick={() => setLocation("/")}
             className="flex items-center space-x-3 p-0 h-auto text-primary-foreground hover:bg-primary/80"
           >
-            <Camera className="h-6 w-6" />
+            <img src={brandLogo} alt="Let's Connect" className="h-6 w-6" />
             <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
           </Button>
           <Button
