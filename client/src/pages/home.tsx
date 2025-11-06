@@ -1,7 +1,17 @@
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Camera, Upload, Search, Settings, User, Phone, Scan, Save, Users } from "lucide-react";
+import {
+  Camera,
+  Upload,
+  Search,
+  Settings,
+  User,
+  Phone,
+  Scan,
+  Save,
+  Users,
+} from "lucide-react";
 import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
@@ -18,17 +28,22 @@ interface CreditsBalance {
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  
+
   const { data: balance } = useQuery<CreditsBalance>({
-    queryKey: ['/api/subscription/balance'],
+    queryKey: ["/api/subscription/balance"],
   });
 
-  const { data: profile, isLoading: profileLoading, isError: profileError } = useQuery<UserProfile>({
-    queryKey: ['/api/profile'],
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    isError: profileError,
+  } = useQuery<UserProfile>({
+    queryKey: ["/api/profile"],
   });
 
   // Check if user has a meaningful profile (at least name, email, or phone)
-  const hasProfile = profile && (profile.fullName || profile.email || profile.phone);
+  const hasProfile =
+    profile && (profile.fullName || profile.email || profile.phone);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -72,17 +87,19 @@ export default function Home() {
             </div>
           ) : hasProfile ? (
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold font-oswald">Your QR Code</h2>
+              <h2 className="text-2xl font-bold font-oswald">
+                My Business Card
+              </h2>
               <div className="flex justify-center">
                 <div className="bg-white p-4 rounded-lg">
-                  <QRGenerator 
-                    value={generateVCard(profile!)} 
+                  <QRGenerator
+                    value={generateVCard(profile!)}
                     size={200}
                     data-testid="qr-code-hero"
                   />
                 </div>
               </div>
-              <p className="text-sm opacity-90">Share your contact info instantly</p>
+              <p className="text-sm opacity-90">Share your contact instantly</p>
             </div>
           ) : (
             <div className="space-y-2 mb-8">
@@ -113,20 +130,28 @@ export default function Home() {
                 <Scan className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h3 className="font-bold font-oswald text-lg text-foreground">Smart Recognition</h3>
-                <p className="text-gray-600 font-oswald">AI-powered business card scanning</p>
+                <h3 className="font-bold font-oswald text-lg text-foreground">
+                  Smart Recognition
+                </h3>
+                <p className="text-gray-600 font-oswald">
+                  AI-powered business card scanning
+                </p>
               </div>
             </div>
           </div>
-          
+
           <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 bg-secondary/20 rounded-xl flex items-center justify-center">
                 <Save className="h-6 w-6 text-secondary" />
               </div>
               <div>
-                <h3 className="font-bold font-oswald text-lg text-foreground">Secure Storage</h3>
-                <p className="text-gray-600 font-oswald">Keep all contacts organized</p>
+                <h3 className="font-bold font-oswald text-lg text-foreground">
+                  Secure Storage
+                </h3>
+                <p className="text-gray-600 font-oswald">
+                  Keep all contacts organized
+                </p>
               </div>
             </div>
           </div>
@@ -137,8 +162,12 @@ export default function Home() {
                 <Users className="h-6 w-6 text-accent" />
               </div>
               <div>
-                <h3 className="font-bold font-oswald text-lg text-foreground">Personalized Emails</h3>
-                <p className="text-gray-600 font-oswald">Send custom emails with inspirational quotes</p>
+                <h3 className="font-bold font-oswald text-lg text-foreground">
+                  Personalized Emails
+                </h3>
+                <p className="text-gray-600 font-oswald">
+                  Send custom emails with inspirational quotes
+                </p>
               </div>
             </div>
           </div>

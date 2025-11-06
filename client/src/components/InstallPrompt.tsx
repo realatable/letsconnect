@@ -79,67 +79,68 @@ export function InstallPrompt() {
   }
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-teal-600 to-teal-700 text-white shadow-lg pt-safe-area-inset-top" data-testid="install-banner">
-      <div className="max-w-sm mx-auto px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex-shrink-0">
-            <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
-              <Download className="w-4 h-4 text-white" />
-            </div>
+    <div
+      className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg pt-safe-area-inset-top"
+      data-testid="install-banner"
+    >
+      <div className="flex items-start gap-3 p-3">
+        <div className="flex-shrink-0">
+          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+            <Download className="w-4 h-4 text-white" />
           </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-white text-sm">
-              Install Let's Connect - Keep Your Data Safe
-            </h3>
-            <p className="text-xs text-teal-100 mt-0.5">
-              {isIOS 
-                ? 'Add to Home Screen to securely save all contacts & business cards'
-                : 'Install to securely save all contacts & business cards'
-              }
-            </p>
-            <div className="flex gap-2 mt-2">
-              {isIOS ? (
-                <div className="flex items-center gap-1 text-xs text-teal-100">
-                  <Share className="w-3 h-3" />
-                  <span>→</span>
-                  <Plus className="w-3 h-3" />
-                  <span>Add to Home</span>
-                </div>
-              ) : deferredPrompt ? (
-                <Button 
-                  onClick={handleInstall} 
-                  size="sm" 
-                  className="bg-white text-teal-700 hover:bg-teal-50 h-7 text-xs font-medium"
-                  data-testid="button-install-app"
-                >
-                  Install App
-                </Button>
-              ) : (
-                <div className="text-xs text-teal-100">
-                  Install via browser menu
-                </div>
-              )}
-              <Button 
-                onClick={handleDismiss} 
-                variant="ghost" 
-                size="sm" 
-                className="text-teal-100 hover:text-white hover:bg-white/10 h-7 text-xs"
-                data-testid="button-maybe-later"
-              >
-                Later
-              </Button>
-            </div>
-          </div>
-          <Button
-            onClick={handleDismiss}
-            variant="ghost"
-            size="sm"
-            className="flex-shrink-0 p-1 text-teal-100 hover:text-white hover:bg-white/10"
-            data-testid="button-close-banner"
-          >
-            <X className="w-4 h-4" />
-          </Button>
         </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-white text-sm">
+            Install Let's Connect - Keep Your Data Safe
+          </h3>
+          <p className="text-xs text-white/90 mt-0.5">
+            {isIOS 
+              ? 'Add to Home Screen to securely save all contacts & business cards'
+              : 'Install to securely save all contacts & business cards'
+            }
+          </p>
+          <div className="flex gap-2 mt-2">
+            {isIOS ? (
+              <div className="flex items-center gap-1 text-xs text-white/90">
+                <Share className="w-3 h-3" />
+                <span>→</span>
+                <Plus className="w-3 h-3" />
+                <span>Add to Home</span>
+              </div>
+            ) : deferredPrompt ? (
+              <Button 
+                onClick={handleInstall} 
+                size="sm" 
+                className="bg-white text-teal-700 hover:bg-teal-50 h-7 text-xs font-medium"
+                data-testid="button-install-app"
+              >
+                Install App
+              </Button>
+            ) : (
+              <div className="text-xs text-white/90">
+                Install via browser menu
+              </div>
+            )}
+            <Button 
+              onClick={handleDismiss} 
+              variant="ghost" 
+              size="sm" 
+              className="text-white/90 hover:text-white hover:bg-white/10 h-7 text-xs"
+              data-testid="button-maybe-later"
+            >
+              Later
+            </Button>
+          </div>
+        </div>
+        <Button
+          onClick={handleDismiss}
+          variant="ghost"
+          size="sm"
+          className="flex-shrink-0 p-1 text-white/90 hover:text-white hover:bg-white/10"
+          data-testid="button-close-banner"
+        >
+          <X className="w-4 h-4" />
+        </Button>
       </div>
     </div>
   );
