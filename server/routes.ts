@@ -2642,79 +2642,21 @@ async function extractContactFields(text: string) {
   // Pattern for city, state, zip: City, ST 12345 or City ST 12345
   const cityStateZipPattern = /\b([A-Z][a-zA-Z\s]+),?\s+([A-Z]{2})\s+(\d{5}(?:-\d{4})?)\b/;
   
-  // Pattern to detect phone numbers and emails to filter them out
-  const phonePattern = /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/;
-  const emailPattern = /@/;
+  // Try to find street address in the full text first (handles single-line OCR)
+  const streetMatch = text.match(streetPattern);
+  if (streetMatch) {
+    addressLines.push(streetMatch[0]);
+  }
   
-  for (const line of lines) {
-    const trimmedLine = line.trim();
-    
-    // Skip lines that contain phone numbers or emails - they shouldn't be addresses
-    if (phonePattern.test(trimmedLine) || emailPattern.test(trimmedLine)) {
-      continue;
-    }
-    
-    // Check for street address
-    const streetMatch = trimmedLine.match(streetPattern);
-    if (streetMatch) {
-      // Only use the matched portion, not the entire line
-      addressLines.push(streetMatch[0]);
-    }
-    // Check for city, state, zip
-    else if (cityStateZipPattern.test(trimmedLine)) {
-      const cityStateZipMatch = trimmedLine.match(cityStateZipPattern);
-      if (cityStateZipMatch) {
-        addressLines.push(cityStateZipMatch[0]);
-      }
-    }
+  // Try to find city, state, zip in the full text
+  const cityStateZipMatch = text.match(cityStateZipPattern);
+  if (cityStateZipMatch) {
+    addressLines.push(cityStateZipMatch[0]);
   }
   
   // Combine address lines if found
   if (addressLines.length > 0) {
     extracted.address = addressLines.join('\n');
-  }
-  
-  // If no structured address found, try to find multi-line addresses by looking for zip codes
-  if (!extracted.address) {
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      
-      // Skip lines with phone numbers or emails
-      if (phonePattern.test(line) || emailPattern.test(line)) {
-        continue;
-      }
-      
-      const zipMatch = line.match(/\b\d{5}(?:-\d{4})?\b/);
-      
-      if (zipMatch) {
-        // Found a zip code - build address from current and previous lines
-        const potentialAddressLines = [];
-        
-        // Look back up to 2 lines for street address
-        if (i > 0) {
-          const prevLine = lines[i - 1];
-          // Skip if previous line has phone/email
-          if (!phonePattern.test(prevLine) && !emailPattern.test(prevLine)) {
-            // Check if previous line looks like a street address
-            const prevStreetMatch = prevLine.match(streetPattern);
-            if (prevStreetMatch) {
-              potentialAddressLines.push(prevStreetMatch[0]);
-            }
-          }
-        }
-        
-        // Extract just the city/state/zip portion from the current line
-        const cityStateZipMatch = line.match(cityStateZipPattern);
-        if (cityStateZipMatch) {
-          potentialAddressLines.push(cityStateZipMatch[0]);
-        }
-        
-        if (potentialAddressLines.length > 0) {
-          extracted.address = potentialAddressLines.join('\n');
-          break;
-        }
-      }
-    }
   }
 
   // Smart name extraction - look for patterns like "Name Title" or "Name, Title"
