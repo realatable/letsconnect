@@ -2634,22 +2634,38 @@ async function extractContactFields(text: string) {
   // Address extraction - look for street address and city/state/zip patterns
   let addressLines: string[] = [];
   
-  // Pattern for street address: number + street name + optional suite/apt/unit
-  const streetPattern = /\b\d+\s+[\w\s]+(Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl|Circle|Cir|Parkway|Pkwy|Suite|Ste|Unit|Apt|#)[.,\s]*([\w\s#-]*)/i;
+  // Pattern for street address: number + street name (1-5 words) + street type + optional directional/suite
+  // Allow alphanumeric, hyphens, apostrophes, periods in street names
+  // Support punctuation followed by suite/unit (e.g., "123 Main St., Suite 200")
+  const streetPattern = /\b(\d+)\s+([A-Za-z0-9'.'-]+(?:\s+[A-Za-z0-9'.'-]+){0,4})\s+(Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Drive|Dr\.?|Lane|Ln\.?|Court|Ct\.?|Way|Place|Pl\.?|Circle|Cir\.?|Parkway|Pkwy\.?)(?:\s+(N|S|E|W|NE|NW|SE|SW|North|South|East|West))?(?:[.,])?\s*(?:(?:Suite|Ste|Unit|Apt|#)\s*[\w-]+)?/i;
   
   // Pattern for city, state, zip: City, ST 12345 or City ST 12345
   const cityStateZipPattern = /\b([A-Z][a-zA-Z\s]+),?\s+([A-Z]{2})\s+(\d{5}(?:-\d{4})?)\b/;
   
+  // Pattern to detect phone numbers and emails to filter them out
+  const phonePattern = /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/;
+  const emailPattern = /@/;
+  
   for (const line of lines) {
     const trimmedLine = line.trim();
     
+    // Skip lines that contain phone numbers or emails - they shouldn't be addresses
+    if (phonePattern.test(trimmedLine) || emailPattern.test(trimmedLine)) {
+      continue;
+    }
+    
     // Check for street address
-    if (streetPattern.test(trimmedLine) && !extracted.email?.includes(trimmedLine)) {
-      addressLines.push(trimmedLine);
+    const streetMatch = trimmedLine.match(streetPattern);
+    if (streetMatch) {
+      // Only use the matched portion, not the entire line
+      addressLines.push(streetMatch[0]);
     }
     // Check for city, state, zip
     else if (cityStateZipPattern.test(trimmedLine)) {
-      addressLines.push(trimmedLine);
+      const cityStateZipMatch = trimmedLine.match(cityStateZipPattern);
+      if (cityStateZipMatch) {
+        addressLines.push(cityStateZipMatch[0]);
+      }
     }
   }
   
@@ -2662,6 +2678,12 @@ async function extractContactFields(text: string) {
   if (!extracted.address) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
+      
+      // Skip lines with phone numbers or emails
+      if (phonePattern.test(line) || emailPattern.test(line)) {
+        continue;
+      }
+      
       const zipMatch = line.match(/\b\d{5}(?:-\d{4})?\b/);
       
       if (zipMatch) {
@@ -2671,14 +2693,21 @@ async function extractContactFields(text: string) {
         // Look back up to 2 lines for street address
         if (i > 0) {
           const prevLine = lines[i - 1];
-          // Check if previous line looks like a street address (has numbers and street indicators)
-          if (/\d+/.test(prevLine) && /(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|suite|ste|unit|apt)/i.test(prevLine)) {
-            potentialAddressLines.push(prevLine.trim());
+          // Skip if previous line has phone/email
+          if (!phonePattern.test(prevLine) && !emailPattern.test(prevLine)) {
+            // Check if previous line looks like a street address
+            const prevStreetMatch = prevLine.match(streetPattern);
+            if (prevStreetMatch) {
+              potentialAddressLines.push(prevStreetMatch[0]);
+            }
           }
         }
         
-        // Add the line with city/state/zip
-        potentialAddressLines.push(line.trim());
+        // Extract just the city/state/zip portion from the current line
+        const cityStateZipMatch = line.match(cityStateZipPattern);
+        if (cityStateZipMatch) {
+          potentialAddressLines.push(cityStateZipMatch[0]);
+        }
         
         if (potentialAddressLines.length > 0) {
           extracted.address = potentialAddressLines.join('\n');
