@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { UserProfile } from "@/types/contact";
+import BottomNavigation from "@/components/bottom-navigation";
 
 // FAQ data structure
 const faqData = [
@@ -486,6 +487,7 @@ Submitted at: ${new Date().toLocaleString()}`;
 
         
       </div>
+      <BottomNavigation />
     </div>
   );
 }
