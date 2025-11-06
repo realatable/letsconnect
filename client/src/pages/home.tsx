@@ -16,7 +16,7 @@ import BottomNavigation from "@/components/bottom-navigation";
 import QRGenerator from "@/lib/qr-generator";
 import { generateVCard } from "@/lib/vcard";
 import type { UserProfile } from "@/types/contact";
-import brandLogo from "@assets/logo_withou_text_1762463960062.png";
+import brandLogo from "@assets/updated_logo_1762464538456.png";
 
 interface CreditsBalance {
   remainingCredits: number;
@@ -52,7 +52,7 @@ export default function Home() {
       <header className="bg-primary text-primary-foreground shadow-lg">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center space-x-3">
-            <img src={brandLogo} alt="Let's Connect" className="h-6 w-6" />
+            <img src={brandLogo} alt="Let's Connect" className="h-8 w-8 rounded-full" />
             <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
           </div>
           <Button

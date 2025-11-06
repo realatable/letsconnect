@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { UserProfile } from "@/types/contact";
 import BottomNavigation from "@/components/bottom-navigation";
-import brandLogo from "@assets/logo_withou_text_1762463960062.png";
+import brandLogo from "@assets/updated_logo_1762464538456.png";
 
 // FAQ data structure
 const faqData = [
@@ -284,7 +284,7 @@ Submitted at: ${new Date().toLocaleString()}`;
             onClick={() => setLocation("/")}
             className="flex items-center space-x-3 p-0 h-auto text-primary-foreground hover:bg-primary/80"
           >
-            <img src={brandLogo} alt="Let's Connect" className="h-6 w-6" />
+            <img src={brandLogo} alt="Let's Connect" className="h-8 w-8 rounded-full" />
             <h1 className="font-oswald text-xl font-bold">Let's Connect</h1>
           </Button>
           <h1 className="font-oswald text-xl font-bold">
