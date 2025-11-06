@@ -87,7 +87,7 @@ const faqData = [
       },
       {
         question: "💡 Pro Connect checkout not opening?",
-        answer: "If the Stripe payment page doesn't open, enable pop-ups in your browser:\n\n**iPhone/iPad:** Settings → Safari → Turn off \"Block Pop-ups\"\n**Android:** Chrome menu (⋮) → Settings → Site settings → Pop-ups → Allowed\n\nThis works for both browser and installed app versions.",
+        answer: "If the Stripe payment page doesn't open, enable pop-ups in your browser:\n\n**iPhone/iPad:** Settings → Safari → Turn off \"Block Pop-ups\"\n**Android:** Chrome menu (⋮) → Settings → Site settings → Pop-ups → Allowed.\n\nThis works for both browser and installed app versions.",
         actionButton: { text: "Try Again", link: "/billing" }
       },
       {
